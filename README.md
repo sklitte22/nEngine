@@ -72,6 +72,7 @@ nengine/
   src/         the engine (C)
   platform/    pc/, wii/, 3ds/: the platform code and makefiles
   template/    what New Project and New Actor copy
+  tools/blender/nengine/   the Blender add-on (make blender: a zip to install)
   external/    raylib (a submodule)
   docs/        these guides
 ```

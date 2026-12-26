@@ -172,7 +172,14 @@ e: textures
 
 
 
-.PHONY: deploy
+# The Blender add-on as a zip for Blender's Install from Disk: build/nengine_blender.zip
+blender:
+	@mkdir -p $(BUILD)
+	@rm -f $(BUILD)/nengine_blender.zip
+	cd tools/blender && zip -rq ../../$(BUILD)/nengine_blender.zip nengine -x '*__pycache__*' '*.pyc' '*.DS_Store'
+	@echo "Blender add-on: $(BUILD)/nengine_blender.zip (Blender: Edit > Preferences > Add-ons > Install from Disk)"
+
+.PHONY: deploy blender
 
 SD_ROOT ?= $(shell find /Volumes -maxdepth 1 -type d -name "NO NAME" -print -quit)
 

@@ -4,15 +4,21 @@ Models (objects) and maps (scenes) come from Blender 4.x, through the
 **nengine add-on**. It writes straight into your project: the files go into
 `assets/`, and the line into the table in `tables/`.
 
-> The add-on is not in this repository yet. It will be added before the first
-> release.
+The add-on is in this repository, in `tools/blender/nengine`.
 
 ## Install the add-on
 
-1. Blender: **Edit > Preferences > Add-ons**, then the arrow at the top right,
-   then **Install from Disk...**, and pick the add-on's `.zip`.
-2. Tick **Nengine** in the list.
-3. In the 3D view, press **N**. The sidebar gets a **Nengine** tab.
+1. In Terminal, in the nengine folder:
+   ```sh
+   make blender
+   ```
+   This makes `build/nengine_blender.zip`.
+2. Blender: **Edit > Preferences > Add-ons**, then the arrow (v) at the top right,
+   then **Install from Disk...**, and pick `build/nengine_blender.zip`.
+3. Tick **Nengine** in the list, if it is not ticked already.
+4. In the 3D view, press **N**. The sidebar gets a **Nengine** tab.
+
+After pulling a new engine version, run `make blender` and install the zip again.
 
 ## A model (object)
 
@@ -70,6 +76,8 @@ collision tells your code which surface an actor stands on.
 
 ## Units
 
-For objects, one Blender unit is one nengine unit. The starter's player
-cylinder is 15 units in radius and 50 high, in Blender and in its actor code
-alike. A door is about 100 units high.
+- **Objects:** one Blender unit is one nengine unit. The starter's player
+  cylinder is 15 units in radius and 50 high, in Blender and in its actor code
+  alike. A door is about 100 units high.
+- **Maps:** one Blender unit is 100 nengine units. The starter's ground is a
+  40x40 plane in Blender, and 4000x4000 in the game.

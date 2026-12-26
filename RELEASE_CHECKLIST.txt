@@ -265,8 +265,11 @@ bare brukes som pakker brukeren legger inn selv.
     (docs/models.md), bygging (docs/building.md), prosjekter (docs/projects.md).
     Mangler: cutscenes, env og lys, fonter, lyd og musikk, lagring
 [x] Oversikt over API-et: docs/api.md (2026-12-26)
-[ ] Blender-tillegget ligger ikke i repoet (bare i Blender-mappa): legg det
-    til (f.eks. tools/blender), rydd norsk tekst og gamle filer, lag en zip
+[x] Blender-tillegget i repoet: tools/blender/nengine (2026-12-26), oversatt
+    til engelsk, uten MM-eksempelnavn og gamle filer; make blender lager
+    build/nengine_blender.zip. Testet: installeres og slås på i en tom
+    Blender-profil, og eksporterer start-sylinderen og -bakken byte-likt
+    med malen. Den installerte kopien i Blender-mappa er fortsatt den gamle
 [x] Tools > New Actor virker i nye prosjekter: enginen har malen
     template/actor/en_actor (2026-12-26)
 [x] make rw: Dolphins SD-kort er en kopi av assets (build/dolphin_sd),
