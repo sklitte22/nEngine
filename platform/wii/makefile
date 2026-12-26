@@ -135,12 +135,18 @@ clean:
 	@echo clean ...
 	@rm -fr $(BUILD) $(OUTPUT).elf $(OUTPUT).dol
 #---------------------------------------------------------------------------------
-# Dolphin's SD card is filled from the game's assets folder (sd:/ in the game):
-# -C sets it for this run only, so it follows `make game` and is not saved.
+# Dolphin's SD card (sd:/ in the game) is filled from a COPY of the game's
+# assets in build/dolphin_sd, never from assets/ itself: Dolphin writes its SD
+# image back into the sync folder when it stops, and pointed at assets/ that
+# can wipe the project. -C sets it for this run only (not saved in Dolphin).
+DOLPHIN_SD := $(CURDIR)/build/dolphin_sd
 run:
-	make && open -n -a Dolphin --args -e "$(abspath $(OUTPUT).dol)" \
+	@if pgrep -x Dolphin >/dev/null 2>&1; then echo "Dolphin is running: close it first (two share one SD image)"; exit 1; fi
+	make
+	@$(TOPDIR)/platform/sync_assets.sh "$(GAME)/assets" "$(DOLPHIN_SD)" >/dev/null
+	open -n -a Dolphin --args -e "$(abspath $(OUTPUT).dol)" \
 		-C "Dolphin.Core.WiiSDCardEnableFolderSync=True" \
-		-C "Dolphin.General.WiiSDCardSyncFolder=$(GAME)/assets"
+		-C "Dolphin.General.WiiSDCardSyncFolder=$(DOLPHIN_SD)"
 
 
 #---------------------------------------------------------------------------------
