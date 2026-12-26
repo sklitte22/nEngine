@@ -445,6 +445,176 @@ void Atlas_DeleteImagePopup(const char* id, const std::string& image, const std:
 }
 
 /* ========================================================================= */
+/* Renaming an image                                                         */
+/* ========================================================================= */
+
+static bool IsImageFile(const fs::path& p)
+{
+    std::string ext = p.extension().string();
+    std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+    return ext == ".png" || ext == ".jpg" || ext == ".jpeg";
+}
+
+// The game's own source files that still name the old texture ("hud/old" or "hud/old:sprite")
+static std::vector<std::string> CodeUsers(const std::string& image)
+{
+    std::vector<std::string> files;
+    fs::path game = NENGINE_GAME_DIR;
+    std::error_code ec;
+    for (auto it = fs::recursive_directory_iterator(game, ec); !ec && it != fs::recursive_directory_iterator();
+         it.increment(ec))
+    {
+        std::string name = it->path().filename().string();
+        if (it->is_directory() && (name == "build" || name == "assets" || name[0] == '.'))
+        {
+            it.disable_recursion_pending();
+            continue;
+        }
+        std::string ext = it->path().extension().string();
+        if (!it->is_regular_file() || (ext != ".c" && ext != ".h"))
+            continue;
+        std::ifstream in(it->path());
+        std::stringstream text;
+        text << in.rdbuf();
+        std::string all = text.str();
+        if (all.find("\"" + image + "\"") != std::string::npos || all.find("\"" + image + ":") != std::string::npos)
+            files.push_back(fs::relative(it->path(), game, ec).generic_string());
+    }
+    std::sort(files.begin(), files.end());
+    return files;
+}
+
+std::string Atlas_RenameImage(const std::string& image, const std::string& file, const std::string& wanted,
+                              std::string* newImageOut)
+{
+    std::string base;
+    for (char c : wanted)
+        base += isalnum((unsigned char)c) ? (char)tolower((unsigned char)c) : '_';
+    if (base.empty())
+        return "A name needs a letter or a digit.";
+
+    fs::path oldFile = file;
+    fs::path newFile = oldFile.parent_path() / (base + oldFile.extension().string());
+    std::string folder = fs::path(image).parent_path().generic_string();
+    std::string newImage = folder.empty() ? base : folder + "/" + base;
+    if (newImage == image)
+        return "That is its name already.";
+
+    std::error_code ec;
+    for (auto& e : fs::directory_iterator(oldFile.parent_path(), ec))
+        if (IsImageFile(e.path()) && e.path().stem().string() == base)
+            return newImage + " is taken: pick another name.";
+
+    if (image == sImage && sDirty)
+        Save(); // the open atlas as it is now, then it moves with the image
+
+    fs::rename(oldFile, newFile, ec);
+    if (ec)
+        return "Could not rename " + oldFile.string() + ": " + ec.message();
+
+    // its atlas: the new file, its header naming the new image
+    std::vector<AtlasSprite> sprites;
+    if (Atlas_Read(Atlas_PathFor(oldFile.string()), sprites))
+    {
+        Atlas_Write(Atlas_PathFor(newFile.string()), newImage, sprites);
+        fs::remove(Atlas_PathFor(oldFile.string()), ec);
+    }
+
+    // every saved HUD that used it
+    int items = 0;
+    fs::path hudDir = Engine_GetAssetPath("hud");
+    for (auto& e : fs::directory_iterator(hudDir, ec))
+    {
+        if (e.path().extension() != ".nhud")
+            continue;
+        HudLayout layout;
+        if (HudLayout_Read(e.path().string().c_str(), &layout) < 0)
+            continue;
+        int changed = 0;
+        for (int i = 0; i < layout.count; i++)
+        {
+            HudItem& it = layout.elements[i];
+            std::string tex = it.texName;
+            if (tex == image || tex.rfind(image + ":", 0) == 0)
+            {
+                snprintf(it.texName, sizeof(it.texName), "%s", (newImage + tex.substr(image.size())).c_str());
+                changed++;
+            }
+        }
+        if (changed)
+            HudLayout_Write(e.path().string().c_str(), &layout);
+        items += changed;
+        HudLayout_Free(&layout);
+    }
+
+    if (image == sImage)
+    {
+        sImage = newImage;
+        sImageFile = newFile.string();
+    }
+    HudEditor_RenameTexture(image, newImage); // the open HUD, and the picker
+    if (newImageOut)
+        *newImageOut = newImage;
+
+    std::string status = "Renamed " + image + " to " + newImage;
+    if (items)
+        status += "; " + std::to_string(items) + " HUD items follow";
+    std::vector<std::string> code = CodeUsers(image);
+    if (!code.empty())
+    {
+        status += ". Your code still says \"" + image + "\" in:";
+        for (const std::string& f : code)
+            status += " " + f;
+    }
+    return status + ".";
+}
+
+void Atlas_RenameImagePopup(const char* id, const std::string& image, const std::string& file, std::string* status)
+{
+    static char buf[64];
+    static std::string error;
+    if (!ImGui::BeginPopupModal(id, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        return;
+    if (ImGui::IsWindowAppearing())
+    {
+        snprintf(buf, sizeof(buf), "%s", fs::path(image).filename().string().c_str());
+        error.clear();
+        ImGui::SetKeyboardFocusHere();
+    }
+    ImGui::Text("Rename %s", image.c_str());
+    bool enter = ImGui::InputText("Name", buf, sizeof(buf), ImGuiInputTextFlags_EnterReturnsTrue);
+    std::string folder = fs::path(image).parent_path().generic_string();
+    std::string clean;
+    for (const char* c = buf; *c; c++)
+        clean += isalnum((unsigned char)*c) ? (char)tolower((unsigned char)*c) : '_';
+    ImGui::TextDisabled("In the HUD Editor and code: %s%s%s", folder.c_str(), folder.empty() ? "" : "/",
+                        clean.c_str());
+    ImGui::TextDisabled("Its atlas and the HUDs that use it follow; code you wrote does not.");
+    if (!error.empty())
+        ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.4f, 1.0f), "%s", error.c_str());
+    if (ImGui::Button("Rename") || enter)
+    {
+        std::string newImage;
+        std::string done = Atlas_RenameImage(image, file, buf, &newImage);
+        if (newImage.empty())
+        {
+            error = done; // stay open: another name
+        }
+        else
+        {
+            if (status)
+                *status = done;
+            sStatus = done;
+            ImGui::CloseCurrentPopup();
+        }
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape))
+        ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
+}
+
+/* ========================================================================= */
 /* Panels                                                                    */
 /* ========================================================================= */
 
@@ -468,6 +638,15 @@ static void DrawBar()
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("The image to cut up. [atlas]: it has sprites already");
 
+    bool askName = false;
+    ImGui::SameLine();
+    ImGui::BeginDisabled(sImage.empty());
+    if (ImGui::Button("Rename..."))
+        askName = true;
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        ImGui::SetTooltip("A short name for the image, e.g. hud/hearts (its atlas and HUDs follow)");
+
     ImGui::SameLine();
     if (ImGui::Button("Import image..."))
     {
@@ -475,7 +654,16 @@ static void DrawBar()
         if (!name.empty())
             for (auto& [n, file] : ListImages())
                 if (n == name)
+                {
                     Open(n, file);
+                    askName = true; // a fresh image: name it now (Cancel keeps the file's name)
+                }
+    }
+    if (askName)
+        ImGui::OpenPopup("Rename image");
+    {
+        std::string image = sImage, file = sImageFile; // copies: renaming changes them
+        Atlas_RenameImagePopup("Rename image", image, file, nullptr);
     }
 
     ImGui::SameLine();

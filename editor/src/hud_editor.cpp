@@ -634,6 +634,8 @@ static std::string TextureGrid(const char* current)
     static std::string deleteImage, deleteFile;
     static std::vector<std::string> deleteUsers;
     std::string deleteAsk;
+    static std::string renameImage, renameFile;
+    std::string renameAsk;
 
     const float cell = 56.0f;
     int perRow = std::max(1, (int)(400.0f / (cell + ImGui::GetStyle().ItemSpacing.x + 8.0f)));
@@ -666,13 +668,16 @@ static std::string TextureGrid(const char* current)
         if (isCurrent)
             ImGui::PopStyleColor();
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("%s\n%dx%d\nRight-click: delete", name.c_str(), shownW, shownH);
+            ImGui::SetTooltip("%s\n%dx%d\nRight-click: rename, delete", name.c_str(), shownW, shownH);
         if (clicked)
             picked = name;
         if (ImGui::BeginPopupContextItem("##texmenu"))
         {
             std::string image = name.substr(0, name.find(':')); // a sprite: its sheet
             std::string label = "Delete image " + image + "...";
+            std::string renameLabel = "Rename image " + image + "...";
+            if (ImGui::MenuItem(renameLabel.c_str()))
+                renameAsk = image;
             if (ImGui::MenuItem(label.c_str()))
                 deleteAsk = image;
             if (image != name)
@@ -700,6 +705,14 @@ static std::string TextureGrid(const char* current)
         ImGui::OpenPopup("Delete image?##hud");
     }
     Atlas_DeleteImagePopup("Delete image?##hud", deleteImage, deleteFile, deleteUsers, &sStatus);
+
+    if (!renameAsk.empty() && sTexFiles.count(renameAsk))
+    {
+        renameImage = renameAsk;
+        renameFile = sTexFiles[renameAsk];
+        ImGui::OpenPopup("Rename image##hud");
+    }
+    Atlas_RenameImagePopup("Rename image##hud", renameImage, renameFile, &sStatus);
     return picked;
 }
 
@@ -1509,6 +1522,25 @@ void HudEditor_RescanTextures(void)
     for (HudItem& it : sStable.items)
         if (IsSprite(it.texName))
             SetItemTexture(it, it.texName); // the atlas changed, not the HUD: no undo step
+}
+
+void HudEditor_RenameTexture(const std::string& from, const std::string& to)
+{
+    auto fix = [&](std::vector<HudItem>& items) {
+        for (HudItem& it : items)
+        {
+            std::string tex = it.texName;
+            if (tex == from || tex.rfind(from + ":", 0) == 0)
+                snprintf(it.texName, sizeof(it.texName), "%s", (to + tex.substr(from.size())).c_str());
+        }
+    };
+    fix(sItems); // the file on disk has it already: a rename is no undo step
+    fix(sStable.items);
+    for (HudSnapshot& snap : sUndo)
+        fix(snap.items);
+    for (HudSnapshot& snap : sRedo)
+        fix(snap.items);
+    HudEditor_RescanTextures();
 }
 
 std::string HudEditor_ImportImage(void)

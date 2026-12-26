@@ -27,6 +27,14 @@ std::string Atlas_DeleteImage(const std::string& image, const std::string& file)
 void Atlas_DeleteImagePopup(const char* id, const std::string& image, const std::string& file,
                             const std::vector<std::string>& users, std::string* status);
 
+/* Renaming an image (a short name: "hud/tex_0927..." -> "hud/tex0"): the file,
+ * its atlas and every saved HUD item that uses it follow; the game's code is
+ * only reported. Returns a status line; *newImageOut gets the new name ("" =
+ * not renamed: the status says why). */
+std::string Atlas_RenameImage(const std::string& image, const std::string& file, const std::string& wanted,
+                              std::string* newImageOut);
+void Atlas_RenameImagePopup(const char* id, const std::string& image, const std::string& file, std::string* status);
+
 void AtlasEditor_Toggle(void);
 bool AtlasEditor_IsOpen(void);
 bool AtlasEditor_WantsKeys(void); // focused: Cmd/Ctrl+Z, X and the like are the Atlas Editor's

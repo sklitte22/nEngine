@@ -14,3 +14,4 @@ void HudEditor_Draw(void); // inside the ImGui frame
 #include <string>
 void HudEditor_RescanTextures(void);    // the images and atlas sprites again (the Atlas Editor saved)
 std::string HudEditor_ImportImage(void); // Import image...: the new texture's name, or ""
+void HudEditor_RenameTexture(const std::string& from, const std::string& to); // an image was renamed: the open HUD follows
