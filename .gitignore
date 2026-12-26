@@ -29,3 +29,6 @@ editor/temp_*.nmesh
 .editor_state/
 platform/3ds/romfs/
 editor/actor_preview.json
+
+# stray tool listings
+*.lst
