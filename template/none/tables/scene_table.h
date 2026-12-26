@@ -1,0 +1,1 @@
+DEFINE_SCENE(SCENE_NONE, scene_none)

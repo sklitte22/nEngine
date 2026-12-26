@@ -1,0 +1,8 @@
+#known glitches::
+-in blender, the texture name in the Texture Slot Fields can´t be Image.001 - it has to be texture_name.png
+
+
+
+#IMPORTANT!!
+ALWAYS - Have all bledner models applyed by all when exporting - You dont have to do it everytime, but know your
+transforms are all applied!

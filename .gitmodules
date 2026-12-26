@@ -1,0 +1,13 @@
+[submodule "editor/vendor/imgui"]
+	path = editor/vendor/imgui
+	url = https://github.com/ocornut/imgui.git
+[submodule "editor/vendor/rlImGui"]
+	path = editor/vendor/rlImGui
+	url = https://github.com/raylib-extras/rlImGui.git
+[submodule "editor/external/nativefiledialog-extended"]
+	path = editor/external/nativefiledialog-extended
+	url = https://github.com/btzy/nativefiledialog-extended.git
+[submodule "external/raylib"]
+	path = external/raylib
+	url = https://github.com/raysan5/raylib.git
+	shallow = true

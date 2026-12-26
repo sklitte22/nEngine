@@ -1,0 +1,31 @@
+# build output
+build/
+*.o
+*.d
+platform/3ds/*.3dsx
+platform/3ds/*.elf
+platform/3ds/*.smdh
+platform/wii/*.dol
+platform/wii/*.elf
+platform/wii/*.elf.map
+__pycache__/
+*.pyc
+
+# made by `make game` / per machine
+compile_flags.txt
+.nengine_game
+editor/imgui.ini
+editor/editor_save.json
+editor/temp_*.nmesh
+
+# the old game content, parked until it is deleted (the game project has it now)
+
+.DS_Store
+*.dmp
+
+# the editor's logs (reload, Play)
+.editor_reload.log
+.editor_play.log
+.editor_state/
+platform/3ds/romfs/
+editor/actor_preview.json

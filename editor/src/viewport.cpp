@@ -1,0 +1,488 @@
+#include "editor_layout.hpp"
+#include "editor_material.hpp"
+#include "editor_cam.hpp"
+#include "imgui.h"
+#include "raymath.h"
+#include "rlgl.h"
+#include <algorithm>
+#include <cfloat>
+#include <cstdio>
+
+struct PreviewPlatform
+{
+    const char* name;
+    int w, h;   // preview size (the console's aspect)
+    float fovy; // 0 = the camera's own fov
+};
+
+static const PreviewPlatform kPreviewPlatforms[PREVIEW_PLATFORM_COUNT] = {
+    { "Wii 4:3", 640, 480, 0.0f },
+    { "Wii 16:9", 854, 480, 0.0f },
+    { "3DS", 400, 240, 0.0f },
+    { "PC", 640, 480, 0.0f },
+};
+
+void Viewport_SetClipPlanes(float nearPlane, float farPlane)
+{
+    if (!(nearPlane > 0.0f))
+        nearPlane = 1.0f;
+    if (!(farPlane > nearPlane))
+        farPlane = nearPlane * 10.0f;
+    rlSetClipPlanes(nearPlane, farPlane);
+}
+
+void Viewport_ResetClipPlanes()
+{
+    rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
+}
+
+ViewportSettings GetDefaultViewportSettings()
+{
+    ViewportSettings settings;
+
+    // Standard kameraverdier
+    settings.camera.pos = { 0.0f, 10.0f, -10.0f };
+    settings.camera.rot = { -45.0f, 0.0f, 0.0f };
+    settings.camera.fov = 60.0f;
+    settings.camera.speedMultiply = 10.0f;
+    settings.camera.nearPlane = 1.0f;
+    settings.camera.farPlane = 10000.0f;
+    settings.previewPlatform = PREVIEW_PLATFORM_WII;
+    settings.showCameraPreview = true;
+    settings.camera.orthographic = false;
+
+    settings.grid.slices = 10;
+    settings.grid.spacing = 1.0f;
+    settings.grid.show = true;
+    settings.showSky = true;
+    settings.showFog = false;
+    settings.showBloom = true;
+
+    settings.showOriginGizmo = true;
+    settings.customBackgroundColor = true;
+    settings.backgroundColor = { 0.15f, 0.15f, 0.18f };
+
+    return settings;
+}
+
+void OriginGizmoDraw()
+{
+    float axisLength = 2.0f;
+    float axisThickness = 0.01f;
+
+    DrawCylinderEx((Vector3){ 0, 0, 0 }, (Vector3){ axisLength, 0, 0 }, axisThickness, axisThickness, 3, RED);
+    DrawCylinderEx((Vector3){ 0, 0, 0 }, (Vector3){ 0, axisLength, 0 }, axisThickness, axisThickness, 3, GREEN);
+    DrawCylinderEx((Vector3){ 0, 0, 0 }, (Vector3){ 0, 0, axisLength }, axisThickness, axisThickness, 3, BLUE);
+}
+
+void OriginDraw3D(Vector3 position, Vector3 rotation, Inspector inspector)
+{
+    float camDist = Vector3Distance(position, inspector.camera.position);
+    float axisLength = 0.2f * camDist;
+    float axisThickness = 0.001f * camDist;
+
+    Quaternion q = QuaternionIdentity();
+
+    Quaternion rotY = QuaternionFromAxisAngle(
+        (Vector3){ 0, 1, 0 },
+        -rotation.y * DEG2RAD);
+
+    Quaternion rotX = QuaternionFromAxisAngle(
+        (Vector3){ 1, 0, 0 },
+        rotation.x * DEG2RAD);
+
+    Quaternion rotZ = QuaternionFromAxisAngle(
+        (Vector3){ 0, 0, 1 },
+        rotation.z * DEG2RAD);
+
+    // yaw first, then local pitch, then local roll
+    q = QuaternionMultiply(rotY, rotX);
+    q = QuaternionMultiply(q, rotZ);
+
+    Matrix rotationMatrix = QuaternionToMatrix(q);
+
+    Vector3 right = Vector3Transform((Vector3){ 1, 0, 0 }, rotationMatrix);
+    Vector3 up = Vector3Transform((Vector3){ 0, 1, 0 }, rotationMatrix);
+    Vector3 forward = Vector3Transform((Vector3){ 0, 0, 1 }, rotationMatrix);
+
+    Vector3 endX = Vector3Add(position, Vector3Scale(right, axisLength));
+    Vector3 endY = Vector3Add(position, Vector3Scale(up, axisLength));
+    Vector3 endZ = Vector3Add(position, Vector3Scale(forward, axisLength));
+
+    DrawCylinderEx(position, endX, axisThickness, axisThickness, 3, RED);
+    DrawCylinderEx(position, endY, axisThickness, axisThickness, 3, GREEN);
+    DrawCylinderEx(position, endZ, axisThickness, axisThickness, 3, BLUE);
+}
+
+void DrawCameraGizmo(Vector3 pos, Vector3 rot, float size, u8 selected)
+{
+    float w = size * 15.0f;
+    float d = size * 10.0f;
+
+    Quaternion q = QuaternionIdentity();
+
+    f32 rotYf = -rot.y;
+    if (selected == 2)
+    {
+        rotYf = rot.y;
+    }
+
+    Quaternion rotY = QuaternionFromAxisAngle(
+        (Vector3){ 0, 1, 0 },
+        rotYf * DEG2RAD);
+
+    Quaternion rotX = QuaternionFromAxisAngle(
+        (Vector3){ 1, 0, 0 },
+        rot.x * DEG2RAD);
+
+    Quaternion rotZ = QuaternionFromAxisAngle(
+        (Vector3){ 0, 0, 1 },
+        rot.z * DEG2RAD);
+
+    q = QuaternionMultiply(rotY, rotX);
+    q = QuaternionMultiply(q, rotZ);
+
+    Matrix rotationMatrix = QuaternionToMatrix(q);
+
+    Vector3 right = Vector3Transform((Vector3){ 1, 0, 0 }, rotationMatrix);
+    Vector3 up = Vector3Transform((Vector3){ 0, 1, 0 }, rotationMatrix);
+    Vector3 forward = Vector3Transform((Vector3){ 0, 0, 1 }, rotationMatrix);
+
+    // Front rectangle
+    Vector3 p1 = Vector3Add(pos, Vector3Add(Vector3Scale(right, -w), Vector3Add(Vector3Scale(up, -w * 0.75f), Vector3Scale(forward, d))));
+
+    Vector3 p2 = Vector3Add(pos, Vector3Add(Vector3Scale(right, w), Vector3Add(Vector3Scale(up, -w * 0.75f), Vector3Scale(forward, d))));
+
+    Vector3 p3 = Vector3Add(pos, Vector3Add(Vector3Scale(right, w), Vector3Add(Vector3Scale(up, w * 0.75f), Vector3Scale(forward, d))));
+
+    Vector3 p4 = Vector3Add(pos, Vector3Add(Vector3Scale(right, -w), Vector3Add(Vector3Scale(up, w * 0.75f), Vector3Scale(forward, d))));
+
+    // Camera eye
+    Vector3 eye = pos;
+
+    Color color = WHITE;
+    if (selected)
+    {
+        color = YELLOW;
+    }
+    if (selected == 2)
+    {
+        color = SKYBLUE;
+    }
+
+    // Rectangle
+    DrawLine3D(p1, p2, color);
+    DrawLine3D(p2, p3, color);
+    DrawLine3D(p3, p4, color);
+    DrawLine3D(p4, p1, color);
+
+    // Frustum lines
+    DrawLine3D(eye, p1, color);
+    DrawLine3D(eye, p2, color);
+    DrawLine3D(eye, p3, color);
+    DrawLine3D(eye, p4, color);
+}
+
+void RenderCameraPreview(Inspector* inspector, Camera3D camRef)
+{
+    ViewportSettings* vs = inspector->viewSettings;
+    const PreviewPlatform& pf = kPreviewPlatforms[vs->previewPlatform];
+    if (vs->cameraPreview.texture.width != pf.w || vs->cameraPreview.texture.height != pf.h)
+    {
+        UnloadRenderTexture(vs->cameraPreview);
+        vs->cameraPreview = LoadRenderTexture(pf.w, pf.h);
+    }
+    if (pf.fovy > 0.0f)
+    {
+        camRef.fovy = pf.fovy;
+    }
+
+    BeginTextureMode(vs->cameraPreview);
+    ClearBackground(BLACK);
+
+    Viewport_SetClipPlanes(1.0f, 10000.0f); // the game camera's near/far (camera.c)
+    BeginMode3D(camRef);
+
+    Engine_DrawLights(shader0, inspector->lightInfo, inspector);
+    MaterialEditor_SetLights(inspector);
+
+    Mesh_ResetOrder();
+
+    PC_Set_Matrix_Vec_ScaleSep(
+        (Vector3){ 0, 0, 0 },
+        (Vector3){ 0, 0, 0 },
+        1.0f);
+
+    nMap* map = inspector->currentMap;
+
+    if (map)
+    {
+        for (u32 room = 0; room < map->roomCount; room++)
+        {
+            if (!inspector->drawAllRooms &&
+                !inspector->showRooms[room])
+            {
+                continue;
+            }
+
+            Nmb* nmb = map->roomNmb[room];
+
+            if (!nmb)
+            {
+                continue;
+            }
+
+            for (int m = 0; m < nmb->meshCount; m++)
+            {
+                nMesh* mesh = nmb->mesh[m];
+
+                if (mesh)
+                {
+                    Mesh_Draw(mesh);
+                }
+            }
+        }
+    }
+
+    ActorPreview_DrawAll(inspector);
+
+    Mesh_SetSortCamera(camRef.position.x, camRef.position.y, camRef.position.z);
+    Scene_QueueEnvPreview(inspector, camRef.position, camRef.target, 1.0f, 10000.0f, true, true); // as in the game
+    Mesh_Rendering();
+    Scene_EndEnvPreview();
+
+    EndMode3D();
+    Viewport_ResetClipPlanes();
+    EndTextureMode();
+}
+
+void DrawViewPortSettings(ViewportSettings* viewPort, Inspector* inspector)
+{
+    if (viewPort->grid.show)
+    {
+        DrawGrid(viewPort->grid.slices * 2, viewPort->grid.spacing);
+    }
+
+    if (viewPort->showOriginGizmo)
+    {
+        OriginGizmoDraw();
+    }
+
+    for (int i = 0; i < inspector->camCtx.camCount; i++)
+    {
+        Cam* cam = &inspector->camCtx.camera[i];
+        DrawCameraGizmo(cam->pos, cam->rot, 1.0f, false);
+    }
+
+    SelectableRef* curSelected = Select_GetSelectedRef(inspector);
+
+    for (int i = 0; i < inspector->selectableCount; i++)
+    {
+        if (inspector->selectables[i].type != SELECTION_CAMERA)
+        {
+            DrawSphereWires(*inspector->selectables[i].posPtr, 1, 10, 10, WHITE);
+        }
+    }
+    if (inspector->cutscenes != NULL &&
+        inspector->curCutscene >= 0 &&
+        inspector->curCutscene < inspector->cutsceneCount)
+    {
+        CutsceneData* cutscene = &inspector->cutscenes[inspector->curCutscene];
+
+        for (int i = 0; i < cutscene->camPointsCount; i++)
+        {
+            CutsceneCamPoint* point = &cutscene->camPoints[i];
+
+            Vector3 pos = Vec3f_To_Vector3(point->eye);
+
+            Vector3 rot = Vec3f_To_Vector3(
+                Camera_GetRotationDegFromEyeAt(point->eye, point->at));
+
+            DrawCameraGizmo(pos, rot, 1.0f, 2);
+
+            if (i > 0)
+            {
+                DrawLine3D(Vec3f_To_Vector3(cutscene->camPoints[i].eye), Vec3f_To_Vector3(cutscene->camPoints[i - 1].eye), WHITE);
+            }
+        }
+
+        // cues (Cutscenes tab): each channel's path, and where it is at the timeline's frame
+        if (inspector->tab == TAB_CUTSCENES && cutscene->cuePoints != NULL)
+        {
+            for (int i = 0; i < cutscene->cuePointsCount; i++)
+            {
+                const CutsceneCuePoint* p = &cutscene->cuePoints[i];
+                unsigned int u = Cutscene_CueColor(p->channel); // ImU32: r in the low byte
+                Color col = { (u8)(u & 0xFF), (u8)((u >> 8) & 0xFF), (u8)((u >> 16) & 0xFF), 255 };
+                DrawCubeWires(Vec3f_To_Vector3(p->pos), 6, 6, 6, col);
+                if (i > 0 && cutscene->cuePoints[i - 1].channel == p->channel)
+                    DrawLine3D(Vec3f_To_Vector3(cutscene->cuePoints[i - 1].pos), Vec3f_To_Vector3(p->pos), col);
+            }
+            CutsceneCue cues[CS_CUE_CHANNELS] = {};
+            Cutscene_CuesAt(cutscene, inspector->timeLine.curFrame, cues);
+            for (int c = 0; c < CS_CUE_CHANNELS; c++)
+            {
+                if (cues[c].value == 0)
+                    continue;
+                unsigned int u = Cutscene_CueColor(c);
+                Color col = { (u8)(u & 0xFF), (u8)((u >> 8) & 0xFF), (u8)((u >> 16) & 0xFF), 255 };
+                Vector3 at = Vec3f_To_Vector3(cues[c].pos);
+                DrawSphere(at, 8, col);
+                // facing: rot.y as an actor's (0 = +z)
+                float yaw = cues[c].rot.y * (PI / 32768.0f);
+                DrawLine3D(at, (Vector3){ at.x + sinf(yaw) * 30.0f, at.y, at.z + cosf(yaw) * 30.0f }, col);
+            }
+        }
+    }
+
+    inspector->previewCameraActive = false;
+    if (curSelected != NULL)
+    {
+        if (curSelected->type == SELECTION_CAMERA)
+        {
+            DrawCameraGizmo(*curSelected->posPtr, *curSelected->rotPtr, 1.0f, true);
+
+            Vector3 rot = *curSelected->rotPtr;
+
+            Quaternion q = QuaternionIdentity();
+
+            Quaternion rotY = QuaternionFromAxisAngle(
+                (Vector3){ 0, 1, 0 },
+                -rot.y * DEG2RAD);
+
+            Quaternion rotX = QuaternionFromAxisAngle(
+                (Vector3){ 1, 0, 0 },
+                rot.x * DEG2RAD);
+
+            Quaternion rotZ = QuaternionFromAxisAngle(
+                (Vector3){ 0, 0, 1 },
+                rot.z * DEG2RAD);
+
+            q = QuaternionMultiply(rotY, rotX);
+            q = QuaternionMultiply(q, rotZ);
+
+            Matrix rotationMatrix = QuaternionToMatrix(q);
+
+            Vector3 forward = Vector3Transform(
+                (Vector3){ 0, 0, 1 },
+                rotationMatrix);
+
+            Vector3 up = Vector3Transform(
+                (Vector3){ 0, 1, 0 },
+                rotationMatrix);
+
+            Camera3D camRef = { 0 };
+
+            camRef.position = *curSelected->posPtr;
+            camRef.target = Vector3Add(camRef.position, forward);
+            camRef.up = up;
+            camRef.fovy = 60.0f;
+            camRef.projection = CAMERA_PERSPECTIVE;
+
+            inspector->previewCamera = camRef;
+            inspector->previewCameraActive = true;
+        }
+
+        OriginDraw3D(
+            *curSelected->posPtr,
+            *curSelected->rotPtr,
+            *inspector);
+    }
+}
+
+struct PreviewSizeData
+{
+    float aspect; // h / w
+    float extra;  // the title bar
+};
+
+static void KeepPreviewAspect(ImGuiSizeCallbackData* data)
+{
+    const PreviewSizeData* d = (const PreviewSizeData*)data->UserData;
+    data->DesiredSize.y = data->DesiredSize.x * d->aspect + d->extra;
+}
+
+void RenderViewportSettingsWindow(ViewportSettings& viewport, Inspector* inspector)
+{
+    if (!viewport.showCameraPreview || !inspector->previewCameraActive || MaterialEditor_ShowsObject())
+    {
+        return;
+    }
+
+    ImVec2 screen = ImGui::GetIO().DisplaySize;
+    float viewW = screen.x - gLayout.left - gLayout.right;
+    float viewH = screen.y - gLayout.top - gLayout.bottom - gLayout.status;
+    if (viewW < 120.0f || viewH < 90.0f)
+    {
+        return;
+    }
+
+    const PreviewPlatform& pf = kPreviewPlatforms[viewport.previewPlatform];
+    const float margin = 8.0f;
+    PreviewSizeData size = { (float)pf.h / (float)pf.w, ImGui::GetFrameHeight() };
+    float maxW = std::min(viewW - margin * 2.0f, (viewH - margin * 2.0f - size.extra) / size.aspect);
+
+    ImGui::SetNextWindowPos(ImVec2(screen.x - gLayout.right - margin, screen.y - gLayout.bottom - gLayout.status - margin),
+                            ImGuiCond_Always, ImVec2(1.0f, 1.0f));
+    ImGui::SetNextWindowSize(ImVec2(320.0f, 320.0f * size.aspect + size.extra), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSizeConstraints(ImVec2(std::min(120.0f, maxW), 0.0f), ImVec2(std::max(120.0f, maxW), FLT_MAX),
+                                        KeepPreviewAspect, &size);
+
+    char title[64];
+    snprintf(title, sizeof(title), "Camera Preview (%s)###CameraPreview", pf.name);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar |
+                             ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoFocusOnAppearing;
+    bool open = true;
+    if (ImGui::Begin(title, &open, flags))
+    {
+        ImVec2 avail = ImGui::GetContentRegionAvail();
+        ImGui::Image((ImTextureID)(uintptr_t)viewport.cameraPreview.texture.id, ImVec2(avail.x, avail.x * size.aspect),
+                     ImVec2(0, 1), ImVec2(1, 0));
+    }
+    ImGui::End();
+    ImGui::PopStyleVar();
+    if (!open)
+    {
+        viewport.showCameraPreview = false;
+    }
+}
+
+void Viewport_DrawWindowMenu(ViewportSettings* viewport)
+{
+    if (!viewport || !ImGui::BeginMenu("Window"))
+    {
+        return;
+    }
+    ImGui::MenuItem("Camera Preview", nullptr, &viewport->showCameraPreview);
+    ImGui::SetItemTooltip("Shows the selected camera's view in the viewport's corner");
+
+    if (ImGui::BeginMenu("Camera Preview Platform"))
+    {
+        for (int i = 0; i < PREVIEW_PLATFORM_COUNT; i++)
+        {
+            if (ImGui::MenuItem(kPreviewPlatforms[i].name, nullptr, viewport->previewPlatform == i))
+            {
+                viewport->previewPlatform = i;
+            }
+        }
+        const PreviewPlatform& pf = kPreviewPlatforms[viewport->previewPlatform];
+        if (pf.fovy > 0.0f)
+            ImGui::TextDisabled("fovy %.0f, near 1, far 10000", pf.fovy);
+        else
+            ImGui::TextDisabled("fovy = camera fov, near 1, far 10000");
+        ImGui::EndMenu();
+    }
+
+    if (ImGui::BeginMenu("Editor Camera"))
+    {
+        ImGui::SetNextItemWidth(140);
+        ImGui::DragFloat("Near", &viewport->camera.nearPlane, 0.05f, 0.01f, 100.0f, "%.2f");
+        ImGui::SetNextItemWidth(140);
+        ImGui::DragFloat("Far", &viewport->camera.farPlane, 50.0f, 10.0f, 200000.0f, "%.0f");
+        ImGui::SetNextItemWidth(140);
+        ImGui::DragFloat("Fov", &viewport->camera.fov, 0.5f, 10.0f, 150.0f, "%.0f");
+        ImGui::EndMenu();
+    }
+    ImGui::EndMenu();
+}

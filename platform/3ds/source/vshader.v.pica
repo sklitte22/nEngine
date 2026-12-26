@@ -1,0 +1,171 @@
+; nengine 3DS vertex shader (PICA200, picasso syntax).
+;
+; GPU skinning: every bone
+; is a 3x4 matrix (3 vec4 rows; the 4th row of an affine matrix is always
+; 0 0 0 1), so more bones fit in the 96 float uniforms. The matrix for palette
+; entry p is bones[3p + 0..2] = (bone world * inverse bind) for that submesh's
+; palette. Vertices hold palette indices (inbne) and weights 0-255 (inwgt),
+; which are divided by their sum.
+;
+; isSkinned off (static meshes, HUD): the vertex is used as it is.
+
+; Uniforms (float: 4 + 4 + 2*3 + 3*SKIN_BONES + constants <= 96)
+.fvec projection[4], modelView[4]
+.fvec TexMtx0[2]
+.fvec TexMtx1[2]
+.fvec TexMtx2[2]
+.fvec bones[72]              ; 24 bones x 3 rows (N3DS_SKIN_MAX_BONES in n3ds.h)
+
+.bool isSkinned
+
+; Constants
+.constf myconst(0.0, 1.0, -1.0, 0.5)
+.constf skinconst(3.0, 0.0, 0.0, 0.0) ; 3 rows per bone
+.alias zeros myconst.xxxx
+.alias ones  myconst.yyyy
+.alias half  myconst.wwww
+
+; Outputs
+.out outpos position
+.out outtc0 texcoord0
+.out outtc1 texcoord1
+.out outtc2 texcoord2
+.out outclr color
+.out outview view
+.out outnq normalquat
+
+; Inputs
+.alias inpos v0
+.alias innml v1
+.alias intc0 v2
+.alias inclr v3
+.alias inbne v4
+.alias inwgt v5
+
+.proc main
+    ; r0 = position (w = 1), r14 = normal (w = 0), in model space
+    mov r0.xyz, inpos
+    mov r0.w, ones
+    mov r14.xyz, innml
+    mov r14.w, zeros
+
+    ifu isSkinned
+      ; Weights divided by their sum (as the CPU path); a vertex with no
+      ; weights stays in the bind pose.
+      mov r7, inwgt
+      dp4 r7.x, ones, r7
+      cmp zeros, lt, lt, r7.x       ; cmp.x = (0 < sum)
+      ifc cmp.x
+        rcp r7.x, r7.x
+        ; r2 = palette index * 3 (first row), r3 = weights / sum
+        mul r2, skinconst.xxxx, inbne
+        mul r3, r7.xxxx, inwgt
+        mov r8, zeros               ; skinned position
+        mov r11, zeros              ; skinned normal
+
+        mov r1.x, r2.x
+        mov r1.w, r3.x
+        call skin_one
+
+        mov r1.x, r2.y
+        mov r1.w, r3.y
+        call skin_one
+
+        mov r1.x, r2.z
+        mov r1.w, r3.z
+        call skin_one
+
+        mov r1.x, r2.w
+        mov r1.w, r3.w
+        call skin_one
+
+        mov r0.xyz, r8.xyz
+        mov r0.w, ones
+        mov r14.xyz, r11.xyz
+        mov r14.w, zeros
+      .end
+    .end
+
+    ; UV input
+    mov r1.xy, intc0
+    mov r1.z, ones
+    mov r1.w, zeros
+
+    ; Texture coordinate 0
+    dp4 outtc0.x, TexMtx0[0], r1
+    dp4 outtc0.y, TexMtx0[1], r1
+    mov outtc0.zw, zeros
+
+    ; Texture coordinate 1
+    dp4 outtc1.x, TexMtx1[0], r1
+    dp4 outtc1.y, TexMtx1[1], r1
+    mov outtc1.zw, zeros
+
+    ; Texture coordinate 2
+    dp4 outtc2.x, TexMtx2[0], r1
+    dp4 outtc2.y, TexMtx2[1], r1
+    mov outtc2.zw, zeros
+
+    ; ModelView * position
+    dp4 r1.x, modelView[0], r0
+    dp4 r1.y, modelView[1], r0
+    dp4 r1.z, modelView[2], r0
+    dp4 r1.w, modelView[3], r0
+
+    ; View-space position
+    mov outview, -r1
+
+    ; Projection * view-space position
+    dp4 outpos.x, projection[0], r1
+    dp4 outpos.y, projection[1], r1
+    dp4 outpos.z, projection[2], r1
+    dp4 outpos.w, projection[3], r1
+
+    ; Transform normal
+    dp3 r6.x, modelView[0], r14
+    dp3 r6.y, modelView[1], r14
+    dp3 r6.z, modelView[2], r14
+    mov r14.xyz, r6.xyz
+
+    dp3 r6.x, r14, r14
+    rsq r6.x, r6.x
+    mul r14.xyz, r14.xyz, r6.x
+
+    ; Convert normal to quaternion
+    mov r0, myconst.yxxx
+    add r4, ones, r14.z
+    mul r4, half, r4
+    cmp zeros, ge, ge, r4.x
+    rsq r4, r4.x
+    mul r5, half, r14
+    jmpc cmp.x, degenerate
+
+    rcp r0.z, r4.x
+    mul r0.xy, r5, r4
+
+degenerate:
+    mov outnq, r0
+
+    ; Vertex color from attribute v3
+    mov outclr, inclr
+
+    end
+.end
+
+; r8 += r1.w * (bones[r1.x .. +2] * r0), r11 += r1.w * (3x3 part * r14)
+.proc skin_one
+    mova a0.x, r1.x
+
+    dp4 r9.x, bones[a0.x + 0], r0
+    dp4 r9.y, bones[a0.x + 1], r0
+    dp4 r9.z, bones[a0.x + 2], r0
+    mov r9.w, zeros
+
+    dp3 r10.x, bones[a0.x + 0], r14
+    dp3 r10.y, bones[a0.x + 1], r14
+    dp3 r10.z, bones[a0.x + 2], r14
+    mov r10.w, zeros
+
+    mad r8, r1.wwww, r9, r8
+    mad r11, r1.wwww, r10, r11
+.end

@@ -1,0 +1,282 @@
+nengine - sjekkliste før publisering
+====================================
+
+Alt som må være på plass før enginen legges ut offentlig og gratis
+(Wii, 3DS og PC). [x] = ferdig, [ ] = gjenstår, [~] = delvis.
+Hold den oppdatert: kryss av når noe blir ferdig, legg til når noe dukker opp.
+
+
+1. INGENTING FRA NINTENDO (blokkerer publisering)
+-------------------------------------------------
+Den offentlige enginen skal ikke inneholde noe fra Nintendo. Zelda-data kan
+bare brukes som pakker brukeren legger inn selv.
+
+[x] Lyd: hele MM-lydsystemet (sekvenser, soundfonts, sfx, ambience) er flyttet
+    til spillet som en lydpakke (nengine_game/audio_mm). Enginen har sitt eget
+    enkle system: Sound_Play/PlayAt/PlayEx fra assets/audio/sounds/<navn>.wav og
+    wav-musikk fra assets/audio/music/<navn>.wav (Music_Play prøver pakken først)
+[x] Lyd: sfx_params.h, ambience_data.h og sfx_ids.h er ute av enginen (i pakken)
+[x] Lyd: audio_import_z64.py og audio2bin.py ligger i pakken; make textures kjører
+    audio_*/audio2bin.py hvis spillet har en
+[x] Lyd: pakke-grensesnittet (include/audio_pack.h, Game_AudioPack) og en egen
+    F1 > Audio er bare en musikkspiller (velg sang, Play/Stop); ambience/mikser fjernet
+[x] Lyd: Sound Editor i editoren krever en pakke; uten pakke viser den hvordan
+    man bruker Sound_Play/Music_Play, og Tools > Music forhåndsviser wav-musikk
+[x] Engine-mikseren testet alene (pan, avstand, loop, stopp, fade, manglende fil)
+[x] Wav-tabell: tables/wav_table.h (DEFINE_WAV), Wav_Play(pos, reverb, WAV_ID) (include/wav.h)
+[x] Reverb i engine-mikseren (Audio_SetReverb(rom, demping)), kjører bare når den brukes
+[x] Editor: Tools > Wavs: Import... (wav/mp3/ogg -> 16-bit wav, mono/32 kHz valgfritt),
+    volum, loop, Play med reverb, kopier Wav_Play-linjen
+[ ] Tools > Wavs prøvd i editoren (import med dialog, Play) - bare importkjeden er testet
+[ ] Reverb hørt på Wii og 3DS (CPU-bruk der)
+[x] Strømmet musikk: assets/audio/music/<navn>.qoa (QOA, ~26 KB/s stereo), lest litt om
+    gangen i Audio_Update, ~120 KB minne uansett lengde; loop-punkt i filen ("nlop")
+[x] Tools > Music: Import... (mp3/wav/ogg -> .qoa stereo 32 kHz), Play, "Loop from"
+[x] QOA-dekoderen gir samme lyd som raylib sin (testet bit for bit), loop testet
+[ ] Strømmet musikk hørt på Wii og 3DS (SD/romfs-lesing mens spillet går)
+[ ] Lyd: lag noen få egne demolyder, slik at enginen har lyd uten MM-pakken
+[ ] Engine-lyd (wav) hørt på Wii og 3DS (bare testet på PC og i en egen test)
+[ ] Lydpakker skrevet fra bunnen av (ikke MM) for den som vil ha sekvenser
+[x] Kommentarer og tekster som pekte på MM/Zelda/Link/decomp er skrevet om (kode,
+    editor, shadere, F1-verktøy). API-navn i samme stil (Actor_Kill, bgCheckFlags,
+    world/home/shape) står: navn er ikke kode, og de er egne implementasjoner
+[x] Sjekket camera.c, collision.c/h, collider.c, actor.h/c, skelanime.c, n_math.c:
+    egen kode. Unntak skrevet om: Math_StepToF og Math_AsymStepToF (var lik
+    decompen; ny kode, samme oppførsel, testet). N64-overlaytabellen er nå en
+    enkel actor-tabell (actor_table.c, ActorEntry), MM-rester i ActorShape fjernet
+[x] OoT3D-shaderen (CmbVShader.txt, disassemblert Nintendo-kode) fjernet; 3DS-
+    shaderen vår er egen (sammenlignet linje for linje)
+[x] Sound Editor (MM-sekvensformatet) flyttet til spillets lydpakke
+    (audio_mm/editor); motoren har en enkel stand-in. Tools > Music bruker ikke
+    lenger MM sine sekvensnavn
+[x] actor_preview.json ligger i spillmappen, ikke i motoren
+[x] Slett _moved_to_game/ fra enginemappen (ligger i papirkurven)
+[x] Sjekk at repoet ikke har Zelda-modeller, -teksturer, -animasjoner eller -scener
+    (assets/ i enginemappen, testfiler, build-rester)
+[ ] Sjekk git-historikken: Nintendo-innhold som en gang ble committet, finnes
+    fortsatt der. Publiser fra en ny, ren historikk om nødvendig
+[x] Player-actoren og Link ligger i spillprosjektet, ikke i enginen
+[x] Enginen leter ikke etter en Player-actor
+[x] Debug-fonten er ikke lenger MM sin (Press Start 2P, OFL)
+
+
+2. EKSEMPELSPILL / STARTPROSJEKT
+--------------------------------
+[~] Et lite eksempelprosjekt uten Nintendo-innhold: en enkel egen spiller,
+    en testscene, noen egne modeller og teksturer (Starter-malen har spiller
+    og scene; mangler teksturer og flere modeller)
+[x] "New Project" i editoren lager et prosjekt som bygger og kjører med en gang
+    (2026-12-26: maler i template/: Starter = plan + sylinder-spiller, satt opp
+    med kamera og lagret ved første åpning; Empty = ingen actorer, intet kart.
+    Testet: begge bygger på PC, starter bygger på Wii og kjører på PC.
+    Gjenstår: bevegelse testet med tastatur/pinne av et menneske)
+[ ] Eksempel-actorer som viser det viktigste: bevegelse, kollisjon,
+    props (innstillinger), cutscene-event, lagring
+
+
+3. MOTOR: FUNKSJONER SOM MANGLER
+--------------------------------
+[x] Teksturatlas: Tools > Atlas Editor (dra rektangler eller del opp i
+    rutenett, navngi bitene), brukt som "bilde:bit" i HUD-editoren og i kode
+    (HUD_Image_Set); tex2c bygger dem inn (2026-12-26). Testet i spill på PC;
+    Wii/3DS bygger, ikke sett på maskinvare
+[~] Angre/gjør om (Cmd/Ctrl+Z) i Atlas Editor og HUD-editoren; Clear all
+    i atlas; slett bilde (Atlas Editor og høyreklikk i HUD-bildevelgeren,
+    viser hvem som bruker det, til papirkurven) (2026-12-26). Bygger, ikke
+    klikket gjennom for hånd
+[~] 3DS nederste skjerm: alle spill har to faste HUD-er, top og bottom
+    (HUD_TOP / HUD_BOTTOM i kode, navnene i config/game.h), som kan få nytt
+    navn men ikke slettes; andre HUD-er kan lages og slettes. Bottom vises
+    på 3DS-ens nederste skjerm (320x240); er den tom, vises debugkonsollen.
+    Bygger, ikke sett på 3DS ennå. Senere: trykk på elementer, "vis også
+    på TV/PC", bytte HUD/konsoll i debug
+[x] Lagring: save-plasser, event-flagg og spillets egen struct til fil
+    (PC: fil, Wii: SD, 3DS: SD), med versjon og sjekksum
+[x] Lagring: sted (scene, header, spawn) for "Continue"
+[x] Lagretest i debugmenyen: L+R+venstre (PC F8), egen fil savetest.nsav
+[ ] Lagring: testet på ekte Wii og 3DS (bare PC er testet)
+    (bruk lagretesten: lagre et tall, slå av, åpne igjen)
+[x] Input som handlinger (tables/input_table.h + Tools > Input i editoren),
+    Wii (GC-kontroll), 3DS, PC tast og gamepad
+[ ] Input: testet på ekte Wii/3DS og med gamepad på PC (bare tastatur er testet)
+[-] Input: spillerkoden (MM-porten) bruker BTN_-knapper med vilje (privat, blir ikke offentlig)
+[x] Debug-tegning fra actor-kode (debug_draw.h): linjer, piler, punkter, kuler, sirkler, bokser,
+    sylindre, retning, akser og tekst i 3D; likt på PC/Wii/3DS (2D-linjer i HUD-passet)
+    [ ] Sett i Dolphin og på 3DS (bare PC sett; eksempel: PLAYER_DEBUG_DRAW 1 i en_player.c)
+[x] Cutscene-punktene (røde kuler) tegnes ikke lenger i spillet
+[~] Cutscenes:
+    [x] kamerapunkter, fade, dialog, grayscale
+    [x] start-cutscenes per header (spawn -> cutscene, "once")
+    [x] skip med START, Set Flag og Event skjer også ved skip
+    [x] Play in game fra editoren, Cutscenes-fane i F1
+    [x] Camera Shake fjernet (gamle kommandoer i scener gjør ingenting)
+    [x] Play SFX fjernet (Run Function spiller lyd); nummeret står, så lagrede scener er like
+    [x] "Lerp Smooth": kameraet bremser inn og ut
+    [x] fov per kamerapunkt (av = beholder fov, på = glir til den)
+    [x] fade-farge (Fade In/Out), svart som standard
+    [x] Run Function: kaller C-funksjoner fra spillets cutscenes/ (global eller per scene),
+        tabell i tables/cs_func_table.h, Once eller Every frame, "New Function..." i editoren
+        (erstatter Event for nye kommandoer; gamle Event virker fortsatt)
+    [ ] Run Function testet i spillet med en ekte cutscene (kun enhetstest så langt)
+    [x] actor cues: 8 globale cue-kanaler med punkter (frame, value, pos, rot, Lerp/Smooth/Instant);
+        actorer leser Cutscene_GetCue(play, n). Editor: Cues i Cutscenes-fanen, markører i viewport
+    [ ] cues testet i spillet med en ekte cutscene (kun enhetstest så langt; James følger cue 0)
+[~] Env:
+    [x] lys (key/fill med retning og styrke), himmel, tåke, bloom per env
+    [x] ingen dag/natt i enginen: spillet styrer med Env_Set/FadeTo/Lerp
+    [ ] lysretning som desimaltall (jevnere overganger)
+[x] Kollisjon mellom actorer (push, hitbox, hurtbox, on collision enter)
+[x] Navngitte params (props) per actor i editoren
+[x] actor_tools.h: Unity-lignende hjelpere Actor_Move_*, Actor_Rotate_*, Actor_Transform_*
+    (grader, fart per sekund, actor->deltaTime i sekunder). Gamle Actor_Movement_*/Actor_Math_* fjernet
+[x] Vec3f_Add/Sub/Scale/Dot/Cross/Length/Distance/Normalize (n_math.h)
+[~] Wii: ekte maskinvare hang i første bilde (Dolphin ikke). Midlertidig fiks: GX_DrawDone etter hver
+    submesh (wii_gfx.c). Den egentlige årsaken er ikke funnet; finn den og fjern ventingen
+[x] Wii: debug-tekst (fps osv.) innenfor TV-ens synlige område (overscan)
+[x] Actor-culling: ingen update/draw lenger unna enn cullDistance (800) fra kameraet, ingen draw
+    utenfor synsfeltet; ACTOR_FLAG_UPDATE_ALWAYS / ACTOR_FLAG_DRAW_ALWAYS slår det av
+    (profilens .flags er actorens startflagg; ACTOR_PROFILE_KEEP heter nå ACTOR_FLAG_KEEP)
+[x] TTF-fonter konverteres ved make
+[x] Skjermeffekter (bloom, grayscale) på alle plattformer
+
+
+4. EDITOR
+---------
+[x] Material Editor i høyre panel, objektet vises i hovedvinduet
+[x] Camera Preview: bare valgt kamera, fast i hjørnet av viewporten, Window > Camera Preview
+[x] Plass-indikator for PARAM_1 / PARAM_2 under Properties
+[ ] Gå gjennom alle vinduer og knapper: alt skal ha engelsk tekst og
+    tooltips som en nybegynner forstår (noe er fortsatt norsk)
+[x] Krasjer ikke når et prosjekt, en scene eller en fil mangler
+    [x] Debug_Error: hver feil logges én gang og vises rødt på skjermen i debug-bygg (også 3DS/Wii)
+    [x] Object_Draw og venner: objekt som ikke er lastet, nmb/mesh som ikke finnes = melding, ingen krasj
+    [x] .nobj: sjekker NOBJ, antall og at lista er inne i fila; ødelagte deler tegnes som ingenting
+    [x] .nscene sjekker nscn; kart-, animasjons-, .nmat- og materialfeil går til Debug_Error
+    [x] .nscene: for ny versjon, ødelagt header-/actor-/kameraantall = melding i stedet for søppel
+    [ ] scene_test og scene_termina er gamle v1-filer: åpne og lagre i editoren (eller slett);
+        scene_clocktown_south står i scene-tabellen men har ingen fil
+    [x] Player tåler at object_link_child mangler (fjernes i stedet for krasj)
+    [x] Testcaser i en_player.c: PLAYER_ERROR_TEST 1-10 (PC: NE_ERRTEST=n), alle overlever på PC
+    [ ] Kjøre testcasene på 3DS og Wii
+    [x] Lydfiler (.nseq, soundfont, wav) som mangler eller er ødelagte: Debug_Error, stille i stedet for krasj
+    [x] 3DS uten dspfirm.cdc: Debug_Error på skjermen (spillet går uten lyd)
+    [x] Scene/romfs/spillmappe som mangler: Fault-skjerm med forklaring (fantes fra før)
+    [x] Fonter er kompilert inn (font2c.py): ingen fil som kan mangle
+[x] Startskjerm: nylige prosjekter, hvert åpnes slik det var da det ble lukket
+[ ] Startskjerm: en ekte logo (nå bare tekst)
+
+
+5. PLATTFORMER
+--------------
+[ ] PC: bygger og kjører på macOS, Linux og Windows (bare macOS er testet)
+[~] Wii: testet på ekte Wii, ikke bare Dolphin (starter og kjører 2026-12-26; resten av lista ikke gått gjennom)
+[ ] 3DS: testet på ekte 3DS, ikke bare emulator
+[ ] Ytelse: eksempelscenen holder full framerate på Wii og 3DS
+    (med bloom, tåke og flere actorer)
+[~] Minne: ingen lekkasjer ved scenebytte (sjekk med F1 og over lang tid)
+    [x] PC: 70 scenebytter (field, rivertown, jungle_gym, blue): heap 20,9-22,6 MB hele veien,
+        tom scene 21,6-22,4 MB, tekstur-ID-er gjenbrukes (høyest 71): ingen lekkasje
+    [ ] Wii/3DS: bytt scene mange ganger (L+R+Opp) og se at minnet i overlayet (L+R+START) står stille
+
+
+6. RYDDING I KODEN
+------------------
+[x] en_actor.c og en_flame.c hadde .id = ACTOR_FALL (PC varsler nå om feil .id)
+[x] Norske kommentarer og loggtekster i koden oversatt til engelsk (overflødige fjernet);
+    også makefiler og skript. Ubrukte gamle shadere fjernet
+[x] Fjern gamle test- og debugrester: X for postfx, B/A-test i play.c,
+    Light_Debug, A/B/stikk-tekst i controller.c ("TEXT ID"/"VERISON" var borte)
+[x] "Audio test: rivertown" fjernet: hver scene-header velger musikk i editoren
+    (Scene Header > Music: behold / stillhet / en sang fra tables/music_table.h)
+[x] Musikktabell (tables/music_table.h) + Tools > Music i editoren (legg til, titler,
+    rekkefølge, spill av)
+[x] Musikkspiller i debug-bygg: L+R+høyre (Wii/3DS), F7 (PC)
+[ ] Musikkspilleren testet på 3DS/Wii (bare PC sett)
+[x] Debug- og release-bygg: make p/w/3 RELEASE=1 fjerner F1, overlay, debugtekst og
+    debugknapper. Bytte av modus bygger på nytt av seg selv
+[x] Debugknapper: L+R+START / L+R+ned / L+R+opp (Wii/3DS), F4/F5/F6 (PC); spillet
+    får ikke trykket
+[x] Ressurs-overlay på alle plattformer: fps, ms, cpu % (av en frame ved fps-taket), RAM brukt/ledig,
+    update/draw/gpu-tid, actors, draw calls, trekanter (Wii: MEM1/MEM2, 3DS: linear/VRAM)
+[x] Overlay-modus av / bare fps (standard) / kort / full
+[x] Fps-tak per plattform (60/30) i config/game.h og Project Settings
+[x] 3DS: scene-bytte krasjet (kartteksturer fra linearAlloc ble frigjort med free)
+[x] 3DS: gjennomsiktige ting ble sortert etter feil midtpunkt (nMatrix er citro3d sin layout der,
+    radene ligger w,z,y,x): nMatrix_MulPoint i matrix.h gjør det riktig på alle plattformer
+[ ] Testet sorteringsfixen på ekte 3DS (gjennomsiktige ting foran/bak hverandre)
+[x] 3DS: HUD-tekst tømmer cachen én gang per frame, ikke per bokstav
+[x] Animasjoner leses med én fread (var tusenvis av små lesninger fra SD)
+[x] Animasjoner i minnet: konstante kanaler lagres én gang, frame slås opp direkte,
+    nlerp for små steg / slerp for store, ett klipp per fil (delt), Anim_Free virker.
+    14,1 MB -> 6,7 MB, lange klipp ~10x raskere å spille
+[ ] Animasjoner testet på ekte Wii/3DS (bare PC sett)
+[ ] .nanm v2 fra Blender-tillegget (kompakt fil, mindre å lese fra SD)
+[x] Animasjonspakker: make pakker hver .nanm-mappe til <mappe>.nanp (anim_pack.py); første klipp
+    fra mappen leser hele pakken og holder alle klippene (Link: 455 klipp, ~20 ms på PC).
+    Koden er uendret (PlayerAnimation_Play(..., gPlayerAnim_...)); klipp som mangler i pakken
+    leses fra egen fil
+[ ] Animasjonspakker: tid målt på ekte 3DS/Wii
+[x] Animasjonsspiller for Link i debug-bygg: X/Y blar gjennom alle klippene i anim-mappen
+    (PC: X og C), B tilbake til spillet. Anim_ListFolder i motoren lister en mappes klipp
+[x] Løse .nanm holdes utenfor romfs/SD når pakken finnes: platform/sync_assets.sh brukes av
+    3DS (kopi i platform/3ds/romfs, .3dsx lages på nytt når en asset endres; 86 -> 63 MB) og Wii deploy
+[x] Culling per materiale (Back / None / Front) i Material-editoren, lagres i .nmat v6;
+    speilede modeller bytter side selv. PC og Wii (Dolphin) sett
+[ ] 30 fps, reload og animasjonsbytter og culling testet på ekte 3DS
+[x] Tekstursegmenter 8-15 (som Zelda sitt segment 8): materialet velger "Source: Segment N"
+    i Material-editoren (.nmat v7). Actor: Gfx_SetSegment + Object_GetMaterialTexture i draw.
+    Scene: Scene_SetSegment / Scene_SetColor fra en actor eller cutscene-funksjon. PC sett
+[ ] Tekstursegmenter testet i Dolphin og på 3DS
+[x] Ekstra teksturer per materiale (Material-editoren: "Extra textures" > Add PNG, rekkefølge,
+    fjern). Lagres i .nmat v8; spillet henter dem med Object_GetMaterialExtra /
+    Scene_GetMaterialExtra og legger dem i et segment. PC sett, lagring sjekket med test
+[x] Kodenavn på materialer ("Code name" i Material-editoren, .nmat v9): koden finner
+    materialet med Object_FindMaterial / Scene_FindMaterial uavhengig av Blender-navnet,
+    og bruker Material_GetExtra / Material_GetTexture på håndtaket
+[ ] Ekstra teksturer: knappene og Code name i editoren prøvd for hånd, og testet på Wii/3DS
+[x] Material-visningen: Frame ser bort fra de ytterste 2 % av hjørnene (en bortkommen mesh
+    i Link-objektet, nodes[96], skjøv kameraet flere tusen enheter unna)
+[ ] Overlay testet i Dolphin, på 3DS-emulator og på ekte Wii/3DS (bare PC sett)
+[ ] Debug-faner per prosjekt (DebugUi-API: F1-fane på PC, tekstmeny på Wii/3DS)
+[x] Skrivefeil i navn: Environiment -> Environment, customBakcorundColor
+[x] .editor_reload.log og andre genererte filer i .gitignore
+
+
+7. DOKUMENTASJON
+----------------
+[ ] README: hva nengine er, hvilke plattformer, skjermbilder
+[ ] Installasjon: raylib, devkitPro (Wii, 3DS), Python, Blender-tillegget
+    [x] raylib følger med (git-submodul external/raylib 5.5, bygges av
+        makefilene til build/raylib): ingen Homebrew lenger (2026-12-26)
+    [x] En fersk kopi av motoren: make e starter editoren uten prosjekt
+        (template/none), med New Project / Open Project (2026-12-26)
+    [ ] Sjekk ved første oppstart i editoren: kompilator, Python + Pillow,
+        devkitPro (valgfritt), med hva som må installeres
+    [ ] Ferdig nedlasting per OS (zip med editor-app, motor og maler)
+[ ] Kom i gang: lag et prosjekt, en scene, en actor, bygg til PC/Wii/3DS
+[ ] Tutorial: props (navngitte innstillinger), grundig og for nybegynnere
+[ ] Tutorial: kollisjon, cutscenes, env og lys, HUD, fonter, lyd, lagring
+[ ] Oversikt over API-et (actor.h, collider.h, environment.h, cutscene.h, cs_func.h, ...)
+
+
+8. LISENS OG JUSS
+-----------------
+[ ] Velg lisens for enginen og legg til LICENSE (gratis, ikke-kommersiell?)
+[ ] Lisenser for det som følger med: raylib (zlib), Dear ImGui (MIT),
+    rlImGui (zlib), nativefiledialog-extended (zlib), Press Start 2P (OFL)
+    -> samle i THIRD_PARTY_LICENSES.txt
+[ ] Ikke bruk "Zelda", "Nintendo" eller lignende i navn, logo eller beskrivelse
+    av prosjektet. Wii og 3DS nevnes bare som plattformer
+[ ] Homebrew: bygget bruker devkitPro, ingen Nintendo-SDK eller -kode
+
+
+9. SISTE STEG FØR PUBLISERING
+-----------------------------
+[ ] Klon repoet på nytt i en tom mappe og bygg alt fra bunnen etter README
+[ ] Kjør eksempelspillet på PC, Dolphin, Wii og 3DS
+[ ] Versjonsnummer (f.eks. 0.1.0) og en kort liste over hva som finnes
+[ ] Lag en ren git-historikk / et nytt offentlig repo
+[x] Raskere bygg: make bruker alle kjerner (-j), tex2c.py skriver bare bilder som er endret
+    (bygg uten endringer: 6,9 s -> 0,6 s), static-funksjoner i headere er inline
+    (3DS-advarsler: 408 -> 22)
+[ ] De siste advarslene: MM-porten (pad, waterBox), camera.c, hud.c, 3ds_gfx.c
