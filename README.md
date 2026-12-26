@@ -79,6 +79,14 @@ nengine/
 
 ## License
 
-Not chosen yet. Bundled libraries keep their own licenses: raylib (zlib),
-Dear ImGui (MIT), rlImGui (zlib), nativefiledialog-extended (zlib),
-nlohmann/json (MIT) and the Press Start 2P font (SIL Open Font License).
+nengine is free software under the [MIT License](LICENSE): use it for any game,
+free or sold, as long as the license text comes along with the engine's code.
+
+Bundled libraries keep their own licenses: raylib (zlib), Dear ImGui (MIT),
+rlImGui (zlib), nativefiledialog-extended (zlib), nlohmann/json (MIT) and the
+Press Start 2P font (SIL Open Font License, its text is next to the font).
+The Wii and 3DS builds link devkitPro's libogc, libctru and citro3d, under
+their own licenses.
+
+Games for the Wii and 3DS made with nengine are homebrew: they are not
+licensed by Nintendo. How you release one is up to you.

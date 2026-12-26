@@ -278,10 +278,10 @@ bare brukes som pakker brukeren legger inn selv.
 
 8. LISENS OG JUSS
 -----------------
-[ ] Velg lisens for enginen og legg til LICENSE (gratis, ikke-kommersiell?)
-[ ] Lisenser for det som følger med: raylib (zlib), Dear ImGui (MIT),
-    rlImGui (zlib), nativefiledialog-extended (zlib), Press Start 2P (OFL)
-    -> samle i THIRD_PARTY_LICENSES.txt
+[x] Lisens: MIT, LICENSE i roten, nevnt i README (2026-12-26)
+[~] Lisenser for det som følger med: listet i README; hver submodul har
+    sin egen LICENSE-fil, json.hpp har lisensen i toppen, Press Start 2P har
+    OFL-teksten ved siden av. En samlet THIRD_PARTY_LICENSES.txt mangler
 [ ] Ikke bruk "Zelda", "Nintendo" eller lignende i navn, logo eller beskrivelse
     av prosjektet. Wii og 3DS nevnes bare som plattformer
 [ ] Homebrew: bygget bruker devkitPro, ingen Nintendo-SDK eller -kode
