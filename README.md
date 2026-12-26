@@ -33,7 +33,7 @@ open devkitPro toolchains (libogc, libctru, citro3d).
    then run `sudo dkp-pacman -S 3ds-dev wii-dev`.
 2. Get the engine, **with its submodules**:
    ```sh
-   git clone --recursive <this repository's URL> nengine
+   git clone --recursive https://github.com/sklitte22/nEngine.git nengine
    cd nengine
    ```
 3. Start the editor:

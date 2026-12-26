@@ -73,7 +73,7 @@ Put the emulators in your Applications folder.
 ## 5. Get nengine
 
 ```sh
-git clone --recursive <this repository's URL> nengine
+git clone --recursive https://github.com/sklitte22/nEngine.git nengine
 cd nengine
 ```
 
