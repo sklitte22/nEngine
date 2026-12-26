@@ -245,19 +245,32 @@ bare brukes som pakker brukeren legger inn selv.
 
 7. DOKUMENTASJON
 ----------------
-[ ] README: hva nengine er, hvilke plattformer, skjermbilder
-[ ] Installasjon: raylib, devkitPro (Wii, 3DS), Python, Blender-tillegget
+[~] README.md: hva nengine er, plattformer, hurtigstart, lenker til docs/
+    (2026-12-26). Mangler skjermbilder
+[~] Installasjon: docs/install.md (macOS: kompilator, Python + Pillow,
+    devkitPro, emulatorer, Blender) (2026-12-26). Windows/Linux mangler
     [x] raylib følger med (git-submodul external/raylib 5.5, bygges av
         makefilene til build/raylib): ingen Homebrew lenger (2026-12-26)
     [x] En fersk kopi av motoren: make e starter editoren uten prosjekt
         (template/none), med New Project / Open Project (2026-12-26)
-    [ ] Sjekk ved første oppstart i editoren: kompilator, Python + Pillow,
-        devkitPro (valgfritt), med hva som må installeres
+    [x] Setup Check i editoren (startskjermen og Tools): kompilator, make,
+        Python + Pillow, devkitPro/ARM/PPC, libctru/citro3d/libogc,
+        emulatorer og Blender, med hvordan de installeres; åpner seg selv
+        når noe editoren trenger mangler (2026-12-26)
     [ ] Ferdig nedlasting per OS (zip med editor-app, motor og maler)
-[ ] Kom i gang: lag et prosjekt, en scene, en actor, bygg til PC/Wii/3DS
-[ ] Tutorial: props (navngitte innstillinger), grundig og for nybegynnere
-[ ] Tutorial: kollisjon, cutscenes, env og lys, HUD, fonter, lyd, lagring
-[ ] Oversikt over API-et (actor.h, collider.h, environment.h, cutscene.h, cs_func.h, ...)
+[x] Kom i gang: docs/getting_started.md (prosjekt, Play, egen actor, 3DS, Wii)
+    (2026-12-26). Kodeeksemplene kompilerer; stegene ikke fulgt av et menneske ennå
+[~] Tutorial: props: i docs/actors.md (kort); en grundig nybegynnerversjon mangler
+[~] Tutorial: kollisjon (docs/actors.md), HUD og atlas (docs/hud.md), modeller
+    (docs/models.md), bygging (docs/building.md), prosjekter (docs/projects.md).
+    Mangler: cutscenes, env og lys, fonter, lyd og musikk, lagring
+[x] Oversikt over API-et: docs/api.md (2026-12-26)
+[ ] Blender-tillegget ligger ikke i repoet (bare i Blender-mappa): legg det
+    til (f.eks. tools/blender), rydd norsk tekst og gamle filer, lag en zip
+[x] Tools > New Actor virker i nye prosjekter: enginen har malen
+    template/actor/en_actor (2026-12-26)
+[x] make rw: Dolphins SD-kort er en kopi av assets (build/dolphin_sd),
+    aldri assets/ selv (2026-12-26)
 
 
 8. LISENS OG JUSS

@@ -1,0 +1,81 @@
+# API overview
+
+The engine's headers are in `include/`. Your actors include `global.h`, which
+brings in most of them. Three you include yourself when you use them:
+
+```c
+#include "wav.h"        // sounds
+#include "music.h"      // music
+#include "debug_draw.h" // debug lines and text
+```
+
+Each header starts with a comment that explains it, with examples. This page
+shows where things are.
+
+## Actors
+
+| Header | What | Main functions |
+|---|---|---|
+| `actor.h` | The actor itself, the actor table, props, collision with the map | `Actor_Spawn`, `Actor_Find`, `Actor_Kill`, `Actor_Collision_Resolve`, `Actor_GetPropFloat/Int/Bool` |
+| `actor_tools.h` | Easy moving, turning and directions | `Actor_Move_Forward`, `Actor_Move_Towards`, `Actor_Move_WithSpeed`, `Actor_Move_Jump`, `Actor_Rotate_LookAt`, `Actor_Rotate_Towards`, `Actor_Transform_Forward`, `Actor_Transform_DistanceTo` |
+| `collider.h` | Actors hitting and pushing each other | `Actor_Collider_Init`, `Actor_Collider_Update`, `onCollision` |
+| `object.h` | Drawing models | `Object_DrawObjectFull`, `Object_Draw` |
+| `animation.h` | Skeletons and animations | `SkelAnime_Init`, `SkelAnime_Update`, `SkelAnime_ChangeAnimation` |
+
+See [actors.md](actors.md).
+
+## Player input
+
+| Header | What | Main functions |
+|---|---|---|
+| `input.h` | Actions from `tables/input_table.h` (Tools > Input) | `Input_Pressed`, `Input_Held`, `Input_Released` |
+| `camera.h` | The camera that follows an actor (`play->mainCam.target`) | `Camera_GetInputDirYaw`: "up on the stick" seen from the camera |
+
+## Screen
+
+| Header | What | Main functions |
+|---|---|---|
+| `hud_tools.h` | Change the HUD by name | `HUD_Text_Set`, `HUD_Image_Set`, `HUD_Item_Show`, `HUD_Show`, `HUD_Open` |
+| `message.h` | The text box (`assets/text/message_data.c`) | `Message_Open`, `Message_IsOpen` |
+| `debug_draw.h` | Lines, shapes and text in the world (debug builds only) | `DebugDraw_Text`, `DebugDraw_Line`, `DebugDraw_Sphere`, `DebugDraw_Cylinder` |
+
+See [hud.md](hud.md).
+
+## Sound
+
+| Header | What | Main functions |
+|---|---|---|
+| `wav.h` | Sounds by name from `tables/wav_table.h` (Tools > Wavs) | `Wav_Play(&pos, reverb, WAV_JUMP)`, `Wav_Stop`, `Wav_IsPlaying` |
+| `music.h` | Streamed music (Tools > Music) | `Music_Play("file", fadeInMs)`, `Music_Stop(fadeOutMs)` |
+
+## Scenes and the world
+
+| Header | What | Main functions |
+|---|---|---|
+| `play.h` | The running game (`PlayState* play`), scene changes | `Play_SetTransition(play, SCENE_FOREST, entrance, TRANS_FADE_BLACK)`, `Play_CheckExit` |
+| `environment.h` | Light, fog and sky settings per scene | `Env_Set`, `Env_FadeTo(play, env, seconds)` |
+| `cutscene.h` | Cutscenes made in the editor | `Cutscene_Play`, `Cutscene_IsPlaying`, `Cutscene_Skip` |
+| `cs_func.h` | Your own functions that a cutscene can call | `CS_FUNC(name)` |
+
+## Saving
+
+| Header | What | Main functions |
+|---|---|---|
+| `save.h` | Save slots and event flags ("got the key") | `Save_Write(play, slot)`, `Save_Read(slot)`, `Save_Exists`, `Flags_GetEvent`, `Flags_SetEvent`, `Save_SetGameData` |
+
+PC saves go into the project's `save/` folder, the Wii's into `sd:/apps/nengine/save/`.
+
+## Maths
+
+| Header | What |
+|---|---|
+| `n_math.h` | Vectors and steps: `Vec3f_Lerp`, `Math_StepToF`, `Math_Atan2S_XY` |
+| `random.h` | `Random_Next`, `Random_ZeroOne` (0 to 1) |
+| `types.h` | `u8 s16 f32 ...`, `Vec3f`, `Vec3s` |
+
+## Angles
+
+Rotations in the actor fields (`world.rot`, `shape.rot`) are `s16` binary
+angles: `0x4000` is a quarter turn and `0x8000` a half turn. The `actor_tools.h`
+functions take and give **degrees** instead. Facing yaw 0 is +Z, so forward is
+`(sin y, 0, cos y)`.
