@@ -1,5 +1,6 @@
 #include "music.h"
 #include "audio_pack.h"
+#include "sequence.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -26,7 +27,15 @@ static const MusicEntry sMusic[] = {
 #define MUSIC_COUNT ((int)(sizeof(sMusic) / sizeof(sMusic[0])) - 1)
 
 static char sCurrent[64]; // what Music_Play started last ("" = none)
-static bool sFromPack;    // ... and the game's pack plays it
+
+typedef enum
+{
+    FROM_NONE,
+    FROM_PACK,   // the game's pack (audio_pack.h)
+    FROM_SEQ,    // the engine's sequences: assets/audio/seq/<file>.nseq
+    FROM_ENGINE, // assets/audio/music/<file>.qoa / .wav
+} MusicFrom;
+static MusicFrom sFrom;
 
 int Music_Count(void)
 {
@@ -53,35 +62,49 @@ int Music_Find(const char* file)
     return -1;
 }
 
-/* the game's pack first (audio_pack.h), else assets/audio/music/<file>.wav */
+/* what plays now stops (fading out), unless it is keep */
+static void StopOthers(MusicFrom keep, u32 fadeMs)
+{
+    const AudioPack* pack = Game_AudioPack();
+    if (keep != FROM_PACK && sFrom == FROM_PACK && pack != NULL && pack->musicStop != NULL)
+    {
+        AudioPlatform_Lock();
+        pack->musicStop(fadeMs);
+        AudioPlatform_Unlock();
+    }
+    if (keep != FROM_SEQ)
+        Seq_MusicStop(fadeMs);
+    if (keep != FROM_ENGINE)
+        AudioMusic_Stop(fadeMs);
+}
+
+/* the game's pack first (audio_pack.h), then a song of the Sound Editor
+ * (assets/audio/seq/<file>.nseq), else assets/audio/music/<file>.qoa / .wav */
 static bool Music_Start(const char* file, u32 fadeInMs, bool restart)
 {
     const AudioPack* pack = Game_AudioPack();
+    MusicFrom from = FROM_NONE;
     if (pack != NULL && pack->musicPlay != NULL)
     {
         AudioPlatform_Lock();
         bool ours = pack->musicPlay(file, fadeInMs, restart);
         AudioPlatform_Unlock();
         if (ours)
-        {
-            AudioMusic_Stop(fadeInMs); // a .wav song that played: the pack's goes on now
-            sFromPack = true;
-            return true;
-        }
+            from = FROM_PACK;
     }
-    if (AudioMusic_Play(file, fadeInMs, restart))
+    if (from == FROM_NONE && Seq_MusicPlay(file, fadeInMs, restart))
+        from = FROM_SEQ;
+    if (from == FROM_NONE && AudioMusic_Play(file, fadeInMs, restart))
+        from = FROM_ENGINE;
+    if (from == FROM_NONE)
     {
-        if (sFromPack && pack != NULL && pack->musicStop != NULL)
-        {
-            AudioPlatform_Lock();
-            pack->musicStop(fadeInMs);
-            AudioPlatform_Unlock();
-        }
-        sFromPack = false;
-        return true;
+        Debug_Error("music %s: no assets/audio/seq/%s.nseq, assets/audio/music/%s.qoa or .wav%s", file, file, file,
+                    pack ? " (and not the pack's)" : "");
+        return false;
     }
-    Debug_Error("music %s: no assets/audio/music/%s.qoa or .wav%s", file, file, pack ? " (and not the pack's)" : "");
-    return false;
+    StopOthers(from, fadeInMs);
+    sFrom = from;
+    return true;
 }
 
 void Music_Restart(const char* file)
@@ -111,14 +134,16 @@ void Music_Stop(u32 fadeOutMs)
         pack->musicStop(fadeOutMs);
         AudioPlatform_Unlock();
     }
+    Seq_MusicStop(fadeOutMs);
     AudioMusic_Stop(fadeOutMs);
     sCurrent[0] = '\0';
+    sFrom = FROM_NONE;
 }
 
 bool Music_IsPlaying(void)
 {
     const AudioPack* pack = Game_AudioPack();
-    bool r = AudioMusic_IsPlaying();
+    bool r = AudioMusic_IsPlaying() || Seq_MusicIsPlaying();
     if (!r && pack != NULL && pack->musicIsPlaying != NULL)
     {
         AudioPlatform_Lock();

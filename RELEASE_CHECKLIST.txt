@@ -20,8 +20,8 @@ bare brukes som pakker brukeren legger inn selv.
     audio_*/audio2bin.py hvis spillet har en
 [x] Lyd: pakke-grensesnittet (include/audio_pack.h, Game_AudioPack) og en egen
     F1 > Audio er bare en musikkspiller (velg sang, Play/Stop); ambience/mikser fjernet
-[x] Lyd: Sound Editor i editoren krever en pakke; uten pakke viser den hvordan
-    man bruker Sound_Play/Music_Play, og Tools > Music forhåndsviser wav-musikk
+[x] Lyd: Sound Editor er nå enginens egen (skrevet om for enginens sekvensspiller);
+    en lydpakke kan fortsatt bytte den ut (svake SoundEditor_-funksjoner)
 [x] Engine-mikseren testet alene (pan, avstand, loop, stopp, fade, manglende fil)
 [x] Wav-tabell: tables/wav_table.h (DEFINE_WAV), Wav_Play(pos, reverb, WAV_ID) (include/wav.h)
 [x] Reverb i engine-mikseren (Audio_SetReverb(rom, demping)), kjører bare når den brukes
@@ -36,7 +36,16 @@ bare brukes som pakker brukeren legger inn selv.
 [ ] Strømmet musikk hørt på Wii og 3DS (SD/romfs-lesing mens spillet går)
 [ ] Lyd: lag noen få egne demolyder, slik at enginen har lyd uten MM-pakken
 [ ] Engine-lyd (wav) hørt på Wii og 3DS (bare testet på PC og i en egen test)
-[ ] Lydpakker skrevet fra bunnen av (ikke MM) for den som vil ha sekvenser
+[x] Egen sekvensspiller i enginen (src/audio/sequence.c, include/sequence.h): .nseq
+    med instrumenter av .wav-samples, 4 spillere, 16 spor, 32 stemmer, ADSR, soner,
+    bend/vibrato/pan/volum, loop, fade/crossfade, Seq_NoteOn. Samme funksjonsnavn som
+    MM-pakken (Audio_PlaySequence ...), svake så pakken vinner. Music_Play spiller dem
+[x] Sound Editor: import av .wav, .sf2 (presets med soner, tuning, envelope, trommesett)
+    og MIDI; gamle .nsong (versjon 1, A0 = 0) leses og regnes om til MIDI-tall
+[x] Sekvensspilleren testet automatisk (tonehøyde, pauser, akkord, slutt, loop, fade,
+    .sf2-import med piano/fiolin/trommer); bygger for PC, Wii og 3DS
+[ ] Sound Editor-vinduet prøvd for hånd etter flyttingen (import, keys, play, save)
+[ ] Sekvenser hørt på Wii og 3DS (CPU-bruk med mange stemmer)
 [x] Kommentarer og tekster som pekte på MM/Zelda/Link/decomp er skrevet om (kode,
     editor, shadere, F1-verktøy). API-navn i samme stil (Actor_Kill, bgCheckFlags,
     world/home/shape) står: navn er ikke kode, og de er egne implementasjoner

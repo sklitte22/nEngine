@@ -1,11 +1,12 @@
 # API overview
 
 The engine's headers are in `include/`. Your actors include `global.h`, which
-brings in most of them. Three you include yourself when you use them:
+brings in most of them. Four you include yourself when you use them:
 
 ```c
 #include "wav.h"        // sounds
 #include "music.h"      // music
+#include "sequence.h"   // sequenced songs, track by track
 #include "debug_draw.h" // debug lines and text
 ```
 
@@ -46,7 +47,8 @@ See [hud.md](hud.md).
 | Header | What | Main functions |
 |---|---|---|
 | `wav.h` | Sounds by name from `tables/wav_table.h` (Tools > Wavs) | `Wav_Play(&pos, reverb, WAV_JUMP)`, `Wav_Stop`, `Wav_IsPlaying` |
-| `music.h` | Streamed music (Tools > Music) | `Music_Play("file", fadeInMs)`, `Music_Stop(fadeOutMs)` |
+| `music.h` | The game's music, recorded or sequenced (Tools > Music) | `Music_Play("file", fadeInMs)`, `Music_Stop(fadeOutMs)` |
+| `sequence.h` | Sequenced songs on four players (Tools > Sound Editor) | `Audio_PlaySequence(player, "name")`, `Audio_SetChannelVolume`, `Audio_SetSequenceTempo`, `Seq_NoteOn` |
 
 See [sound.md](sound.md).
 

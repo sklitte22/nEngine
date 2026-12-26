@@ -32,7 +32,7 @@ static const std::string kGameDir = NENGINE_GAME_DIR;
 
 struct MusicRow
 {
-    std::string file;  // assets/audio/seq/<file>.nseq
+    std::string file;  // assets/audio/seq/<file>.nseq, or assets/audio/music/<file>.qoa / .wav
     std::string title;
 };
 
@@ -55,7 +55,7 @@ static std::string MusicDir() { return kGameDir + "/assets/audio/music"; }
 enum SongKind
 {
     SONG_NONE,
-    SONG_SEQ, // assets/audio/seq/<file>.nseq: the game's pack plays it
+    SONG_SEQ, // assets/audio/seq/<file>.nseq: a Sound Editor song (or the game's pack's)
     SONG_QOA, // assets/audio/music/<file>.qoa: streamed
     SONG_WAV, // assets/audio/music/<file>.wav: read whole
 };
@@ -132,7 +132,8 @@ static void WriteTable()
     std::error_code ec;
     fs::create_directories(kGameDir + "/tables", ec);
     std::ofstream out(TablePath());
-    out << "/* The game's music: DEFINE_MUSIC(file, \"Title\"), file = assets/audio/seq/<file>.nseq.\n"
+    out << "/* The game's music: DEFINE_MUSIC(file, \"Title\"), file = assets/audio/seq/<file>.nseq\n"
+           " * (Sound Editor) or assets/audio/music/<file>.qoa / .wav.\n"
            " * The order is the order the editor and the music player show them in.\n"
            " * Edit it in the editor: Tools > Music. */\n";
     for (const MusicRow& r : sRows)
@@ -615,7 +616,7 @@ void MusicEditor_Draw(void)
     }
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("Every song file not in the table yet (titles from the file names)");
-    ImGui::TextDisabled("Songs: assets/audio/music/*.qoa (Import...), *.wav, or assets/audio/seq/*.nseq (a pack's).");
+    ImGui::TextDisabled("Songs: assets/audio/music/*.qoa (Import...), *.wav, or assets/audio/seq/*.nseq (Tools > Sound Editor).");
 
     if (changed)
     {

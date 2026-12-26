@@ -7,7 +7,9 @@
  *   DEFINE_MUSIC(rivertown, "Rivertown")   // the file's name, its title
  *
  * A song is the game's pack's (audio_pack.h), or else the engine's:
- * assets/audio/music/<file>.qoa (streamed; Tools > Music: Import...) or <file>.wav.
+ * assets/audio/seq/<file>.nseq (a song of notes from Tools > Sound Editor,
+ * sequence.h), assets/audio/music/<file>.qoa (streamed; Tools > Music:
+ * Import...) or <file>.wav.
  *
  * A scene header picks its music in the editor (Scene Header > Music): keep
  * what plays, silence, or a song from the table. The same song already playing

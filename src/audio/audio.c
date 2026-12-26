@@ -4,6 +4,7 @@
  * (audio_pack.h) is mixed first and the engine's sounds go on top.
  */
 #include "audio_internal.h"
+#include "sequence.h"
 #include "wav.h"
 #include <math.h>
 #include <stdio.h>
@@ -150,6 +151,32 @@ static void FreeSample(SndSample* s)
 {
     free(s->data);
     memset(s, 0, sizeof(*s));
+}
+
+/* a .wav for another part of the audio (sequence.c's samples) */
+bool Audio_ReadWav(const char* rel, SndSample* s)
+{
+    memset(s, 0, sizeof(*s));
+    u32 size = 0;
+    u8* file = ReadFile(rel, &size);
+    if (file == NULL)
+    {
+        Debug_Error("sound %s: missing", rel);
+        sLoadFailures++;
+        return false;
+    }
+    bool ok = ParseWav(rel, file, size, s);
+    free(file);
+    if (!ok)
+    {
+        sLoadFailures++;
+    }
+    return ok;
+}
+
+void Audio_FreeWav(SndSample* s)
+{
+    FreeSample(s);
 }
 
 static SndSample* FindSample(const char* name, bool music)
@@ -551,6 +578,7 @@ void Audio_Mix(s16* out, u32 frames)
     {
         memset(out, 0, frames * 2 * sizeof(s16));
     }
+    Seq_Mix(out, frames); // the engine's sequenced music
     for (u32 done = 0; done < frames; done += REV_CHUNK)
     {
         u32 n = frames - done < REV_CHUNK ? frames - done : REV_CHUNK;
@@ -614,6 +642,7 @@ void Audio_Update(void)
         AudioPlatform_Unlock();
     }
     CloseUnusedStreams();
+    Seq_Update();
     for (int k = 0; k < MAX_STREAMS; k++)
     {
         Stream_Fill(sStreams[k]); // the songs read ahead (no voice stops them: only this thread closes)
@@ -634,6 +663,7 @@ void Audio_Shutdown(void)
     }
     memset(sVoices, 0, sizeof(sVoices));
     CloseUnusedStreams();
+    Seq_UnloadAll();
     for (int i = 0; i < SOUND_MAX_SAMPLES; i++)
     {
         FreeSample(&sSamples[i]);
@@ -1006,6 +1036,7 @@ void Audio_UnloadAll(void)
     memset(sVoices, 0, sizeof(sVoices));
     AudioPlatform_Unlock();
     CloseUnusedStreams();
+    Seq_UnloadAll();
     AudioPlatform_Lock();
     ReverbReset();
     for (int i = 0; i < SOUND_MAX_SAMPLES; i++)
@@ -1045,12 +1076,15 @@ void Audio_GetStats(AudioStats* out)
     // the engine measures the whole mix (the pack's in it)
     out->cpuPercent = sCpuShown;
     out->cpuPeakPercent = sCpuPeakShown;
-    out->voices += voices;
+    u16 seqSamples = 0;
+    u32 seqBytes = Seq_SampleBytes(&seqSamples);
+    out->voices += voices + Seq_VoicesSounding();
     out->voicesPeak += sVoicesPeakShown;
-    out->voiceSteals += sSteals;
+    out->voiceSteals += sSteals + Seq_Steals();
     out->clipped += sClipped;
-    out->sampleBytes += bytes;
-    out->samples += samples;
+    out->sampleBytes += bytes + seqBytes;
+    out->samples += samples + seqSamples;
+    out->sequences += Seq_LoadedCount();
     out->loadFailures += sLoadFailures;
     out->streamUnderruns = sStreamUnderruns;
     for (int k = 0; k < MAX_STREAMS; k++)

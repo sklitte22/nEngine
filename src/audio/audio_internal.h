@@ -24,6 +24,10 @@ typedef struct
     bool music;     // assets/audio/music (freed when the song changes)
 } SndSample;
 
+/* a .wav (assets/<rel>) read whole, for sequence.c; false: missing / bad (said why) */
+bool Audio_ReadWav(const char* rel, SndSample* s);
+void Audio_FreeWav(SndSample* s);
+
 /* the stats' "last load" */
 void Audio_NoteLoad(const char* name, u32 ms);
 

@@ -59,7 +59,7 @@ then a build for the 3DS and the Wii.
 | [Projects](docs/projects.md) | A project's folders, tables and settings |
 | [Actors](docs/actors.md) | Writing actors: moving, settings, collision, spawning |
 | [HUD](docs/hud.md) | The HUD Editor, the 3DS bottom screen, atlases, HUD code |
-| [Sound and music](docs/sound.md) | Sounds, streamed music, loops, reverb, audio packs |
+| [Sound and music](docs/sound.md) | Sounds, streamed music, sequenced music (Sound Editor, MIDI, .sf2), reverb, audio packs |
 | [Materials and TEV](docs/materials.md) | Recipes, TEV stages per platform (3DS/PC and Wii), material code |
 | [Models](docs/models.md) | Blender: the nengine add-on, objects and scenes |
 | [Building](docs/building.md) | Every `make` command, SD cards, emulators, release builds |
