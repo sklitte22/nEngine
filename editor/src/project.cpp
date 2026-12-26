@@ -5,6 +5,7 @@
 #include "editor_inspector.hpp"
 #include "editor_light.hpp"
 #include "editor_undo.hpp"
+#include "editor_setup.hpp"
 #include "editor_ui_state.hpp"
 #include "imgui.h"
 #include <nfd.h>
@@ -1975,6 +1976,11 @@ static void DrawStartScreen(Inspector* inspector)
         sProjError.clear();
         sOpenNewProject = true;
     }
+    ImGui::SameLine();
+    if (ImGui::Button("Setup Check..."))
+        SetupCheck_Open();
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Are the compiler, Python and devkitPro (Wii, 3DS) installed?");
     if (sStartFromMenu)
     {
         ImGui::SameLine();

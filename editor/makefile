@@ -70,7 +70,7 @@ SRCS_CPP = src/main.cpp \
            src/music_editor.cpp \
            src/wav_editor.cpp \
            src/inspector.cpp \
-           src/material_editor.cpp src/undo.cpp src/templates.cpp src/layout.cpp src/collision_view.cpp src/project.cpp src/hud_editor.cpp src/atlas_editor.cpp src/input_editor.cpp \
+           src/material_editor.cpp src/undo.cpp src/templates.cpp src/layout.cpp src/collision_view.cpp src/project.cpp src/hud_editor.cpp src/atlas_editor.cpp src/setup_check.cpp src/input_editor.cpp \
            src/sound_editor.cpp \
            vendor/imgui/imgui.cpp \
            vendor/imgui/imgui_draw.cpp \

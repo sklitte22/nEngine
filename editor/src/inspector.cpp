@@ -3,6 +3,7 @@
 #include "editor_sound.hpp"
 #include "editor_hud.hpp"
 #include "editor_atlas.hpp"
+#include "editor_setup.hpp"
 #include "editor_input.hpp"
 #include "editor_cam.hpp"
 #include "editor_undo.hpp"
@@ -1384,6 +1385,10 @@ void DrawTopToolbar(Inspector* inspector)
             {
                 AtlasEditor_Toggle();
             }
+            if (ImGui::MenuItem("Setup Check..."))
+            {
+                SetupCheck_Open();
+            }
 
             if (ImGui::MenuItem("Input", nullptr, InputEditor_IsOpen()))
             {
@@ -1420,40 +1425,6 @@ void DrawTopToolbar(Inspector* inspector)
         }
 
         Viewport_DrawWindowMenu(inspector->viewSettings);
-
-        ImGui::BeginDisabled(inspector->currentMap == nullptr);
-
-        if (ImGui::BeginMenu("Edit"))
-        {
-            if (ImGui::MenuItem("Undo", "Ctrl+Z"))
-            {
-                // Logikk
-            }
-
-            if (ImGui::MenuItem("Redo", "Ctrl+Y"))
-            {
-                // Logikk
-            }
-
-            ImGui::EndMenu();
-        }
-
-        if (ImGui::BeginMenu("Headers"))
-        {
-            if (ImGui::MenuItem("Header 0 (Dag)"))
-            {
-                // Logikk
-            }
-
-            if (ImGui::MenuItem("Header 1 (Natt)"))
-            {
-                // Logikk
-            }
-
-            ImGui::EndMenu();
-        }
-
-        ImGui::EndDisabled();
 
         // Platform for Build & Run: the make targets in the root makefile.
         //   PC  -> rp (raylib), 3DS -> r3 (Azahar), Wii -> rw (Dolphin)

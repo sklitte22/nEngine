@@ -9,6 +9,7 @@
 #include "editor_sound.hpp"
 #include "editor_hud.hpp"
 #include "editor_atlas.hpp"
+#include "editor_setup.hpp"
 #include "raylib.h"
 #define IMGUI_IMPLEMENTATION
 
@@ -305,6 +306,7 @@ int main()
     screenHeight = 1000 * WINDOW_SIZE_SCALE;
 
     Project_Startup(&inspector, &viewport.camera); // back in the scene after an auto reload
+    SetupCheck_Startup();                          // opens only when a must-have tool is missing
 
     while (!WindowShouldClose())
     {
@@ -568,6 +570,7 @@ int main()
         // END
         DrawTopToolbar(&inspector);
         Project_Draw(&inspector);
+        SetupCheck_Draw(); // on top of the start screen
         Status_DrawBar();
 
         rlImGuiEnd();
