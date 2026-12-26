@@ -53,8 +53,9 @@ bare brukes som pakker brukeren legger inn selv.
 [x] Slett _moved_to_game/ fra enginemappen (ligger i papirkurven)
 [x] Sjekk at repoet ikke har Zelda-modeller, -teksturer, -animasjoner eller -scener
     (assets/ i enginemappen, testfiler, build-rester)
-[ ] Sjekk git-historikken: Nintendo-innhold som en gang ble committet, finnes
-    fortsatt der. Publiser fra en ny, ren historikk om nødvendig
+[x] Git-historikken: grenen main startet på nytt med én ren commit
+    (2026-12-26), uten Nintendo-filer eller -meldinger. Den gamle historikken
+    ligger bare lokalt i master (privat arkiv); bare main skal publiseres
 [x] Player-actoren og Link ligger i spillprosjektet, ikke i enginen
 [x] Enginen leter ikke etter en Player-actor
 [x] Debug-fonten er ikke lenger MM sin (Press Start 2P, OFL)
@@ -275,7 +276,7 @@ bare brukes som pakker brukeren legger inn selv.
 [ ] Klon repoet på nytt i en tom mappe og bygg alt fra bunnen etter README
 [ ] Kjør eksempelspillet på PC, Dolphin, Wii og 3DS
 [ ] Versjonsnummer (f.eks. 0.1.0) og en kort liste over hva som finnes
-[ ] Lag en ren git-historikk / et nytt offentlig repo
+[~] Lag en ren git-historikk / et nytt offentlig repo (ren historikk: main; repoet mangler)
 [x] Raskere bygg: make bruker alle kjerner (-j), tex2c.py skriver bare bilder som er endret
     (bygg uten endringer: 6,9 s -> 0,6 s), static-funksjoner i headere er inline
     (3DS-advarsler: 408 -> 22)
