@@ -2,7 +2,9 @@
  *
  *   "Bomb" -> <game>/actors/en_bomb/en_bomb.c + en_bomb.h  (EnActor -> EnBomb)
  *          -> DEFINE_ACTOR(EnBomb, ACTOR_BOMB, 0, "Bomb") at the end of
- *             include/tables/actor_table.h
+ *             <game>/tables/actor_table.h
+ * The template is the game's actors/en_actor if it has one, else the
+ * engine's template/actor/en_actor.
  *
  * The actor table is compiled into the engine, so the editor and the game
  * see the new actor after the next build: the editor's auto reload
@@ -175,7 +177,7 @@ static NewActor Describe()
     {
         std::string table;
         if (!ReadFile(GamePath("tables/actor_table.h"), &table))
-            a.problem = "Cannot read include/tables/actor_table.h.";
+            a.problem = "Cannot read tables/actor_table.h.";
         else if (std::regex_search(table, std::regex("\\b(" + a.type + "|" + a.idEnum + ")\\b")))
             a.problem = a.type + " / " + a.idEnum + " is in the actor table already.";
     }
@@ -216,8 +218,11 @@ static void Create()
     }
 
     std::string tc, th, table;
-    std::string tdir = std::string("actors/") + kTemplateSnake + "/" + kTemplateSnake;
-    if (!ReadFile(GamePath(tdir + ".c"), &tc) || !ReadFile(GamePath(tdir + ".h"), &th))
+    // the game's own template (actors/en_actor) if it has one, else the engine's
+    std::string tdir = GamePath(std::string("actors/") + kTemplateSnake + "/" + kTemplateSnake);
+    if (!Exists(tdir + ".c") || !Exists(tdir + ".h"))
+        tdir = std::string(NENGINE_TOP_DIR) + "/template/actor/" + kTemplateSnake + "/" + kTemplateSnake;
+    if (!ReadFile(tdir + ".c", &tc) || !ReadFile(tdir + ".h", &th))
     {
         sStatus = "Cannot read the template " + tdir + ".c/.h";
         sStatusError = true;
@@ -225,7 +230,7 @@ static void Create()
     }
     if (!ReadFile(GamePath("tables/actor_table.h"), &table))
     {
-        sStatus = "Cannot read include/tables/actor_table.h";
+        sStatus = "Cannot read tables/actor_table.h";
         sStatusError = true;
         return;
     }
@@ -287,7 +292,8 @@ void ActorCreate_Draw(void)
         return;
     }
 
-    ImGui::TextDisabled("Copies %s (actors/%s) with a new name.", kTemplateName, kTemplateSnake);
+    ImGui::TextDisabled("Copies %s (your actors/%s, else the engine's template/actor/%s) with a new name.",
+                        kTemplateName, kTemplateSnake, kTemplateSnake);
 
     if (ImGui::IsWindowAppearing())
         ImGui::SetKeyboardFocusHere();
