@@ -17,6 +17,28 @@ The mix runs at 32000 Hz in stereo. Up to 24 engine sounds play at once,
 counting recorded music as one; sequenced music has 32 notes of its own. When
 more start, the quietest one makes room.
 
+## The 8-bit set that comes with every project
+
+A new project gets the engine's own 8-bit sounds, made by
+`tools/make_chip_sounds.py` (computed, nothing recorded). They are free to
+use in any game, sold or not, with no credit needed (CC0). Change them or
+delete them as you like.
+
+| Where | What |
+|---|---|
+| `assets/audio/sounds/` | Sound effects, already in `tables/wav_table.h`: `WAV_JUMP`, `WAV_COIN`, `WAV_SELECT`, `WAV_CONFIRM`, `WAV_CANCEL`, `WAV_SHOOT`, `WAV_POWERUP`, `WAV_HURT`, `WAV_EXPLOSION`, `WAV_THUD` |
+| `assets/audio/samples/chip/` | Instruments for the Sound Editor: `square_50`, `square_25`, `square_12`, `triangle`, `saw`, `noise`, `noise_metal` (looping, base note C4) and drums: `kick`, `snare`, `hat_closed`, `hat_open`, `tom`, `crash` |
+| `assets/audio/songs/chip_demo.nsong` | A demo song with lead, arpeggio, bass and drums: open it in **Tools > Sound Editor** to see how it is made |
+| `tables/music_table.h` | `chip_demo`: `Music_Play("chip_demo", 0)`, or pick it in a scene header |
+
+The drums are on General MIDI keys (kick 36, snare 38, closed hat 42, tom 45,
+open hat 46, crash 49), so a MIDI drum track plays on the demo's drum
+instrument as it is.
+
+To make them again, or into another project:
+`python3 tools/make_chip_sounds.py <project>/assets` (the song's `.nseq` is
+made when you open it in the Sound Editor and press Save).
+
 ## Sounds
 
 ### Adding sounds: Tools > Wavs

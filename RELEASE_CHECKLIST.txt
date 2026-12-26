@@ -34,7 +34,10 @@ bare brukes som pakker brukeren legger inn selv.
 [x] Tools > Music: Import... (mp3/wav/ogg -> .qoa stereo 32 kHz), Play, "Loop from"
 [x] QOA-dekoderen gir samme lyd som raylib sin (testet bit for bit), loop testet
 [ ] Strømmet musikk hørt på Wii og 3DS (SD/romfs-lesing mens spillet går)
-[ ] Lyd: lag noen få egne demolyder, slik at enginen har lyd uten MM-pakken
+[x] Lyd: egne 8-bit-lyder (tools/make_chip_sounds.py, CC0) i template/common: instrumenter
+    (firkant 50/25/12 %, trekant, sag, støy), trommer, 10 lydeffekter i wav_table.h og
+    demosangen chip_demo i music_table.h; nye prosjekter får dem. Bygger p/w/3
+[ ] 8-bit-lydene og chip_demo hørt for hånd (i editoren og i spillet)
 [ ] Engine-lyd (wav) hørt på Wii og 3DS (bare testet på PC og i en egen test)
 [x] Egen sekvensspiller i enginen (src/audio/sequence.c, include/sequence.h): .nseq
     med instrumenter av .wav-samples, 4 spillere, 16 spor, 32 stemmer, ADSR, soner,
