@@ -105,6 +105,7 @@ builds itself, and they need the variables that Terminal has.
 
 | You see | Do this |
 |---|---|
+| "Can't install the software because there is not enough disk space" (it asks for about 20 GB) | The macOS installer wants far more free room than the tools take. Download the package yourself instead: [developer.apple.com/download/all](https://developer.apple.com/download/all/) (a free Apple ID), search **Command Line Tools**, pick the version for your macOS, open the `.dmg` and run the `.pkg`. |
 | `raylib is missing: run git submodule update --init` | Run that command in the nengine folder. |
 | `No module named 'PIL'` | `python3 -m pip install pillow` |
 | `Please set DEVKITARM in your environment` | Step 3: open a new Terminal window, or add the exports. |
