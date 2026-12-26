@@ -26,7 +26,7 @@ open devkitPro toolchains (libogc, libctru, citro3d).
 
 1. Install the tools (see [docs/install.md](docs/install.md) for details):
    ```sh
-   xcode-select --install          # compiler and make
+   xcode-select --install          # compiler and make (a few GB, not the 20 GB Xcode app)
    python3 -m pip install pillow   # Python 3 from python.org, then Pillow
    ```
    For Wii and 3DS, also install [devkitPro](https://devkitpro.org/wiki/Getting_Started),

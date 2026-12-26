@@ -11,7 +11,9 @@ Open **Terminal** and run:
 xcode-select --install
 ```
 
-A window asks to install the Command Line Tools. Say yes and wait. Check:
+A window asks to install the Command Line Tools. Click **Install** (not "Get
+Xcode") and wait. This is a small package of a few GB: you do **not** need the
+Xcode app itself (about 20 GB). Check:
 
 ```sh
 cc --version
