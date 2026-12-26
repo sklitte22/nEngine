@@ -25,8 +25,8 @@
  *   heart->visible = 0;
  *
  * Text items draw a string with one of the fonts, spaced like message.c:
- *   HudItem* rupees = HudCtx_FindItem(&play->hudCtx, "main", "rupees");
- *   snprintf(rupees->text, sizeof(rupees->text), "%03d", count);
+ *   HudItem* coins = HudCtx_FindItem(&play->hudCtx, HUD_TOP, "coins");
+ *   snprintf(coins->text, sizeof(coins->text), "%03d", count);
  * Their box is measured from the text, and the anchor pins that box: with the
  * anchor in the center and offset 0,0 the text is centered on the screen.
  *

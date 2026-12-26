@@ -19,7 +19,7 @@ shows where things are.
 | `actor.h` | The actor itself, the actor table, props, collision with the map | `Actor_Spawn`, `Actor_Find`, `Actor_Kill`, `Actor_Collision_Resolve`, `Actor_GetPropFloat/Int/Bool` |
 | `actor_tools.h` | Easy moving, turning and directions | `Actor_Move_Forward`, `Actor_Move_Towards`, `Actor_Move_WithSpeed`, `Actor_Move_Jump`, `Actor_Rotate_LookAt`, `Actor_Rotate_Towards`, `Actor_Transform_Forward`, `Actor_Transform_DistanceTo` |
 | `collider.h` | Actors hitting and pushing each other | `Actor_Collider_Init`, `Actor_Collider_Update`, `onCollision` |
-| `object.h` | Drawing models | `Object_DrawObjectFull`, `Object_Draw` |
+| `object.h` | Drawing models, actor colours and materials ([materials.md](materials.md)) | `Object_DrawObjectFull`, `Object_Draw`, `Object_ReplaceTevStageColor`, `Object_FindMaterial` |
 | `animation.h` | Skeletons and animations | `SkelAnime_Init`, `SkelAnime_Update`, `SkelAnime_ChangeAnimation` |
 
 See [actors.md](actors.md).
@@ -47,6 +47,8 @@ See [hud.md](hud.md).
 |---|---|---|
 | `wav.h` | Sounds by name from `tables/wav_table.h` (Tools > Wavs) | `Wav_Play(&pos, reverb, WAV_JUMP)`, `Wav_Stop`, `Wav_IsPlaying` |
 | `music.h` | Streamed music (Tools > Music) | `Music_Play("file", fadeInMs)`, `Music_Stop(fadeOutMs)` |
+
+See [sound.md](sound.md).
 
 ## Scenes and the world
 

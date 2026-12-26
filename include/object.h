@@ -71,7 +71,7 @@ void Object_ReplaceTevStageColor(u8 stage, nColor color);
  * the Blender name. Look it up once (Init) and keep the pointer; it holds while
  * the object is loaded:
  *
- *   this->eyes = Object_FindMaterial(OBJECT_LINK_CHILD, "eyes");      // Init
+ *   this->eyes = Object_FindMaterial(OBJECT_HERO, "eyes");      // Init
  *   Gfx_SetSegment(8, Material_GetExtra(this->eyes, blink));          // Draw; NULL = its own
  *
  * NULL (and a log line) if the object has no such material. */

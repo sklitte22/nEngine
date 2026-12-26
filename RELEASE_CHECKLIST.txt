@@ -263,7 +263,8 @@ bare brukes som pakker brukeren legger inn selv.
 [~] Tutorial: props: i docs/actors.md (kort); en grundig nybegynnerversjon mangler
 [~] Tutorial: kollisjon (docs/actors.md), HUD og atlas (docs/hud.md), modeller
     (docs/models.md), bygging (docs/building.md), prosjekter (docs/projects.md).
-    Mangler: cutscenes, env og lys, fonter, lyd og musikk, lagring
+    Lyd og musikk (docs/sound.md) og materialer/TEV per plattform
+    (docs/materials.md) (2026-12-26). Mangler: cutscenes, env og lys, fonter, lagring
 [x] Oversikt over API-et: docs/api.md (2026-12-26)
 [x] Blender-tillegget i repoet: tools/blender/nengine (2026-12-26), oversatt
     til engelsk, uten MM-eksempelnavn og gamle filer; make blender lager
