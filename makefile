@@ -33,7 +33,7 @@ ifneq ($(strip $(GAME)),)
     override GAME := $(abspath $(patsubst ~%,$(HOME)%,$(GAME)))
 endif
 ifeq ($(wildcard $(GAME)/tables/scene_table.h),)
-    ifeq ($(filter-out e,$(MAKECMDGOALS)),)
+    ifeq ($(filter-out e editor-build,$(MAKECMDGOALS)),)
         ifneq ($(MAKECMDGOALS),)
             $(info $(if $(strip $(GAME)),$(GAME) is not a game project,No game project yet): the editor opens its start screen)
             override GAME := $(STAND_IN)
@@ -64,7 +64,7 @@ define USE_GAME
 	fi
 endef
 
-.PHONY: all clean clean-all build-all rebuild-all run r r3 rw rp 3 3d 3c w wd wc cw p e textures deploy game
+.PHONY: all clean clean-all build-all rebuild-all run r r3 rw rp 3 3d 3c w wd wc cw p e textures deploy game editor-build app
 
 all: textures
 	$(call USE_GAME,$(PLATFORM))
@@ -171,6 +171,14 @@ p: textures
 
 e: textures
 	$(MAKE) -C editor run
+
+# the editor built, not started (nengine.app starts it itself)
+editor-build: textures
+	$(MAKE) -C editor
+
+# nengine.app: double-click to open the editor (tools/make_mac_app.py)
+app:
+	python3 tools/make_mac_app.py
 
 
 

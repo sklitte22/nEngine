@@ -86,20 +86,35 @@ git submodule update --init
 
 ## 6. Start the editor
 
+On a Mac, double-click **nengine.app** in the nengine folder. Keep it there
+(it finds the engine next to itself); drag it to the Dock to start it from
+there. Or in Terminal:
+
 ```sh
 make e
 ```
 
-The first time, this builds raylib and the editor, which takes a minute or two.
-The editor opens on its start screen.
+The first time, this builds raylib and the editor, which takes a minute or two
+(nengine.app shows the build in Console as it goes). The editor opens on its
+start screen.
+
+nengine.app writes what it does to `~/Library/Logs/nengine.log`, and opens it
+if the build fails. Projects on the Desktop or in Documents or Downloads: macOS
+asks once if nengine may read them. If you said no, allow it in System
+Settings > Privacy & Security > Files and Folders > nengine.
+
+Downloaded as a zip, macOS may say the app is from an unknown developer: right-
+click it, **Open**, and **Open** again (only the first time). Its icon is
+`editor/logo/nengine_logo.png`; `make app` makes the app again from it.
 
 **Setup Check:** click **Setup Check...** on the start screen (or
 **Tools > Setup Check...** later). It lists every tool above as **[ok]** or
 **[missing]**, with how to get the missing ones. It also opens by itself when
 something the editor needs is missing.
 
-Always start the editor from Terminal with `make e`. The editor runs the
-builds itself, and they need the variables that Terminal has.
+The editor runs the builds itself. Started with `make e` they get Terminal's
+settings; nengine.app adds the usual places itself (Homebrew, devkitPro in
+`/opt/devkitpro`, and your login shell's PATH).
 
 ## Problems
 

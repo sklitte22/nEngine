@@ -34,6 +34,7 @@
 #include <raymath.h>
 
 #include <nfd.h>
+extern "C" void MacWindow_SetDockIcon(const char* pngPath); // window_mac.m
 
 #include "gfx.h"
 
@@ -285,6 +286,7 @@ int main()
 {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "nEngine Level Editor");
+    MacWindow_SetDockIcon(NENGINE_TOP_DIR "/editor/logo/nengine_logo.png");
     SetExitKey(KEY_NULL);
     SetTargetFPS(60);
 

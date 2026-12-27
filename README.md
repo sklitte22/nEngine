@@ -36,12 +36,14 @@ open devkitPro toolchains (libogc, libctru, citro3d).
    git clone --recursive https://github.com/sklitte22/nEngine.git nengine
    cd nengine
    ```
-3. Start the editor:
+3. Start the editor: on a Mac, double-click **nengine.app** in the nengine
+   folder (drag it to the Dock to keep it there). Or in Terminal:
    ```sh
    make e
    ```
-   The first build takes a minute. If a tool is missing, the editor's
-   **Setup Check** window says which one and how to get it.
+   The first build takes a minute or two (the app shows it as it goes). If a
+   tool is missing, the editor's **Setup Check** window says which one and how
+   to get it.
 4. On the start screen, click **New Project...**, give it a name, and pick
    **Starter** (a ground plane and a player you can steer). The editor
    rebuilds itself for your project and opens it.

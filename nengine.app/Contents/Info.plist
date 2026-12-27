@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>nengine</string>
+	<key>CFBundleExecutable</key>
+	<string>nengine</string>
+	<key>CFBundleIconFile</key>
+	<string>nengine</string>
+	<key>CFBundleIdentifier</key>
+	<string>org.nengine.editor</string>
+	<key>CFBundleName</key>
+	<string>nengine</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSArchitecturePriority</key>
+	<array>
+		<string>arm64</string>
+		<string>x86_64</string>
+	</array>
+	<key>LSMinimumSystemVersion</key>
+	<string>11.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>nengine opens and builds your game projects there.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>nengine opens and builds your game projects there.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>nengine opens and builds your game projects there.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+</dict>
+</plist>

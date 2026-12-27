@@ -5,7 +5,7 @@ From nothing to your own actor running on a 3DS. Install the tools first
 
 ## 1. Make a project
 
-1. In the nengine folder, run `make e`.
+1. Open the editor: double-click **nengine.app** in the nengine folder (Mac), or run `make e`.
 2. On the start screen, click **New Project...**:
    - **Starter**: a ground plane and a cylinder you can steer. Pick this one.
    - **Name**: for example `my_game`.
