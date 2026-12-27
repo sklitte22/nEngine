@@ -14,6 +14,7 @@
 #include "editor_scene.hpp"
 #include <stdio.h>
 #include <nfd.h>
+#include "editor_sd_deploy.hpp"
 
 #include <string.h>
 #include "raylib.h"
@@ -1460,6 +1461,9 @@ void DrawTopToolbar(Inspector* inspector)
         {
             system(kRunCommands[sRunPlatform]);
         }
+
+        // 3DS / Wii: build and copy to the SD card
+        SdDeploy_DrawMenuBar(sRunPlatform);
 
         if (inspector->exportPath[0] != '\0')
         {

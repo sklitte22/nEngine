@@ -67,6 +67,7 @@ SRCS_CPP = src/main.cpp \
            src/editor_cutscenes.cpp \
            src/cs_func_editor.cpp \
            src/camera_editor.cpp \
+           src/sd_deploy.cpp \
            src/ui_state.cpp \
            src/music_editor.cpp \
            src/wav_editor.cpp \
