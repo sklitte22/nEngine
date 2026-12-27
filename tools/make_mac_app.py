@@ -47,6 +47,10 @@ if [ ! -f "$TOP/makefile" ] || [ ! -d "$TOP/editor" ]; then
     exit 1
 fi
 
+# a downloaded app keeps the download mark, and macOS then starts it from a
+# hidden copy each time: drop the mark, so it runs from its own place
+xattr -dr com.apple.quarantine "$CONTENTS/.." 2>/dev/null
+
 export DEVKITPRO="${DEVKITPRO:-/opt/devkitpro}"
 export DEVKITPPC="${DEVKITPPC:-$DEVKITPRO/devkitPPC}"
 export DEVKITARM="${DEVKITARM:-$DEVKITPRO/devkitARM}"
@@ -180,6 +184,7 @@ def main():
 
     # the program: for Apple silicon and Intel Macs
     subprocess.run(["clang", "-O2", "-arch", "arm64", "-arch", "x86_64", "-mmacosx-version-min=11.0",
+                    "-framework", "CoreFoundation",
                     os.path.join(TOP, "tools", "mac_launcher.c"), "-o", os.path.join(macos, "nengine")],
                    check=True)
 
