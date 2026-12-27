@@ -185,6 +185,13 @@ bare brukes som pakker brukeren legger inn selv.
     [x] Fonter er kompilert inn (font2c.py): ingen fil som kan mangle
 [x] Startskjerm: nylige prosjekter, hvert åpnes slik det var da det ble lukket
 [ ] Startskjerm: en ekte logo (nå bare tekst)
+[x] nengine.app (Mac): dobbeltklikk åpner editoren uten Terminal (tools/make_mac_app.py, make app),
+    med en enkel logo i editor/logo/nengine_logo.png (midlertidig: kan byttes). Bygger editoren
+    første gang, logg i ~/Library/Logs/nengine.log. Et lite signert program (tools/mac_launcher.c)
+    så macOS spør om Skrivebord/Dokumenter; velger python3 med Pillow; kjører uten Rosetta.
+    Prøvd fra Finder 2026-12-27
+[x] Opaque-materialer med gjennomsiktig farge (alpha < 255 i en stage-farge, også satt av en
+    actor) tegnes med de gjennomsiktige: likt i editor og spill (var blå mot himmelen i spillet)
 
 
 5. PLATTFORMER
