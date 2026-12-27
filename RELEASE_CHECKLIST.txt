@@ -28,17 +28,18 @@ bare brukes som pakker brukeren legger inn selv.
 [x] Editor: Tools > Wavs: Import... (wav/mp3/ogg -> 16-bit wav, mono/32 kHz valgfritt),
     volum, loop, Play med reverb, kopier Wav_Play-linjen
 [ ] Tools > Wavs prøvd i editoren (import med dialog, Play) - bare importkjeden er testet
-[ ] Reverb hørt på Wii og 3DS (CPU-bruk der)
+[~] Reverb hørt på Wii og 3DS (CPU-bruk der) (3DS ok 2026-12-27; Wii gjenstår)
 [x] Strømmet musikk: assets/audio/music/<navn>.qoa (QOA, ~26 KB/s stereo), lest litt om
     gangen i Audio_Update, ~120 KB minne uansett lengde; loop-punkt i filen ("nlop")
 [x] Tools > Music: Import... (mp3/wav/ogg -> .qoa stereo 32 kHz), Play, "Loop from"
 [x] QOA-dekoderen gir samme lyd som raylib sin (testet bit for bit), loop testet
-[ ] Strømmet musikk hørt på Wii og 3DS (SD/romfs-lesing mens spillet går)
+[~] Strømmet musikk hørt på Wii og 3DS (SD/romfs-lesing mens spillet går) (3DS ok 2026-12-27; Wii gjenstår)
 [x] Lyd: egne 8-bit-lyder (tools/make_chip_sounds.py, CC0) i template/common: instrumenter
-    (firkant 50/25/12 %, trekant, sag, støy), trommer, 10 lydeffekter i wav_table.h og
-    demosangen chip_demo i music_table.h; nye prosjekter får dem. Bygger p/w/3
-[ ] 8-bit-lydene og chip_demo hørt for hånd (i editoren og i spillet)
-[ ] Engine-lyd (wav) hørt på Wii og 3DS (bare testet på PC og i en egen test)
+    (firkant 50/25/12 %, trekant, sag, støy), trommer og 10 lydeffekter i wav_table.h;
+    nye prosjekter får dem. Bygger p/w/3. Demosangen chip_demo er byttet ut
+    (2026-12-27) med demo_01 (sangen "flora", laget i Sound Editor med de samme lydene)
+[ ] 8-bit-lydene og demo_01 hørt i et nytt prosjekt (i editoren og i spillet)
+[~] Engine-lyd (wav) hørt på Wii og 3DS (3DS ok 2026-12-27; Wii gjenstår)
 [x] Egen sekvensspiller i enginen (src/audio/sequence.c, include/sequence.h): .nseq
     med instrumenter av .wav-samples, 4 spillere, 16 spor, 32 stemmer, ADSR, soner,
     bend/vibrato/pan/volum, loop, fade/crossfade, Seq_NoteOn. Samme funksjonsnavn som
@@ -48,7 +49,7 @@ bare brukes som pakker brukeren legger inn selv.
 [x] Sekvensspilleren testet automatisk (tonehøyde, pauser, akkord, slutt, loop, fade,
     .sf2-import med piano/fiolin/trommer); bygger for PC, Wii og 3DS
 [ ] Sound Editor-vinduet prøvd for hånd etter flyttingen (import, keys, play, save)
-[ ] Sekvenser hørt på Wii og 3DS (CPU-bruk med mange stemmer)
+[~] Sekvenser hørt på Wii og 3DS (CPU-bruk med mange stemmer) (3DS ok 2026-12-27; Wii gjenstår)
 [x] Kommentarer og tekster som pekte på MM/Zelda/Link/decomp er skrevet om (kode,
     editor, shadere, F1-verktøy). API-navn i samme stil (Actor_Kill, bgCheckFlags,
     world/home/shape) står: navn er ikke kode, og de er egne implementasjoner
@@ -115,11 +116,11 @@ bare brukes som pakker brukeren legger inn selv.
     ingen ekstra pass. Scenefil versjon 9. Testet på Wii, 3DS og PC (meldt av eieren 2026-12-27)
 [x] Input som handlinger (tables/input_table.h + Tools > Input i editoren),
     Wii (GC-kontroll), 3DS, PC tast og gamepad
-[ ] Input: testet på ekte Wii/3DS og med gamepad på PC (bare tastatur er testet)
+[~] Input: testet på ekte Wii/3DS og med gamepad på PC (3DS ok 2026-12-27; Wii og gamepad gjenstår)
 [-] Input: spillerkoden (MM-porten) bruker BTN_-knapper med vilje (privat, blir ikke offentlig)
 [x] Debug-tegning fra actor-kode (debug_draw.h): linjer, piler, punkter, kuler, sirkler, bokser,
     sylindre, retning, akser og tekst i 3D; likt på PC/Wii/3DS (2D-linjer i HUD-passet)
-    [ ] Sett i Dolphin og på 3DS (bare PC sett; eksempel: PLAYER_DEBUG_DRAW 1 i en_player.c)
+    [~] Sett i Dolphin og på 3DS (3DS ok 2026-12-27; Dolphin gjenstår)
 [x] Cutscene-punktene (røde kuler) tegnes ikke lenger i spillet
 [~] Cutscenes:
     [x] kamerapunkter, fade, dialog, grayscale
@@ -190,13 +191,20 @@ bare brukes som pakker brukeren legger inn selv.
 --------------
 [ ] PC: bygger og kjører på macOS, Linux og Windows (bare macOS er testet)
 [~] Wii: testet på ekte Wii, ikke bare Dolphin (starter og kjører 2026-12-26; resten av lista ikke gått gjennom)
-[ ] 3DS: testet på ekte 3DS, ikke bare emulator
-[ ] Ytelse: eksempelscenen holder full framerate på Wii og 3DS
+[x] 3DS: testet på ekte 3DS (2026-12-27): oppstart med spillnavnet, lyd, spiller og kamera,
+    kameramodus, bloom og color grading, sortering, animasjoner, lagring, scenebytte,
+    nederste skjerm, debug og ytelse - alt ok
+[x] Build to SD i editoren (ved Build & Run, 3DS/Wii): velg kortet under SD Card...,
+    bygger i bakgrunnen og kopierer, Clean build som valg; nekter mapper i spill-/motormappa.
+    Testet på ekte 3DS 2026-12-27
+[x] Spillets mappe på kortet heter som "name" i project.json: sd:/3ds/<navn>/<navn>.3dsx,
+    sd:/apps/<navn>/ (assets og lagringer der), tittelen i 3DS-menyen. Testet på 3DS
+[~] Ytelse: eksempelscenen holder full framerate på Wii og 3DS (3DS ok 2026-12-27; Wii gjenstår)
     (med bloom, tåke og flere actorer)
 [~] Minne: ingen lekkasjer ved scenebytte (sjekk med F1 og over lang tid)
     [x] PC: 70 scenebytter (field, rivertown, jungle_gym, blue): heap 20,9-22,6 MB hele veien,
         tom scene 21,6-22,4 MB, tekstur-ID-er gjenbrukes (høyest 71): ingen lekkasje
-    [ ] Wii/3DS: bytt scene mange ganger (L+R+Opp) og se at minnet i overlayet (L+R+START) står stille
+    [~] Wii/3DS: bytt scene mange ganger (L+R+Opp) og se at minnet i overlayet (L+R+START) står stille (3DS ok 2026-12-27; Wii gjenstår)
 
 
 6. RYDDING I KODEN
@@ -223,13 +231,13 @@ bare brukes som pakker brukeren legger inn selv.
 [x] 3DS: scene-bytte krasjet (kartteksturer fra linearAlloc ble frigjort med free)
 [x] 3DS: gjennomsiktige ting ble sortert etter feil midtpunkt (nMatrix er citro3d sin layout der,
     radene ligger w,z,y,x): nMatrix_MulPoint i matrix.h gjør det riktig på alle plattformer
-[ ] Testet sorteringsfixen på ekte 3DS (gjennomsiktige ting foran/bak hverandre)
+[x] Testet sorteringsfixen på ekte 3DS (gjennomsiktige ting foran/bak hverandre) (2026-12-27)
 [x] 3DS: HUD-tekst tømmer cachen én gang per frame, ikke per bokstav
 [x] Animasjoner leses med én fread (var tusenvis av små lesninger fra SD)
 [x] Animasjoner i minnet: konstante kanaler lagres én gang, frame slås opp direkte,
     nlerp for små steg / slerp for store, ett klipp per fil (delt), Anim_Free virker.
     14,1 MB -> 6,7 MB, lange klipp ~10x raskere å spille
-[ ] Animasjoner testet på ekte Wii/3DS (bare PC sett)
+[~] Animasjoner testet på ekte Wii/3DS (3DS ok 2026-12-27; Wii gjenstår)
 [ ] .nanm v2 fra Blender-tillegget (kompakt fil, mindre å lese fra SD)
 [x] Animasjonspakker: make pakker hver .nanm-mappe til <mappe>.nanp (anim_pack.py); første klipp
     fra mappen leser hele pakken og holder alle klippene (Link: 455 klipp, ~20 ms på PC).
@@ -242,7 +250,7 @@ bare brukes som pakker brukeren legger inn selv.
     3DS (kopi i platform/3ds/romfs, .3dsx lages på nytt når en asset endres; 86 -> 63 MB) og Wii deploy
 [x] Culling per materiale (Back / None / Front) i Material-editoren, lagres i .nmat v6;
     speilede modeller bytter side selv. PC og Wii (Dolphin) sett
-[ ] 30 fps, reload og animasjonsbytter og culling testet på ekte 3DS
+[x] 30 fps, reload og animasjonsbytter og culling testet på ekte 3DS (2026-12-27)
 [x] Tekstursegmenter 8-15 (som Zelda sitt segment 8): materialet velger "Source: Segment N"
     i Material-editoren (.nmat v7). Actor: Gfx_SetSegment + Object_GetMaterialTexture i draw.
     Scene: Scene_SetSegment / Scene_SetColor fra en actor eller cutscene-funksjon. PC sett
@@ -256,7 +264,7 @@ bare brukes som pakker brukeren legger inn selv.
 [ ] Ekstra teksturer: knappene og Code name i editoren prøvd for hånd, og testet på Wii/3DS
 [x] Material-visningen: Frame ser bort fra de ytterste 2 % av hjørnene (en bortkommen mesh
     i Link-objektet, nodes[96], skjøv kameraet flere tusen enheter unna)
-[ ] Overlay testet i Dolphin, på 3DS-emulator og på ekte Wii/3DS (bare PC sett)
+[~] Overlay testet i Dolphin, på 3DS-emulator og på ekte Wii/3DS (3DS ok 2026-12-27; Wii gjenstår)
 [ ] Debug-faner per prosjekt (DebugUi-API: F1-fane på PC, tekstmeny på Wii/3DS)
 [x] Skrivefeil i navn: Environiment -> Environment, customBakcorundColor
 [x] .editor_reload.log og andre genererte filer i .gitignore
