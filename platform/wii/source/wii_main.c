@@ -253,6 +253,7 @@ int main(int argc, char** argv)
 
         if (WPAD_ButtonsDown(0) & WPAD_BUTTON_HOME)
         {
+            Audio_Shutdown(); // the sound thread and DMA stop before the exit
             exit(0);
         }
         Game_Update(state);
@@ -361,6 +362,10 @@ int main(int argc, char** argv)
         }
     }
 
+    // Quitting (the console's power or reset button: SYS_MainLoop): the sound
+    // first. Its thread and DMA keep running on their own and read the game's
+    // memory: still running when libogc powers off or resets, they crash it.
+    Audio_Shutdown();
     Game_Close(state);
     return 0;
 }

@@ -473,9 +473,14 @@ int main()
         C3D_FrameEnd(0);
     }
 
-    sceneExit();
+    // Quitting (SELECT+START, HOME > Close, or the power button): the sound
+    // first. Its thread and the DSP keep running on their own and read the
+    // game's memory: still running when the rest is torn down, they crash it.
+    Audio_Shutdown();
     Game_Close(state);
+    sceneExit();
     C3D_Fini();
+    romfsExit();
     gfxExit();
     return 0;
 }
