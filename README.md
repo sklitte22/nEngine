@@ -96,3 +96,11 @@ their own licenses.
 
 Games for the Wii and 3DS made with nengine are homebrew: they are not
 licensed by Nintendo. How you release one is up to you.
+
+The full texts of the bundled licenses are in
+[THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
+
+Your game is yours, and so is what is in it: use only characters, music, models
+and names that you made or may use. Games built from other people's games or
+brands (for example Nintendo's) are not allowed by their owners, whatever engine
+they are made with.

@@ -320,7 +320,7 @@ bare brukes som pakker brukeren legger inn selv.
 8. LISENS OG JUSS
 -----------------
 [x] Lisens: MIT, LICENSE i roten, nevnt i README (2026-12-26)
-[~] Lisenser for det som følger med: listet i README; hver submodul har
+[x] Lisenser for det som følger med: THIRD_PARTY_LICENSES.txt (2026-12-27); listet i README; hver submodul har
     sin egen LICENSE-fil, json.hpp har lisensen i toppen, Press Start 2P har
     OFL-teksten ved siden av. En samlet THIRD_PARTY_LICENSES.txt mangler
 [ ] Ikke bruk "Zelda", "Nintendo" eller lignende i navn, logo eller beskrivelse
