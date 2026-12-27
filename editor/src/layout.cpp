@@ -8,7 +8,7 @@
 #include "imgui.h"
 #include <algorithm>
 
-EditorLayout gLayout = { 20.0f, 200.0f, 280.0f, 220.0f, 0.0f };
+EditorLayout gLayout = { 20.0f, 200.0f, 280.0f, 220.0f, 0.0f, false };
 int gBottomTab = 0;
 int gBottomTabRequest = -1;
 

@@ -57,6 +57,18 @@ enum
 void Viewport_SetClipPlanes(float nearPlane, float farPlane);
 void Viewport_ResetClipPlanes();
 
+/* The scene view is the part of the window between the panels (screen pixels;
+ * the whole window while no scene is open). The 3D scene is drawn there with
+ * that part's own aspect, so straight ahead is the middle of what you see.
+ * Use these instead of BeginMode3D / GetMouseRay / GetWorldToScreen for the
+ * main view, so clicks and the picture agree. */
+Rectangle Viewport_Rect();
+void Viewport_Begin3D(Camera camera);
+void Viewport_End3D();
+Ray Viewport_MouseRay(Vector2 screen, Camera camera);
+Vector2 Viewport_WorldToScreen(Vector3 pos, Camera camera);
+Vector2 Viewport_Center(); // the middle of the scene view (screen pixels)
+
 ViewportSettings GetDefaultViewportSettings();
 void DrawViewPortSettings(ViewportSettings* viewPort, Inspector* inspector);
 /* The Camera Preview: the selected camera's view, fixed in the viewport's

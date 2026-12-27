@@ -966,7 +966,7 @@ bool CueEditor_UpdatePlacing(Inspector* inspector)
     }
     if (ImGui::GetIO().WantCaptureMouse)
         return true; // over a panel: it stays where it was last
-    Ray ray = GetMouseRay(GetMousePosition(), inspector->camera);
+    Ray ray = Viewport_MouseRay(GetMousePosition(), inspector->camera);
     Vector3 hit;
     if (Editor_RaycastCollision(inspector->colCtx.colHeader, ray, &hit))
         p->pos = (Vec3f){ hit.x, hit.y, hit.z };

@@ -1,4 +1,5 @@
 #include "editor_input.hpp"
+#include "editor_cam.hpp"
 #include "editor_templates.hpp"
 #include "editor_sound.hpp"
 #include "editor_selection.hpp"
@@ -126,7 +127,7 @@ void Select_UpdateAll(Inspector* inspector)
         return;
     }
 
-    Ray ray = GetMouseRay(GetMousePosition(), inspector->camera);
+    Ray ray = Viewport_MouseRay(GetMousePosition(), inspector->camera);
     Select_StartFrame();
 
     currentClosestDist = -1.0f;

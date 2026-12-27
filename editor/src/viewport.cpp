@@ -5,6 +5,12 @@
 #include "raymath.h"
 #include "rlgl.h"
 #include <algorithm>
+#ifdef __APPLE__
+#define GL_SILENCE_DEPRECATION
+#include <OpenGL/gl.h>
+#else
+#include <GL/gl.h>
+#endif
 #include <cfloat>
 #include <cstdio>
 
@@ -34,6 +40,81 @@ void Viewport_SetClipPlanes(float nearPlane, float farPlane)
 void Viewport_ResetClipPlanes()
 {
     rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
+}
+
+/* ---------------------------------------------------------------- the scene view's rectangle */
+
+Rectangle Viewport_Rect()
+{
+    float sw = (float)GetScreenWidth(), sh = (float)GetScreenHeight();
+    if (!gLayout.shown)
+        return (Rectangle){ 0.0f, 0.0f, sw, sh };
+    float x = gLayout.left;
+    float y = gLayout.top;
+    float w = sw - gLayout.left - gLayout.right;
+    float h = sh - gLayout.top - gLayout.status - gLayout.bottom;
+    if (w < 16.0f || h < 16.0f) // panels wider than the window: never an empty view
+        return (Rectangle){ 0.0f, 0.0f, sw, sh };
+    return (Rectangle){ x, y, w, h };
+}
+
+Vector2 Viewport_Center()
+{
+    Rectangle r = Viewport_Rect();
+    return (Vector2){ r.x + r.width * 0.5f, r.y + r.height * 0.5f };
+}
+
+static GLint sOldViewport[4]; // the target's viewport before Viewport_Begin3D: put back after
+
+/* BeginMode3D (raylib rcore.c), but into Viewport_Rect with its aspect */
+void Viewport_Begin3D(Camera camera)
+{
+    rlDrawRenderBatchActive();
+
+    Rectangle r = Viewport_Rect();
+    // the real viewport: the window's pixels (2x on a Retina screen) or a texture's
+    glGetIntegerv(GL_VIEWPORT, sOldViewport);
+    int fbW = sOldViewport[2], fbH = sOldViewport[3];
+    float sx = (float)fbW / (float)std::max(1, GetScreenWidth());
+    float sy = (float)fbH / (float)std::max(1, GetScreenHeight());
+    int vx = sOldViewport[0] + (int)(r.x * sx + 0.5f), vw = (int)(r.width * sx + 0.5f);
+    int vh = (int)(r.height * sy + 0.5f);
+    int vy = sOldViewport[1] + fbH - (int)((r.y + r.height) * sy + 0.5f); // GL counts from the bottom
+    rlViewport(vx, vy, vw, vh);
+
+    rlMatrixMode(RL_PROJECTION);
+    rlPushMatrix();
+    rlLoadIdentity();
+    double aspect = (double)r.width / (double)std::max(1.0f, r.height);
+    double top = rlGetCullDistanceNear() * tan(camera.fovy * 0.5 * DEG2RAD);
+    double right = top * aspect;
+    rlFrustum(-right, right, -top, top, rlGetCullDistanceNear(), rlGetCullDistanceFar());
+
+    rlMatrixMode(RL_MODELVIEW);
+    rlLoadIdentity();
+    Matrix view = MatrixLookAt(camera.position, camera.target, camera.up);
+    rlMultMatrixf(MatrixToFloat(view));
+    rlEnableDepthTest();
+}
+
+void Viewport_End3D()
+{
+    EndMode3D(); // draws what is batched, still in the scene view
+    rlViewport(sOldViewport[0], sOldViewport[1], sOldViewport[2], sOldViewport[3]);
+}
+
+Ray Viewport_MouseRay(Vector2 screen, Camera camera)
+{
+    Rectangle r = Viewport_Rect();
+    Vector2 local = { screen.x - r.x, screen.y - r.y };
+    return GetScreenToWorldRayEx(local, camera, (int)r.width, (int)r.height);
+}
+
+Vector2 Viewport_WorldToScreen(Vector3 pos, Camera camera)
+{
+    Rectangle r = Viewport_Rect();
+    Vector2 p = GetWorldToScreenEx(pos, camera, (int)r.width, (int)r.height);
+    return (Vector2){ p.x + r.x, p.y + r.y };
 }
 
 ViewportSettings GetDefaultViewportSettings()

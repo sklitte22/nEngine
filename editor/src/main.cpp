@@ -367,7 +367,8 @@ int main()
         ClearBackground(color);
 
         Viewport_SetClipPlanes(viewport.camera.nearPlane, viewport.camera.farPlane);
-        BeginMode3D(inspector.camera);
+        gLayout.shown = inspector.currentMap != NULL; // the panels (drawn later this frame) frame the view
+        Viewport_Begin3D(inspector.camera);
 
         DrawViewPortSettings(&viewport, &inspector);
 
@@ -481,7 +482,7 @@ int main()
 
             if (inspector.dragActorMode)
             {
-                Ray ray = GetMouseRay(GetMousePosition(), inspector.camera);
+                Ray ray = Viewport_MouseRay(GetMousePosition(), inspector.camera);
                 Vector3 hitPoint;
 
                 if (Editor_RaycastCollision(
@@ -515,7 +516,7 @@ int main()
 
             if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !ImGui::GetIO().WantCaptureMouse && !cuePlacing)
             {
-                Ray ray = GetMouseRay(GetMousePosition(), inspector.camera);
+                Ray ray = Viewport_MouseRay(GetMousePosition(), inspector.camera);
                 Vector3 hitPoint;
                 if (Editor_RaycastCollision(inspector.colCtx.colHeader, ray, &hitPoint))
                 {
@@ -530,7 +531,7 @@ int main()
         }
 
         MaterialEditor_DrawSceneHighlight(&inspector);
-        EndMode3D();
+        Viewport_End3D();
         if (postFx)
             Platform_PostFx_End(); // the effect over the world, under the panels
         Viewport_ResetClipPlanes();

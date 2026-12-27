@@ -1,4 +1,5 @@
 #include <vector>
+#include "editor_cam.hpp"
 #include <algorithm>
 #include "editor_material.hpp"
 
@@ -2454,7 +2455,7 @@ void MaterialEditor_ScenePick(Inspector* inspector)
     if (!map->roomNmb)
         return;
 
-    Ray ray = GetMouseRay(GetMousePosition(), inspector->camera);
+    Ray ray = Viewport_MouseRay(GetMousePosition(), inspector->camera);
     float best = 1e30f;
     int bn = -1;
     const nSubMesh* bsub = nullptr;

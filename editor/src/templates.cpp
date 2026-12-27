@@ -1,6 +1,7 @@
 /* Templates: an actor or camera saved to assets/templates/<name>.ntemplate and
  * placed again as a copy. See editor_templates.hpp. */
 #include "editor_templates.hpp"
+#include "editor_cam.hpp"
 #include "editor_inspector.hpp"
 #include "editor_selection.hpp"
 #include "editor_undo.hpp"
@@ -274,7 +275,7 @@ static void PlaceTemplate(Inspector* inspector, const Template& t, Vector3 groun
  * point in front of the camera */
 static Vector3 GroundAt(Inspector* inspector, Vector2 screen)
 {
-    Ray ray = GetMouseRay(screen, inspector->camera);
+    Ray ray = Viewport_MouseRay(screen, inspector->camera);
     Vector3 hit;
     if (Editor_RaycastCollision(inspector->colCtx.colHeader, ray, &hit))
         return hit;
@@ -411,8 +412,7 @@ static void DrawCard(Inspector* inspector, const Template& t)
     ImGui::Selectable(label, false, ImGuiSelectableFlags_AllowDoubleClick);
     if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
     {
-        ImVec2 size = ImGui::GetIO().DisplaySize;
-        PlaceTemplate(inspector, t, GroundAt(inspector, (Vector2){ size.x * 0.5f, size.y * 0.5f }));
+        PlaceTemplate(inspector, t, GroundAt(inspector, Viewport_Center()));
     }
 
     if (ImGui::BeginDragDropSource())
@@ -431,8 +431,7 @@ static void DrawCard(Inspector* inspector, const Template& t)
         ImGui::Separator();
         if (ImGui::MenuItem("Place"))
         {
-            ImVec2 size = ImGui::GetIO().DisplaySize;
-            PlaceTemplate(inspector, t, GroundAt(inspector, (Vector2){ size.x * 0.5f, size.y * 0.5f }));
+            PlaceTemplate(inspector, t, GroundAt(inspector, Viewport_Center()));
         }
         if (t.kind == TEMPLATE_ACTOR)
         {
@@ -512,7 +511,7 @@ static void HandleViewportDrop(Inspector* inspector)
     Vector2 mouse = GetMousePosition();
     Vector3 ground = GroundAt(inspector, mouse);
 
-    Vector2 screen = GetWorldToScreen(ground, inspector->camera);
+    Vector2 screen = Viewport_WorldToScreen(ground, inspector->camera);
     ImDrawList* dl = ImGui::GetForegroundDrawList();
     dl->AddCircle(ImVec2(screen.x, screen.y), 10.0f, IM_COL32(255, 200, 60, 255), 24, 2.0f);
     dl->AddLine(ImVec2(screen.x - 14, screen.y), ImVec2(screen.x + 14, screen.y), IM_COL32(255, 200, 60, 255));

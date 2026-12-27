@@ -21,6 +21,7 @@ typedef struct EditorLayout
     float right;
     float bottom;
     float status; // the status bar under it all (editor_status.hpp)
+    bool shown;   // the panels are up (a scene is open): the scene view is between them
 } EditorLayout;
 
 extern EditorLayout gLayout;
