@@ -74,6 +74,8 @@ Vector2 Viewport_Center(); // the middle of the scene view (screen pixels)
 
 ViewportSettings GetDefaultViewportSettings();
 void DrawViewPortSettings(ViewportSettings* viewPort, Inspector* inspector);
+// The selected object's RGB move axes: last, always in front, the same size on screen.
+void Viewport_DrawSelectionGizmo(Inspector* inspector);
 /* The Camera Preview: the selected camera's view, fixed in the viewport's
  * bottom-right corner (drag its edge to scale it, X to close). Nothing shows
  * while no camera is selected. */

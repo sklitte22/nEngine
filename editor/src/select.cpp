@@ -200,6 +200,15 @@ void nTransform_Update(nTransform* t)
 
 void Select_UpdateCurSelection(Inspector* inspector)
 {
+    // A new object selected (in the scene, the hierarchy, a menu...):
+    // the inspector shows its data, like Unity. Deselecting keeps the tab.
+    static EditorSelection sLast = { SELECTION_NONE, -1 };
+    bool changed = gSelected.type != sLast.type || gSelected.index != sLast.index;
+    if (changed && gSelected.type != SELECTION_NONE)
+    {
+        inspector->tab = TAB_SELECTABLE;
+    }
+    sLast = gSelected;
 }
 /* Where the data of selectable (type, index) lives. */
 static void Select_PointToData(Inspector* inspector, SelectableRef* ref)

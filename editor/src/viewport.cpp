@@ -169,9 +169,18 @@ void OriginGizmoDraw()
 
 void OriginDraw3D(Vector3 position, Vector3 rotation, Inspector inspector)
 {
+    // The same size on screen at any distance, like Unity: in
+    // perspective the length follows the distance to the camera, in
+    // ortho the height of the view.
     float camDist = Vector3Distance(position, inspector.camera.position);
-    float axisLength = 0.2f * camDist;
-    float axisThickness = 0.001f * camDist;
+    if (inspector.camera.projection == CAMERA_ORTHOGRAPHIC)
+    {
+        camDist = inspector.camera.fovy * 0.9f;
+    }
+    float axisLength = 0.15f * camDist;
+    float axisThickness = 0.0015f * camDist;
+    float headLength = 0.025f * camDist;
+    float headRadius = 0.007f * camDist;
 
     Quaternion q = QuaternionIdentity();
 
@@ -201,9 +210,23 @@ void OriginDraw3D(Vector3 position, Vector3 rotation, Inspector inspector)
     Vector3 endY = Vector3Add(position, Vector3Scale(up, axisLength));
     Vector3 endZ = Vector3Add(position, Vector3Scale(forward, axisLength));
 
-    DrawCylinderEx(position, endX, axisThickness, axisThickness, 3, RED);
-    DrawCylinderEx(position, endY, axisThickness, axisThickness, 3, GREEN);
-    DrawCylinderEx(position, endZ, axisThickness, axisThickness, 3, BLUE);
+    // Always in front: the gizmo is drawn with no depth test, so a
+    // wall or the ground never hides it.
+    rlDrawRenderBatchActive();
+    rlDisableDepthTest();
+
+    Vector3 ends[3] = { endX, endY, endZ };
+    Vector3 dirs[3] = { right, up, forward };
+    Color colors[3] = { RED, GREEN, BLUE };
+    for (int i = 0; i < 3; i++)
+    {
+        Vector3 tip = Vector3Add(ends[i], Vector3Scale(dirs[i], headLength));
+        DrawCylinderEx(position, ends[i], axisThickness, axisThickness, 4, colors[i]);
+        DrawCylinderEx(ends[i], tip, headRadius, 0.0f, 8, colors[i]);
+    }
+
+    rlDrawRenderBatchActive();
+    rlEnableDepthTest();
 }
 
 void DrawCameraGizmo(Vector3 pos, Vector3 rot, float size, u8 selected)
@@ -501,11 +524,18 @@ void DrawViewPortSettings(ViewportSettings* viewPort, Inspector* inspector)
             inspector->previewCameraActive = true;
         }
 
-        OriginDraw3D(
-            *curSelected->posPtr,
-            *curSelected->rotPtr,
-            *inspector);
+        // the move gizmo comes last, in Viewport_DrawSelectionGizmo
     }
+}
+
+void Viewport_DrawSelectionGizmo(Inspector* inspector)
+{
+    SelectableRef* curSelected = Select_GetSelectedRef(inspector);
+    if (curSelected == NULL || curSelected->posPtr == NULL || curSelected->rotPtr == NULL)
+    {
+        return;
+    }
+    OriginDraw3D(*curSelected->posPtr, *curSelected->rotPtr, *inspector);
 }
 
 struct PreviewSizeData

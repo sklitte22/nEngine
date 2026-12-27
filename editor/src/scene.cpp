@@ -741,41 +741,48 @@ void CollisionData(Inspector* inspector)
     ImGui::Checkbox("Ignore Projectile Collision", &surface->ignoreProjectileCollision);
 }
 
+// A tab button: the open tab is drawn in the active colour with a
+// line under it, so you see at once where you are.
+static void Scene_TabButton(const char* label, int tab, int* selectedTab, const ImVec2& size)
+{
+    bool open = *selectedTab == tab;
+    if (open)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
+    }
+    if (ImGui::Button(label, size))
+    {
+        *selectedTab = tab;
+    }
+    if (open)
+    {
+        ImGui::PopStyleColor(3);
+        ImVec2 a = ImGui::GetItemRectMin();
+        ImVec2 b = ImGui::GetItemRectMax();
+        ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(a.x, b.y - 3.0f), b,
+            ImGui::GetColorU32(ImGuiCol_CheckMark));
+    }
+}
+
 void Scene_DrawUI(Inspector* inspector)
 {
     int* selectedTab = &inspector->tab;
     const ImVec2 tabSize(120, 24);
 
     // Rad 1
-    if (ImGui::Button("Selectable Data", tabSize))
-    {
-        *selectedTab = TAB_SELECTABLE;
-    }
-
+    Scene_TabButton("Selectable Data", TAB_SELECTABLE, selectedTab, tabSize);
     ImGui::SameLine();
-
-    if (ImGui::Button("Scene Header", tabSize))
-    {
-        *selectedTab = TAB_SCENE_HEADER;
-    }
+    Scene_TabButton("Scene Header", TAB_SCENE_HEADER, selectedTab, tabSize);
 
     // Rad 2
-    if (ImGui::Button("Collision", tabSize))
-    {
-        *selectedTab = TAB_COLLISION;
-    }
-    // Rad 2
-    if (ImGui::Button("Material", tabSize))
-    {
-        *selectedTab = TAB_MATERIAL;
-    }
+    Scene_TabButton("Collision", TAB_COLLISION, selectedTab, tabSize);
 
+    // Rad 3
+    Scene_TabButton("Material", TAB_MATERIAL, selectedTab, tabSize);
     ImGui::SameLine();
-
-    if (ImGui::Button("Cutscenes", tabSize))
-    {
-        *selectedTab = TAB_CUTSCENES;
-    }
+    Scene_TabButton("Cutscenes", TAB_CUTSCENES, selectedTab, tabSize);
 
     ImGui::Separator();
 

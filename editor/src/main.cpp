@@ -608,6 +608,7 @@ int main()
             }
             CollisionView_Draw(&inspector); // over the scene: never fights its faces
             MaterialEditor_DrawSceneHighlight(&inspector);
+            Viewport_DrawSelectionGizmo(&inspector); // last: always in front
             Viewport_End3D();
             if (layer)
                 Platform_PostFx_OverlayEnd();
