@@ -488,6 +488,27 @@ static bool Conv_StageUsesSrc(const nTevStage* t, u8 src)
     return false;
 }
 
+bool NMat_SeeThrough(const nMaterial* mat, const nColor stageColors[], u8 stageColorMask)
+{
+    int stages = mat->tevStages > NMAT_3DS_MAX_STAGES ? NMAT_3DS_MAX_STAGES : mat->tevStages;
+    for (int i = 0; i < stages; i++)
+    {
+        const nTevStage* t = &mat->stages[i];
+        // the stage's constant: the one an actor set this draw, if it may (as the platforms do)
+        nColor c = t->constant;
+        if (stageColors != NULL && t->overrideConstant && (stageColorMask & (1 << i)))
+            c = stageColors[i];
+        if (c.a == 255)
+            continue;
+        const u8 alpha[3] = { t->srcA_alpha, t->srcB_alpha, t->srcC_alpha };
+        int nAlpha = Conv_FuncInputs(t->func_alpha);
+        for (int k = 0; k < nAlpha; k++)
+            if (alpha[k] == N3_SRC_CONSTANT)
+                return true;
+    }
+    return false;
+}
+
 static bool ColorEq(nColor a, nColor b)
 {
     return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;

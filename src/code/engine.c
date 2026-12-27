@@ -392,8 +392,16 @@ void Mesh_Draw(nMesh* mesh)
 
         nMaterial* mat = sub->material;
 
+        // the colours an actor set for this draw (Object_SetTevStageColor)
+        nColor stageColors[OBJECT_STAGE_COLORS];
+        u8 stageColorMask = Object_GetTevStageColors(stageColors);
+
+        // Opaque, but its colour is see-through: drawn with the transparent ones
+        // (after the sky, back to front), or it blends over the background colour
+        bool seeThrough = mat->blendMode == BLEND_MODE_OPAQUE && NMat_SeeThrough(mat, stageColors, stageColorMask);
+
         RenderItem* item = NULL;
-        if (mat->blendMode == BLEND_MODE_TRANSPARENT)
+        if (mat->blendMode == BLEND_MODE_TRANSPARENT || seeThrough)
         {
             if (meshOrder.transparentCount < MAX_RENDER_ITEMS)
                 item = &meshOrder.transparent[meshOrder.transparentCount++];
@@ -422,7 +430,8 @@ void Mesh_Draw(nMesh* mesh)
         item->modelMatrix = *m;
         item->center = nMatrix_MulPoint(m, lc); // 3DS: its own matrix layout (matrix.h)
         item->sortDistance = 0.0f;
-        item->stageColorMask = Object_GetTevStageColors(item->stageColors);
+        memcpy(item->stageColors, stageColors, sizeof(stageColors));
+        item->stageColorMask = stageColorMask;
         item->segSet = Gfx_SegmentSetForDraw();
     }
 }

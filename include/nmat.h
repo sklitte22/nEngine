@@ -90,6 +90,12 @@ int NMat_ApplyFile(const char* fullPath, Nmb** nmbs, int nmbCount);
 /* Wii material */
 nWiiMaterial* NMat_AllocWii(void);
 void NMat_FreeWii(nMaterial* mat);
+/* True if the material's alpha comes from a stage colour under 255 (a colour
+ * picked see-through in the Material editor, or set so by an actor this draw:
+ * stageColors/stageColorMask as Object_GetTevStageColors gives them, or NULL).
+ * An Opaque material like that is drawn with the transparent ones (engine.c),
+ * so it blends over what is behind it and not over the background colour. */
+bool NMat_SeeThrough(const nMaterial* mat, const nColor stageColors[], u8 stageColorMask);
 void NMat_WiiStageDefault(nWiiTevStage* st);
 void NMat_InitWiiDefault(nWiiMaterial* w);
 
