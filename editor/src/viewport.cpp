@@ -417,6 +417,9 @@ void DrawViewPortSettings(ViewportSettings* viewPort, Inspector* inspector)
 
     SelectableRef* curSelected = Select_GetSelectedRef(inspector);
 
+    // The origin marks: seen through the actors and walls, always visible.
+    rlDrawRenderBatchActive();
+    rlDisableDepthTest();
     for (int i = 0; i < inspector->selectableCount; i++)
     {
         if (inspector->selectables[i].type != SELECTION_CAMERA)
@@ -424,6 +427,8 @@ void DrawViewPortSettings(ViewportSettings* viewPort, Inspector* inspector)
             DrawSphereWires(*inspector->selectables[i].posPtr, 1, 10, 10, WHITE);
         }
     }
+    rlDrawRenderBatchActive();
+    rlEnableDepthTest();
     if (inspector->cutscenes != NULL &&
         inspector->curCutscene >= 0 &&
         inspector->curCutscene < inspector->cutsceneCount)
