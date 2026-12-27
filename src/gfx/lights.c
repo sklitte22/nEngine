@@ -82,9 +82,9 @@ void Nengine_SetLights(PlayState* play)
     float diffStrength = 1.0f;
 
     float ambient[3] = {
-        play->lightCtx.ambientColor.x,
-        play->lightCtx.ambientColor.y,
-        play->lightCtx.ambientColor.z
+        play->lights.ambientColor.x,
+        play->lights.ambientColor.y,
+        play->lights.ambientColor.z
     };
 
     float lightDirs[PC_MAX_LIGHTS * 3];
@@ -93,7 +93,7 @@ void Nengine_SetLights(PlayState* play)
 
     for (int i = 0; i < PC_MAX_LIGHTS; i++)
     {
-        const nLight* src = &play->lightCtx.lights[i];
+        const nLight* src = &play->lights.lights[i];
 
         if (!src->enabled || src->intensity <= 0.0f)
         {
@@ -161,16 +161,16 @@ void Nengine_SetLights(PlayState* play)
     debug_pitch(play);
 
     GXColor ambCol = {
-        Nengine_FloatToU8(play->lightCtx.ambientColor.x),
-        Nengine_FloatToU8(play->lightCtx.ambientColor.y),
-        Nengine_FloatToU8(play->lightCtx.ambientColor.z),
+        Nengine_FloatToU8(play->lights.ambientColor.x),
+        Nengine_FloatToU8(play->lights.ambientColor.y),
+        Nengine_FloatToU8(play->lights.ambientColor.z),
         255
     };
 
     // GX_LIGHT0..7 are bit masks (1, 2, 4, ...), not 0..7: light i is GX_LIGHT0 << i.
     for (int i = 0; i < 8; i++)
     {
-        nLight* light = &play->lightCtx.lights[i];
+        nLight* light = &play->lights.lights[i];
         Light_DrawLightSource(play, light->color.r, light->color.g, light->color.b, GX_LIGHT0 << i, light->pitch, light->yaw);
     }
 
@@ -199,6 +199,6 @@ void Nengine_SetLights(PlayState* play)
     }
 
     debug_pitch(play);
-    Platform_DrawAllLight(&play->lightCtx);
+    Platform_DrawAllLight(&play->lights);
 }
 #endif

@@ -136,7 +136,7 @@ typedef struct
  * calls Play_CheckExit (scene file version 3). Set in the editor: the
  * Collision tab's exit list, and each surface's Exit.
  * spawn is only a number for the game: the engine passes it on in
- * play->transitionCtx.nextEntrance and does nothing else with it. The game's
+ * play->transition.nextEntrance and does nothing else with it. The game's
  * actors decide what it means (e.g. which Player actor stays). */
 typedef struct SceneExit
 {

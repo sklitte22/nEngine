@@ -68,34 +68,34 @@ s16 gStartSpawnOverride = -1;
 s16 gStartCutsceneOverride = -1;
 u32 sRandomSeed = 1;
 
-void Game_Init(GameState* state)
+void Game_Init(Game* state)
 {
     PlayState* play = (PlayState*)state;
 
-    play->fadeCtx.color.a = 255;
+    play->fade.color.a = 255;
     Controller_Init(&play->input);
 
     state->backgroundColor = NCOLOR_BLUE;
     Hud_Init();
 
     // The game's two HUDs, made in the editor's HUD Editor (assets/hud/<name>.nhud)
-    HudCtx_Init(&play->hudCtx);
-    HudCtx_Load(&play->hudCtx, HUD_TOP);
-    HudCtx_Load(&play->hudCtx, HUD_BOTTOM); // only the 3DS shows it (its bottom screen)
+    HudCtx_Init(&play->hud);
+    HudCtx_Load(&play->hud, HUD_TOP);
+    HudCtx_Load(&play->hud, HUD_BOTTOM); // only the 3DS shows it (its bottom screen)
 
     // config/game.h: the start, or the test start while GAME_TEST_START is 1
     play->sceneId = START_SCENE;
-    play->transitionCtx.nextHeader = START_HEADER;
+    play->transition.nextHeader = START_HEADER;
     if (gStartSceneOverride >= 0 && gStartSceneOverride < SCENE_ID_MAX)
     {
         play->sceneId = gStartSceneOverride; // the editor's Play
-        play->transitionCtx.nextHeader = gStartHeaderOverride >= 0 ? (u8)gStartHeaderOverride : 0;
-        Debug_Log("Started by the editor: scene %d, header %d", play->sceneId, play->transitionCtx.nextHeader);
+        play->transition.nextHeader = gStartHeaderOverride >= 0 ? (u8)gStartHeaderOverride : 0;
+        Debug_Log("Started by the editor: scene %d, header %d", play->sceneId, play->transition.nextHeader);
     }
-    play->transitionCtx.nextEntrance = SPAWN_NONE;  // no exit brought us here
+    play->transition.nextEntrance = SPAWN_NONE;  // no exit brought us here
     if (gStartSpawnOverride >= 0 && gStartSpawnOverride < SPAWN_NONE)
     {
-        play->transitionCtx.nextEntrance = (u8)gStartSpawnOverride; // the editor's Play: as if by this spawn
+        play->transition.nextEntrance = (u8)gStartSpawnOverride; // the editor's Play: as if by this spawn
     }
 #if GAME_TEST_START
     Debug_Log("TEST START: scene %d, header %d (config/game.h)", START_SCENE, START_HEADER);
@@ -111,10 +111,10 @@ void Game_Init(GameState* state)
     }
 }
 
-void Game_Update(GameState* state)
+void Game_Update(Game* state)
 {
     PlayState* play = (PlayState*)state;
-    play->colCtx.activeDebugCount = 0;
+    play->collision.activeDebugCount = 0;
     Mesh_ResetOrder();
     DebugStats_UpdateBegin();
     Play_Update(play);
@@ -122,12 +122,12 @@ void Game_Update(GameState* state)
     DebugStats_UpdateEnd();
 }
 
-void Game_Draw(GameState* state)
+void Game_Draw(Game* state)
 {
     PlayState* play = (PlayState*)state;
 
     DebugStats_DrawBegin();
-    if (play->transitionCtx.state == TRANS_LOAD || loadedScene == NULL)
+    if (play->transition.state == TRANS_LOAD || loadedScene == NULL)
     {
         DebugStats_DrawEnd();
         return; // black frame of a scene change: the old scene's meshes are let go of next
@@ -144,6 +144,6 @@ void Game_Draw(GameState* state)
     DebugStats_DrawEnd();
 }
 
-void Game_Close(GameState* state)
+void Game_Close(Game* state)
 {
 }

@@ -64,7 +64,7 @@ void Camera_Init(PlayState* play)
 
 nCamera* Camera_Get_SceneCam(PlayState* play, u8 camId)
 {
-    u8 header = play->sceneCtx.curHeader;
+    u8 header = play->scene.curHeader;
     if (loadedScene == NULL || header >= loadedScene->headerCount ||
         camId >= loadedScene->header[header].cameraCount)
     {
@@ -80,7 +80,7 @@ void Camera_Update(PlayState* play, nCamera* this)
     cam->near = 1.0f;
     cam->far = 10000.0f;
 
-    if (play->cutsceneCtx.state != CUTSCENE_STATE_NONE)
+    if (play->cutscene.state != CUTSCENE_STATE_NONE)
     {
         return;
     }
@@ -96,7 +96,7 @@ s16 Camera_GetInputDirYaw(nCamera* camera)
 {
     f32 dx = camera->at.x - camera->eye.x;
     f32 dz = camera->at.z - camera->eye.z;
-    return Math_Atan2S_XY(dx, dz);
+    return Math_AngleFromXY(dx, dz);
 }
 
 s16 Camera_GetYaw(PlayState* play)

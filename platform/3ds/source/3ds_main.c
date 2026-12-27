@@ -279,7 +279,7 @@ static void sceneInit(void)
     Platform_DrawInit();
 }
 
-static void sceneRender(GameState* state)
+static void sceneRender(Game* state)
 {
     PlayState* play = (PlayState*)state;
     nCamera* cam = &play->mainCam;
@@ -306,7 +306,7 @@ static void sceneRender(GameState* state)
         false);
 
     // hardware lights from the engine's LightingContext
-    Platform_DrawAllLight(&play->lightCtx);
+    Platform_DrawAllLight(&play->lights);
 
     C3D_FVUnifMtx4x4(
         GPU_VERTEX_SHADER,
@@ -400,7 +400,7 @@ int main()
     sceneInit();
 
     PlayState* play = Play_Create();
-    GameState* state = &play->gameState;
+    Game* state = &play->game;
     Audio_Init(); // before Game_Init: scenes may start a sequence (no sound out yet: mixed to measure)
     Game_Init(state);
 
@@ -464,7 +464,7 @@ int main()
             C3D_RenderTargetClear(bottomTarget, C3D_CLEAR_ALL, 0x000000FF, 0);
             C3D_FrameDrawOn(bottomTarget);
             HUD_UseProjection(&orthoBottom);
-            HudCtx_DrawBottom(&play->hudCtx, 320.0f, 240.0f);
+            HudCtx_DrawBottom(&play->hud, 320.0f, 240.0f);
         }
 
         C3D_DepthTest(true, GPU_GREATER, GPU_WRITE_ALL);

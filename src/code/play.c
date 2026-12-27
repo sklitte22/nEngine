@@ -75,7 +75,7 @@ void Play_Init(PlayState* play)
                    play->sceneId, Play_SceneName(play->sceneId));
         return;
     }
-    u8 headerIdx = play->transitionCtx.nextHeader;
+    u8 headerIdx = play->transition.nextHeader;
     if (headerIdx >= loadedScene->headerCount)
     {
         // headers count from 0: say which numbers there are, not only how many
@@ -95,7 +95,7 @@ void Play_Init(PlayState* play)
                    play->sceneId, Play_SceneName(play->sceneId), have, headerIdx);
         headerIdx = 0;
     }
-    play->sceneCtx.curHeader = headerIdx;
+    play->scene.curHeader = headerIdx;
     const SceneHeader* header = &loadedScene->header[headerIdx];
     if (header->cameraCount == 0)
     {
@@ -110,7 +110,7 @@ void Play_Init(PlayState* play)
     CollisionHeader* colHeader = GetCollisionHeader(loadedScene->map);
     if (colHeader != NULL)
     {
-        play->colCtx.colHeader = colHeader;
+        play->collision.colHeader = colHeader;
     }
 
     Collision_Init(play);
@@ -118,9 +118,9 @@ void Play_Init(PlayState* play)
 
     // The header's music (editor: Scene Header > Music). The same song already
     // playing goes on through the scene change.
-    if (loadedScene->header != NULL && play->sceneCtx.curHeader < loadedScene->headerCount)
+    if (loadedScene->header != NULL && play->scene.curHeader < loadedScene->headerCount)
     {
-        const SceneHeader* hd = &loadedScene->header[play->sceneCtx.curHeader];
+        const SceneHeader* hd = &loadedScene->header[play->scene.curHeader];
         if (hd->musicMode == MUSIC_SET)
         {
             Music_Play(hd->music, 0);
@@ -165,21 +165,21 @@ void Play_Init(PlayState* play)
             actor->param[1]);
     }
 
-    play->fadeCtx.state = FADE_STATE_IN;
+    play->fade.state = FADE_STATE_IN;
 }
 
 bool Play_CheckExit(PlayState* play, Actor* actor)
 {
-    if (actor == NULL || loadedScene == NULL || loadedScene->exitCount == 0 || play->transitionCtx.state != TRANS_OFF)
+    if (actor == NULL || loadedScene == NULL || loadedScene->exitCount == 0 || play->transition.state != TRANS_OFF)
     {
         return false;
     }
-    if (actor->floorPoly == NULL || !(actor->bgCheckFlags & ACTOR_BG_GROUND) || play->colCtx.polys == NULL)
+    if (actor->floorPoly == NULL || !(actor->collisionFlags & ACTOR_ON_GROUND) || play->collision.polys == NULL)
     {
         return false;
     }
-    int tri = (int)(actor->floorPoly - play->colCtx.polys);
-    const SceneExit* exit = Scene_GetTriangleExit(loadedScene, play->colCtx.colHeader, tri);
+    int tri = (int)(actor->floorPoly - play->collision.polys);
+    const SceneExit* exit = Scene_GetTriangleExit(loadedScene, play->collision.colHeader, tri);
     if (exit == NULL)
     {
         return false;
@@ -197,12 +197,12 @@ bool Play_CheckExit(PlayState* play, Actor* actor)
 
 void Play_Destroy(PlayState* play)
 {
-    play->cutsceneCtx = (CutsceneContext){ 0 }; // it points into the scene's cutscenes
+    play->cutscene = (CutscenePlayer){ 0 }; // it points into the scene's cutscenes
     Actor_DestroyAll(play, true);
     Object_UnloadScene();
-    Collision_Destroy(&play->colCtx);
+    Collision_Destroy(&play->collision);
     Scene_Free(loadedScene);
-    play->sceneCtx.loadedScene = NULL;
+    play->scene.loadedScene = NULL;
 }
 
 void Play_SetTransition(PlayState* play, s16 scene, u8 entrance, u8 fadeType)
@@ -212,7 +212,7 @@ void Play_SetTransition(PlayState* play, s16 scene, u8 entrance, u8 fadeType)
 
 void Play_SetTransitionEx(PlayState* play, s16 scene, u8 header, u8 entrance, u8 fadeType)
 {
-    TransitionContext* t = &play->transitionCtx;
+    TransitionContext* t = &play->transition;
     if (t->state != TRANS_OFF || scene < 0 || scene >= SCENE_ID_MAX)
     {
         return; // one at a time (two doors on one frame)
@@ -230,7 +230,7 @@ void Play_SetTransitionEx(PlayState* play, s16 scene, u8 header, u8 entrance, u8
 
 bool Play_InTransition(PlayState* play)
 {
-    return play->transitionCtx.state != TRANS_OFF;
+    return play->transition.state != TRANS_OFF;
 }
 
 void Play_GetMemory(u32* heapUsed, u32* linearFree, u32* vramFree)
@@ -255,8 +255,8 @@ void Play_GetMemory(u32* heapUsed, u32* linearFree, u32* vramFree)
  * their scene goes away. */
 static void Play_UpdateTransition(PlayState* play)
 {
-    TransitionContext* t = &play->transitionCtx;
-    FadeContext* fade = &play->fadeCtx;
+    TransitionContext* t = &play->transition;
+    FadeContext* fade = &play->fade;
     s32 step = (s32)(t->fadeSpeed * play->deltaTime + 0.5f);
     if (step < 1)
     {
@@ -391,12 +391,12 @@ void Play_Update(PlayState* play)
     }
 
     Play_UpdateTransition(play);
-    if (play->transitionCtx.state == TRANS_LOAD)
+    if (play->transition.state == TRANS_LOAD)
     {
         return; // black frame: nothing of the old scene runs or draws
     }
 
-    if (play->transitionCtx.state != TRANS_OFF)
+    if (play->transition.state != TRANS_OFF)
     {
         sHeldCur = play->input.cur;
         sInputHidden = true;

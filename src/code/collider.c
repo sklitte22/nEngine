@@ -17,7 +17,7 @@ void Actor_Collider_Init(ActorCollider* col, Actor* actor, f32 radius, f32 heigh
 
 void Actor_Collider_Update(PlayState* play, ActorCollider* col)
 {
-    ColliderContext* ctx = &play->colliderCtx;
+    ColliderContext* ctx = &play->colliders;
     Actor* a = col->actor;
 
     col->hurtBy = NULL;
@@ -43,8 +43,8 @@ void Actor_Collider_Update(PlayState* play, ActorCollider* col)
     }
     col->lastFrame = ctx->frame;
 
-    f32 s = Math_SinS(a->shape.rot.y);
-    f32 c = Math_CosS(a->shape.rot.y);
+    f32 s = Math_SinAngle(a->shape.rot.y);
+    f32 c = Math_CosAngle(a->shape.rot.y);
     col->pos.x = a->world.pos.x + col->offset.x * c + col->offset.z * s;
     col->pos.y = a->world.pos.y + col->offset.y;
     col->pos.z = a->world.pos.z - col->offset.x * s + col->offset.z * c;
@@ -54,18 +54,18 @@ void Actor_Collider_Update(PlayState* play, ActorCollider* col)
 
 void Collider_BeginFrame(PlayState* play)
 {
-    play->colliderCtx.count = 0;
-    play->colliderCtx.frame++;
+    play->colliders.count = 0;
+    play->colliders.frame++;
 }
 
 void Collider_Clear(PlayState* play)
 {
-    play->colliderCtx.count = 0;
+    play->colliders.count = 0;
 }
 
 void Collider_ForgetActor(PlayState* play, Actor* actor)
 {
-    ColliderContext* ctx = &play->colliderCtx;
+    ColliderContext* ctx = &play->colliders;
     for (int i = 0; i < ctx->count;)
     {
         if (ctx->list[i]->actor == actor)
@@ -206,7 +206,7 @@ static void Send(PlayState* play, ActorCollider* col, ActorCollider* other, Acto
 
 void Collider_CheckAll(PlayState* play)
 {
-    ColliderContext* ctx = &play->colliderCtx;
+    ColliderContext* ctx = &play->colliders;
     int n = ctx->count;
 
     for (int i = 0; i < n; i++)

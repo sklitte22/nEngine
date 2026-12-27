@@ -41,7 +41,7 @@ typedef void (*ActorFunc)(struct Actor* this, PlayState* play);
  *     };
  *     ActorProfile EnThing_Profile = { ..., ACTOR_PROPS(sProps) };
  *
- *     this->jumpSpeed = Actor_GetPropFloat(thisx, "jumpSpeed"); // in Init
+ *     this->jumpSpeed = Actor_GetPropFloat(actor, "jumpSpeed"); // in Init
  *
  * The smaller the range, the less room it takes (on/off hardly any), so a box
  * holds a few of them; the editor says so in red when one is full.
@@ -103,13 +103,13 @@ typedef struct
     // ActorShadowFunc shadowDraw;
     f32 shadowScale;
     u8 shadowAlpha;
-} ActorShape;
+} ActorModel;
 
 typedef struct Actor
 {
     s16 id;
-    PosRot home;
-    PosRot world;
+    Placement home;
+    Placement world;
     Vec3f scale;
     Vec3f velocity;
     f32 gravity;
@@ -117,7 +117,7 @@ typedef struct Actor
     f32 speed;
     f32 deltaTime; // seconds since the last frame (Unity's Time.deltaTime)
     u32 param[2];
-    ActorShape shape;
+    ActorModel shape;
     ActorFunc init;
     ActorFunc update;
     ActorFunc draw;
@@ -126,15 +126,15 @@ typedef struct Actor
     /* collision with the scene, kept by the Actor_Collision_ functions (actors
      * that do not use them leave it zero) */
     Vec3f prevPos;
-    PosRot focus;
+    Placement focus;
     struct CollisionPoly* wallPoly;
     struct CollisionPoly* floorPoly;
-    u8 wallBgId;
-    u8 floorBgId;
+    u8 wallBodyId;
+    u8 floorBodyId;
     s16 wallYaw;
     f32 floorHeight;
     f32 depthInWater;
-    u16 bgCheckFlags;
+    u16 collisionFlags;
     u32 flags;        // ACTOR_FLAG_
     f32 cullDistance; // farther than this from the camera: no update or draw
     f32 cullRadius;   // how big the actor is, for the view check
@@ -151,7 +151,6 @@ typedef struct ActorEntry
 {
     ActorProfile* profile; // NULL: an unset id
     char* name;
-    u16 allocType;
 } ActorEntry;
 
 /* An actor's profile .type. ACTOR_CATEGORY_PLAYER makes it play->player (the
@@ -160,13 +159,12 @@ typedef enum ActorCategory
 {
     ACTOR_CATEGORY_NONE, // a profile without .type
     ACTOR_CATEGORY_PLAYER,
-    ACTOR_CATEGORY_BG,
+    ACTOR_CATEGORY_PROP,
     ACTOR_CATEGORY_MAX
 } ActorCategory;
 
 // the ActorId enum, from the game's actor table
-#define DEFINE_ACTOR(_name, enumValue, _allocType, _debugName) enumValue,
-#define DEFINE_ACTOR_INTERNAL(_name, enumValue, _allocType, _debugName) enumValue,
+#define DEFINE_ACTOR(_name, enumValue, _debugName) enumValue,
 #define DEFINE_ACTOR_UNSET(enumValue) enumValue,
 
 typedef enum ActorId
@@ -176,13 +174,11 @@ typedef enum ActorId
 } ActorId;
 
 #undef DEFINE_ACTOR
-#undef DEFINE_ACTOR_INTERNAL
 #undef DEFINE_ACTOR_UNSET
 
 
 //extract names
-#define DEFINE_ACTOR(_name, enumValue, _allocType, _debugName) #_debugName,
-#define DEFINE_ACTOR_INTERNAL(_name, enumValue, _allocType, _debugName) #enumValue,
+#define DEFINE_ACTOR(_name, enumValue, _debugName) #_debugName,
 #define DEFINE_ACTOR_UNSET(enumValue) #enumValue,
 
 __attribute__((unused)) static const char* actorNames[] = {
@@ -190,7 +186,6 @@ __attribute__((unused)) static const char* actorNames[] = {
 };
 
 #undef DEFINE_ACTOR
-#undef DEFINE_ACTOR_INTERNAL
 #undef DEFINE_ACTOR_UNSET
 
 // 2. Deklarer tabellen eksternt
@@ -241,34 +236,34 @@ void Actor_SetScale(Actor* actor, f32 scale);
  * Units are the world's (a door is 100 high).
  */
 
-/* Actor.bgCheckFlags, set by the Actor_Collision_ functions */
-#define ACTOR_BG_GROUND (1 << 0)       // standing on a floor
-#define ACTOR_BG_GROUND_TOUCH (1 << 1) // landed this frame
-#define ACTOR_BG_GROUND_LEAVE (1 << 2) // left the floor this frame (walked off or jumped)
-#define ACTOR_BG_WALL (1 << 3)         // pushed by a wall this frame (wallPoly, wallYaw)
-#define ACTOR_BG_CEILING (1 << 4)      // bumped a ceiling this frame
+/* Actor.collisionFlags, set by the Actor_Collision_ functions */
+#define ACTOR_ON_GROUND (1 << 0)       // standing on a floor
+#define ACTOR_LANDED (1 << 1) // landed this frame
+#define ACTOR_LEFT_GROUND (1 << 2) // left the floor this frame (walked off or jumped)
+#define ACTOR_HIT_WALL (1 << 3)         // pushed by a wall this frame (wallPoly, wallYaw)
+#define ACTOR_HIT_CEILING (1 << 4)      // bumped a ceiling this frame
 
 /* radius: half the width; height: feet to head */
 /* Floor under the actor (up to COLLISION_STEP_HEIGHT above its feet, so steps count):
- * its y, or BGCHECK_Y_MIN over a hole. Sets floorHeight and floorPoly. */
+ * its y, or COLLISION_NO_FLOOR over a hole. Sets floorHeight and floorPoly. */
 f32 Actor_Collision_RaycastFloor(Actor* actor, PlayState* play);
 /* Pushes the actor out of the walls (x/z only), and stops it at a wall it would pass
  * through since prevPos. Walls lower than COLLISION_STEP_HEIGHT are stepped over.
- * True if a wall was hit: sets ACTOR_BG_WALL, wallPoly and wallYaw (the way the wall faces). */
+ * True if a wall was hit: sets ACTOR_HIT_WALL, wallPoly and wallYaw (the way the wall faces). */
 bool Actor_Collision_ResolveWalls(Actor* actor, PlayState* play, f32 radius, f32 height);
-/* Keeps the head below a ceiling and stops the rise. True if it bumped one (ACTOR_BG_CEILING). */
+/* Keeps the head below a ceiling and stops the rise. True if it bumped one (ACTOR_HIT_CEILING). */
 bool Actor_Collision_CheckCeiling(Actor* actor, PlayState* play, f32 height);
 /* Lands on, stands on, steps up onto and follows down the floor (velocity.y = 0 on it).
- * True if the actor is on the ground (ACTOR_BG_GROUND, _TOUCH, _LEAVE). */
+ * True if the actor is on the ground (ACTOR_ON_GROUND, _TOUCH, _LEAVE). */
 bool Actor_Collision_ResolveFloor(Actor* actor, PlayState* play);
 /* walls, then ceiling, then floor: all an actor that walks needs, after it moved */
 void Actor_Collision_Resolve(Actor* actor, PlayState* play, f32 radius, f32 height);
 /* true if nothing of the scene is between a and b */
 bool Actor_Collision_LineOfSight(PlayState* play, const Vec3f* a, const Vec3f* b);
-static inline bool Actor_Collision_IsOnGround(Actor* actor) { return (actor->bgCheckFlags & ACTOR_BG_GROUND) != 0; }
-static inline bool Actor_Collision_JustLanded(Actor* actor) { return (actor->bgCheckFlags & ACTOR_BG_GROUND_TOUCH) != 0; }
-static inline bool Actor_Collision_HitWall(Actor* actor) { return (actor->bgCheckFlags & ACTOR_BG_WALL) != 0; }
-static inline bool Actor_Collision_HitCeiling(Actor* actor) { return (actor->bgCheckFlags & ACTOR_BG_CEILING) != 0; }
+static inline bool Actor_Collision_IsOnGround(Actor* actor) { return (actor->collisionFlags & ACTOR_ON_GROUND) != 0; }
+static inline bool Actor_Collision_JustLanded(Actor* actor) { return (actor->collisionFlags & ACTOR_LANDED) != 0; }
+static inline bool Actor_Collision_HitWall(Actor* actor) { return (actor->collisionFlags & ACTOR_HIT_WALL) != 0; }
+static inline bool Actor_Collision_HitCeiling(Actor* actor) { return (actor->collisionFlags & ACTOR_HIT_CEILING) != 0; }
 
 
 #include "actor_tools.h"

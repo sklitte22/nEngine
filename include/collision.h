@@ -83,7 +83,7 @@ typedef struct CollisionPoly
     u8 type;        // CollisionSurfaceType: floor ny > 0.5, ceiling ny < -0.8, else wall
 } CollisionPoly;
 
-typedef struct CollisionContext
+typedef struct SceneCollision
 {
     const CollisionHeader* colHeader;
     CollisionPoly* polys; // one per triangle, same index
@@ -99,7 +99,7 @@ typedef struct CollisionContext
     u8 debugGroundTests;
     CollisionDebugRay debug[32];
     u8 activeDebugCount;
-} CollisionContext;
+} SceneCollision;
 
 typedef enum CollisionSurfaceType
 {
@@ -119,31 +119,31 @@ typedef enum CollisionSurfaceType
     ((f32)(n) * COLLISION_NORMAL_SCALE)
 
 /* frees what Collision_Init made (cells, nodes, polys) and clears the context */
-void Collision_Destroy(CollisionContext* ctx);
-u8 Collision_FindGround(CollisionContext* ctx, Vec3f pos, f32 radius, f32 length, f32* outGroundY);
+void Collision_Destroy(SceneCollision* ctx);
+u8 Collision_FindGround(SceneCollision* ctx, Vec3f pos, f32 radius, f32 length, f32* outGroundY);
 /* Walls lower than this (above the feet) are stepped over, not pushed against.
  * Keep it below the ground snap of Collision_FindGround (60 for the player). */
 #define COLLISION_STEP_HEIGHT 26.8f // world units (a door is 100 high)
 
-CollisionTriangle* Collision_ResolveWalls(CollisionContext* ctx, Vec3f* pos, f32 radius, f32 height);
+CollisionTriangle* Collision_ResolveWalls(SceneCollision* ctx, Vec3f* pos, f32 radius, f32 height);
 /* The same, and keeps the body on the side of a wall it was on at prevPos (the
  * position before this frame's move), so a fast move cannot pass through. */
-CollisionTriangle* Collision_ResolveWallsFrom(CollisionContext* ctx, Vec3f* pos, const Vec3f* prevPos, f32 radius, f32 height);
-f32 Collision_DistanceToWall(CollisionContext* ctx, CollisionTriangle* tri, Vec3f pos, Vec3f* outPoint);
+CollisionTriangle* Collision_ResolveWallsFrom(SceneCollision* ctx, Vec3f* pos, const Vec3f* prevPos, f32 radius, f32 height);
+f32 Collision_DistanceToWall(SceneCollision* ctx, CollisionTriangle* tri, Vec3f pos, Vec3f* outPoint);
 void Collision_Init(struct PlayState* play);
 
 /* Queries: floors, walls, ceilings, lines of sight (collision.c). */
-#define BGCHECK_Y_MIN -32000.0f
-CollisionPoly* Collision_GetPoly(CollisionContext* ctx, const CollisionTriangle* tri);
-/* Highest floor at or below pos->y under (x, z); BGCHECK_Y_MIN if none. */
-f32 Collision_RaycastFloor(CollisionContext* ctx, CollisionPoly** outPoly, const Vec3f* pos);
+#define COLLISION_NO_FLOOR -32000.0f
+CollisionPoly* Collision_GetPoly(SceneCollision* ctx, const CollisionTriangle* tri);
+/* Highest floor at or below pos->y under (x, z); COLLISION_NO_FLOOR if none. */
+f32 Collision_RaycastFloor(SceneCollision* ctx, CollisionPoly** outPoly, const Vec3f* pos);
 /* Ceiling within checkHeight above pos: true, *outY = ceiling - checkHeight. */
-u8 Collision_CheckCeiling(CollisionContext* ctx, f32* outY, const Vec3f* pos, f32 checkHeight, CollisionPoly** outPoly);
+u8 Collision_CheckCeiling(SceneCollision* ctx, f32* outY, const Vec3f* pos, f32 checkHeight, CollisionPoly** outPoly);
 /* First triangle the segment a -> b passes through. */
-u8 Collision_LineTest(CollisionContext* ctx, const Vec3f* a, const Vec3f* b, Vec3f* result, CollisionPoly** outPoly,
+u8 Collision_LineTest(SceneCollision* ctx, const Vec3f* a, const Vec3f* b, Vec3f* result, CollisionPoly** outPoly,
                       u8 checkWall, u8 checkFloor, u8 checkCeil, u8 checkOneFace);
 /* A circle of `radius` at pos.y + checkHeight against the walls; true if one was hit. */
-u8 Collision_SphVsWall(CollisionContext* ctx, Vec3f* result, const Vec3f* pos, const Vec3f* prevPos, f32 radius,
+u8 Collision_SphVsWall(SceneCollision* ctx, Vec3f* result, const Vec3f* pos, const Vec3f* prevPos, f32 radius,
                        CollisionPoly** outPoly, f32 checkHeight);
 #ifdef __PC__
 void Debug_DrawRaycasts(PlayState* play);

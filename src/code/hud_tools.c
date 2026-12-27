@@ -15,7 +15,7 @@ HudItem* HUD_Item_Get(PlayState* play, const char* hud, const char* item)
     {
         return NULL;
     }
-    HudItem* e = HudCtx_FindItem(&play->hudCtx, hud, item);
+    HudItem* e = HudCtx_FindItem(&play->hud, hud, item);
     if (!e)
     {
         // named once, not every frame
@@ -103,7 +103,7 @@ void HUD_Item_SetAlpha(PlayState* play, const char* hud, const char* item, u8 al
 
 void HUD_Show(PlayState* play, const char* hud, bool show)
 {
-    HudLayout* l = play && hud ? HudCtx_Find(&play->hudCtx, hud) : NULL;
+    HudLayout* l = play && hud ? HudCtx_Find(&play->hud, hud) : NULL;
     if (l)
     {
         l->visible = show ? 1 : 0;
@@ -112,7 +112,7 @@ void HUD_Show(PlayState* play, const char* hud, bool show)
 
 bool HUD_Open(PlayState* play, const char* hud)
 {
-    HudLayout* l = play && hud ? HudCtx_Load(&play->hudCtx, hud) : NULL;
+    HudLayout* l = play && hud ? HudCtx_Load(&play->hud, hud) : NULL;
     if (!l)
     {
         Debug_Log("HUD: no HUD \"%s\" (assets/hud/%s.nhud)", hud ? hud : "", hud ? hud : "");
@@ -126,6 +126,6 @@ void HUD_Close(PlayState* play, const char* hud)
 {
     if (play && hud)
     {
-        HudCtx_Unload(&play->hudCtx, hud);
+        HudCtx_Unload(&play->hud, hud);
     }
 }

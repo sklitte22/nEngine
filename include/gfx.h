@@ -663,7 +663,7 @@ void Skeleton_RotateTest(nSkeleton* skel, int boneIndex, f32 angle);
 void Skeleton_Init(nSkeleton* skel);
 void Skeleton_SetupBindPose(nSkeleton* skel);
 
-void SkelAnime_Evaluate(nSkeleton* skel, AnimClip* clip, float time, int maskRootBone);
+void AnimPlayer_Evaluate(nSkeleton* skel, AnimClip* clip, float time, int maskRootBone);
 
 void Platform_Tex_Init(nTex* tex, u8 flipX, u8 flipY);
 

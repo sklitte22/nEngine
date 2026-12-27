@@ -543,7 +543,7 @@ static std::vector<std::string> ReadSurfaceNames(const char* path)
 
 void Inspector_EnsureSurfaceData(Inspector* inspector)
 {
-    int count = inspector->colCtx.colHeader ? inspector->colCtx.colHeader->surfaceCount : 0;
+    int count = inspector->collision.colHeader ? inspector->collision.colHeader->surfaceCount : 0;
 
     // the .nmap's names, read again when the file changes (a new export)
     static std::string sPath;
@@ -687,7 +687,7 @@ static void CollisionExitList(Inspector* inspector)
 
 void CollisionData(Inspector* inspector)
 {
-    if (inspector->colCtx.colHeader == NULL)
+    if (inspector->collision.colHeader == NULL)
     {
         return;
     }

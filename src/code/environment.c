@@ -103,17 +103,17 @@ HeaderEnv* Env_Get(PlayState* play, s32 env)
         -45, 30, -45, 210, 1.0f, 1.0f,
         0, { 255, 255, 255 }, 100, 100, 100
     };
-    nScene* scene = play ? play->sceneCtx.loadedScene : NULL;
-    if (!scene || !scene->header || env < 0 || env >= ENV_COUNT || play->sceneCtx.curHeader >= scene->headerCount)
+    nScene* scene = play ? play->scene.loadedScene : NULL;
+    if (!scene || !scene->header || env < 0 || env >= ENV_COUNT || play->scene.curHeader >= scene->headerCount)
     {
         return &sFallback;
     }
-    return &scene->header[play->sceneCtx.curHeader].env[env];
+    return &scene->header[play->scene.curHeader].env[env];
 }
 
 void Env_Set(PlayState* play, s32 env)
 {
-    EnvContext* ctx = &play->envCtx;
+    EnvContext* ctx = &play->environment;
     ctx->target = (s8)env;
     ctx->fade = 1.0f;
     ctx->cur = *Env_Get(play, env);
@@ -121,7 +121,7 @@ void Env_Set(PlayState* play, s32 env)
 
 void Env_FadeTo(PlayState* play, s32 env, f32 seconds)
 {
-    EnvContext* ctx = &play->envCtx;
+    EnvContext* ctx = &play->environment;
     if (seconds <= 0.0f)
     {
         Env_Set(play, env);
@@ -135,7 +135,7 @@ void Env_FadeTo(PlayState* play, s32 env, f32 seconds)
 
 void Env_Lerp(PlayState* play, s32 envA, s32 envB, f32 t)
 {
-    EnvContext* ctx = &play->envCtx;
+    EnvContext* ctx = &play->environment;
     ctx->target = -1;
     ctx->fade = 1.0f;
     ctx->lerpA = (s8)envA;
@@ -152,7 +152,7 @@ static f32 Smooth(f32 t)
 
 static void Env_UpdateCurrent(PlayState* play)
 {
-    EnvContext* ctx = &play->envCtx;
+    EnvContext* ctx = &play->environment;
 
     if (ctx->target < 0) // Env_Lerp: follow the two envs (they may be changed while playing)
     {
@@ -178,7 +178,7 @@ static void Env_UpdateCurrent(PlayState* play)
 
 static void Environment_UpdateLights(PlayState* play)
 {
-    const HeaderEnv* env = &play->envCtx.cur;
+    const HeaderEnv* env = &play->environment.cur;
 
     nLight key = { 0 };
     key.type = LIGHT_DIRECTIONAL;
@@ -196,12 +196,12 @@ static void Environment_UpdateLights(PlayState* play)
     fill.intensity = env->fillIntensity;
     fill.enabled = true;
 
-    play->lightCtx.lights[6] = key;
-    play->lightCtx.lights[7] = fill;
+    play->lights.lights[6] = key;
+    play->lights.lights[7] = fill;
 
-    play->lightCtx.ambientColor.x = env->amb[0] / 255.0f;
-    play->lightCtx.ambientColor.y = env->amb[1] / 255.0f;
-    play->lightCtx.ambientColor.z = env->amb[2] / 255.0f;
+    play->lights.ambientColor.x = env->amb[0] / 255.0f;
+    play->lights.ambientColor.y = env->amb[1] / 255.0f;
+    play->lights.ambientColor.z = env->amb[2] / 255.0f;
 }
 
 void Skybox_Init(PlayState* play)
@@ -212,7 +212,7 @@ void Skybox_Init(PlayState* play)
  * nothing else is; and the env's fog for the world drawn this frame. */
 void Skybox_Draw(PlayState* play)
 {
-    const HeaderEnv* env = &play->envCtx.cur;
+    const HeaderEnv* env = &play->environment.cur;
     nCamera* cam = &play->mainCam;
 
     f32 camNear = cam->near > 0.0f ? cam->near : 1.0f;
@@ -234,7 +234,7 @@ void Skybox_Draw(PlayState* play)
 
 void Environment_Init(PlayState* play)
 {
-    EnvContext* ctx = &play->envCtx;
+    EnvContext* ctx = &play->environment;
     memset(ctx, 0, sizeof(*ctx));
     ctx->target = 0; // env 0 until the game picks another
     ctx->fade = 1.0f;

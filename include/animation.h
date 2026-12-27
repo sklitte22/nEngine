@@ -76,14 +76,14 @@ typedef struct
     u8 mode;
     u8 finished;
     u8 blending;
-} SkelAnime;
+} AnimPlayer;
 
 void Skel_MultiplyBonePos(struct nSkeleton* skel, f32 scaleFactor);
 void Skel_ScaleBone(struct nSkeleton* skel, f32 scaleFactor, u16 bone);
-void SkelAnime_Update(SkelAnime* this, struct PlayState* play);
-void SkelAnime_Init(SkelAnime* this, struct nSkeleton* skel, AnimClip* clip);
-void SkelAnime_ChangeAnim(SkelAnime* this, AnimClip* clip, u8 mode);
-void SkelAnime_ChangeAnimation(SkelAnime* anime, AnimClip* clip, f32 blendFrames);
+void AnimPlayer_Update(AnimPlayer* this, struct PlayState* play);
+void AnimPlayer_Init(AnimPlayer* this, struct nSkeleton* skel, AnimClip* clip);
+void AnimPlayer_ChangeAnim(AnimPlayer* this, AnimClip* clip, u8 mode);
+void AnimPlayer_ChangeAnimation(AnimPlayer* anime, AnimClip* clip, f32 blendFrames);
 /* Loads a .nanm (a file already loaded is shared: the same clip comes back).
  * Anim_Free gives one load back; the clip goes when the last one is given back. */
 AnimClip* Anim_Load(const char* path);

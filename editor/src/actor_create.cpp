@@ -1,10 +1,10 @@
-/* Tools > New Actor: makes a new actor from the EnActor template.
+/* Tools > New Actor: makes a new actor from the MyActor template.
  *
- *   "Bomb" -> <game>/actors/en_bomb/en_bomb.c + en_bomb.h  (EnActor -> EnBomb)
- *          -> DEFINE_ACTOR(EnBomb, ACTOR_BOMB, 0, "Bomb") at the end of
+ *   "Bomb" -> <game>/actors/bomb/bomb.c + bomb.h  (MyActor -> Bomb)
+ *          -> DEFINE_ACTOR(Bomb, ACTOR_BOMB, "Bomb") at the end of
  *             <game>/tables/actor_table.h
- * The template is the game's actors/en_actor if it has one, else the
- * engine's template/actor/en_actor.
+ * The template is the game's actors/my_actor if it has one, else the
+ * engine's template/actor/my_actor.
  *
  * The actor table is compiled into the engine, so the editor and the game
  * see the new actor after the next build: the editor's auto reload
@@ -23,8 +23,15 @@
 
 static const char* kTop = ".."; // the engine (the editor runs from editor/)
 static const char* kGame = NENGINE_GAME_DIR; // the game project: tables/, actors/
-static const char* kTemplateName = "EnActor";
-static const char* kTemplateSnake = "en_actor";
+static const char* kTemplateName = "MyActor";
+static const char* kTemplateSnake = "my_actor";
+/* the engine's own names: an actor called this would clash with its functions (Camera_Init) */
+static const char* kEngineNames[] = { "Actor", "ActorProp", "Anim", "AnimPlayer", "Audio", "AudioMusic", "Camera",
+    "Collider", "Collision", "Controller", "CsFunc", "Cutscene", "Debug", "DebugDraw", "DevTools", "Engine", "Env",
+    "Environment", "Fade", "Fault", "Flags", "Fog", "Font", "Game", "Gfx", "Hud", "HudItem", "HudLayout", "Input",
+    "Lighting", "Load", "Material", "Math", "Matrix", "Mesh", "Message", "Music", "Object", "Play", "Platform",
+    "PostFx", "Random", "Save", "Scene", "Seq", "Skel", "Skeleton", "Sky", "Skybox", "Sound", "Sprite", "Texture",
+    "Vec3f", "Wav", "MyActor" };
 
 static bool sOpen = false;
 static char sName[64] = "";
@@ -75,7 +82,7 @@ static bool Exists(const std::string& path)
 
 static void ScanTables()
 {
-    sObjects.assign(1, "(as in EnActor)");
+    sObjects.assign(1, "(as in the template)");
     std::string text;
     if (ReadFile(GamePath("tables/object_table.h"), &text))
     {
@@ -84,7 +91,7 @@ static void ScanTables()
             sObjects.push_back((*it)[1].str());
     }
 
-    sCategories.assign(1, "(as in EnActor)");
+    sCategories.assign(1, "(as in the template)");
     if (ReadFile(Path("include/actor.h"), &text))
     {
         std::regex re(R"(\b(ACTOR_CATEGORY_\w+)\s*,)");
@@ -94,7 +101,7 @@ static void ScanTables()
     }
 }
 
-/* "bomb", "Bomb", "EnBomb", "arrow fire", "arrow_fire" -> "Bomb" / "ArrowFire" */
+/* "bomb", "Bomb", "arrow fire", "arrow_fire" -> "Bomb" / "ArrowFire" */
 static std::string PascalName(const char* input)
 {
     std::string out;
@@ -111,8 +118,6 @@ static std::string PascalName(const char* input)
             upper = true; // space, _ and - start a new word
         }
     }
-    if (out.size() > 2 && out[0] == 'E' && out[1] == 'n' && isupper((unsigned char)out[2]))
-        out = out.substr(2);
     if (!out.empty() && isdigit((unsigned char)out[0]))
         out.clear(); // C names cannot start with a digit
     return out;
@@ -142,11 +147,11 @@ static std::string Upper(std::string s)
 struct NewActor
 {
     std::string pascal;  // Bomb
-    std::string type;    // EnBomb
-    std::string snake;   // en_bomb
+    std::string type;    // Bomb
+    std::string snake;   // bomb
     std::string idEnum;  // ACTOR_BOMB
     std::string debug;   // Bomb
-    std::string dir;     // actors/en_bomb (in the game project)
+    std::string dir;     // actors/bomb (in the game project)
     std::string problem; // why it cannot be made ("" = ok)
 };
 
@@ -159,8 +164,8 @@ static NewActor Describe()
         a.problem = "Type a name (letters and digits).";
         return a;
     }
-    a.type = "En" + a.pascal;
-    a.snake = "en_" + SnakeName(a.pascal);
+    a.type = a.pascal;
+    a.snake = SnakeName(a.pascal);
     a.idEnum = "ACTOR_" + Upper(SnakeName(a.pascal));
     a.debug = sDebugName[0] ? sDebugName : a.pascal;
     a.dir = "actors/" + a.snake; // in the game project
@@ -169,8 +174,11 @@ static NewActor Describe()
         if (c == '"' || c == '\\')
             a.problem = "The debug name cannot contain \" or \\.";
 
-    if (a.type == kTemplateName)
-        a.problem = "That is the template itself.";
+    bool engineName = false;
+    for (const char* n : kEngineNames)
+        engineName = engineName || a.type == n;
+    if (engineName)
+        a.problem = a.type + " is a name the engine uses: pick another (\"" + a.type + "Thing\", ...).";
     else if (Exists(GamePath(a.dir)))
         a.problem = a.dir + " exists already.";
     else
@@ -192,7 +200,7 @@ static std::string FromTemplate(std::string text, const NewActor& a, bool header
                               "#ifndef " + guard + "\n#define " + guard,
                               std::regex_constants::format_first_only);
 
-    // Names: EnActor_Init, EnActorActionFunc, struct EnActor, en_actor.h, ...
+    // Names: MyActor_Init, MyActorActionFunc, struct MyActor, my_actor.h, ...
     text = std::regex_replace(text, std::regex(kTemplateName), a.type);
     text = std::regex_replace(text, std::regex(kTemplateSnake), a.snake);
 
@@ -218,7 +226,7 @@ static void Create()
     }
 
     std::string tc, th, table;
-    // the game's own template (actors/en_actor) if it has one, else the engine's
+    // the game's own template (actors/my_actor) if it has one, else the engine's
     std::string tdir = GamePath(std::string("actors/") + kTemplateSnake + "/" + kTemplateSnake);
     if (!Exists(tdir + ".c") || !Exists(tdir + ".h"))
         tdir = std::string(NENGINE_TOP_DIR) + "/template/actor/" + kTemplateSnake + "/" + kTemplateSnake;
@@ -250,7 +258,7 @@ static void Create()
     {
         if (!table.empty() && table.back() != '\n')
             table += '\n';
-        table += "DEFINE_ACTOR(" + a.type + ", " + a.idEnum + ", 0, \"" + a.debug + "\")\n";
+        table += "DEFINE_ACTOR(" + a.type + ", " + a.idEnum + ", \"" + a.debug + "\")\n";
         ok = WriteFile(GamePath("tables/actor_table.h"), table);
     }
 
@@ -324,7 +332,7 @@ void ActorCreate_Draw(void)
     {
         ImGui::Text("Struct / functions: %s, %s_Init, ...", a.type.c_str(), a.type.c_str());
         ImGui::Text("Files:   %s/%s.c, .h", a.dir.c_str(), a.snake.c_str());
-        ImGui::Text("Table:   DEFINE_ACTOR(%s, %s, 0, \"%s\")", a.type.c_str(), a.idEnum.c_str(), a.debug.c_str());
+        ImGui::Text("Table:   DEFINE_ACTOR(%s, %s, \"%s\")", a.type.c_str(), a.idEnum.c_str(), a.debug.c_str());
     }
     else if (sName[0])
     {

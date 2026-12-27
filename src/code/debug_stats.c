@@ -605,7 +605,7 @@ void DebugStats_Draw(PlayState* play)
     Bar(bar, BAR_CELLS, Clamp01(1.0f - mem.vramFree / (6.0f * 1048576.0f)), 0.0f);
     Debug_TextAlways(1, ROW(6), 160, 220, 255, "vrm %s %.1fM", bar, MB(mem.vramFree));
 #endif
-    Debug_TextAlways(1, ROW(7), 200, 200, 200, "scene %d  changes %d", play->sceneId, play->transitionCtx.count);
+    Debug_TextAlways(1, ROW(7), 200, 200, 200, "scene %d  changes %d", play->sceneId, play->transition.count);
 }
 
 #else /* release: nothing */

@@ -49,8 +49,8 @@ An **actor** is anything that does something: an enemy, a door, a coin.
 
 1. **Tools > New Actor...**
 2. **Name**: `Coin`. **Object**: `OBJECT_CYLINDER`, so it has a model to draw.
-3. Click **Create actor**. This makes `actors/en_coin/en_coin.c` and `en_coin.h`
-   and adds the line `DEFINE_ACTOR(EnCoin, ACTOR_COIN, 0, "Coin")` to
+3. Click **Create actor**. This makes `actors/coin/coin.c` and `coin.h`
+   and adds the line `DEFINE_ACTOR(Coin, ACTOR_COIN, "Coin")` to
    `tables/actor_table.h`.
 4. The editor builds itself again with the new actor and restarts (with
    **Project > Auto Reload Game Code** on, the default). Otherwise, close it
@@ -64,10 +64,10 @@ Put it in the scene:
 3. Move it with the position fields or by dragging in the view.
 4. **Scene > Save** (Cmd+S).
 
-Make it spin. In `en_coin.c`, find `EnCoin_Idle` and fill it in:
+Make it spin. In `coin.c`, find `Coin_Idle` and fill it in:
 
 ```c
-void EnCoin_Idle(EnCoin* this, PlayState* play)
+void Coin_Idle(Coin* this, PlayState* play)
 {
     Actor_Rotate_By(&this->actor, 0.0f, 3.0f, 0.0f); // degrees per frame, around Y
 }

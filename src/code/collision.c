@@ -8,7 +8,7 @@
 #define COLLISION_NULL 0xFFFF
 
 static u8 Collision_PointInTriangle3D(Vec3f p, const CollisionTriangle* tri);
-static void Collision_BuildPolys(CollisionContext* ctx);
+static void Collision_BuildPolys(SceneCollision* ctx);
 
 static f32 Collision_ToWorld(s32 value)
 {
@@ -16,7 +16,7 @@ static f32 Collision_ToWorld(s32 value)
 }
 
 static s32 Collision_GetCellIndex(
-    CollisionContext* ctx,
+    SceneCollision* ctx,
     s32 x,
     s32 y,
     s32 z)
@@ -34,7 +34,7 @@ static s32 Collision_GetCellIndex(
 }
 
 static s32 Collision_WorldToCellX(
-    CollisionContext* ctx,
+    SceneCollision* ctx,
     f32 x)
 {
     return (s32)((x - ctx->minBounds.x) *
@@ -42,7 +42,7 @@ static s32 Collision_WorldToCellX(
 }
 
 static s32 Collision_WorldToCellY(
-    CollisionContext* ctx,
+    SceneCollision* ctx,
     f32 y)
 {
     return (s32)((y - ctx->minBounds.y) *
@@ -50,7 +50,7 @@ static s32 Collision_WorldToCellY(
 }
 
 static s32 Collision_WorldToCellZ(
-    CollisionContext* ctx,
+    SceneCollision* ctx,
     f32 z)
 {
     return (s32)((z - ctx->minBounds.z) *
@@ -58,7 +58,7 @@ static s32 Collision_WorldToCellZ(
 }
 
 static s32 Collision_ClampCellX(
-    CollisionContext* ctx,
+    SceneCollision* ctx,
     s32 x)
 {
     if (x < 0)
@@ -75,7 +75,7 @@ static s32 Collision_ClampCellX(
 }
 
 static s32 Collision_ClampCellY(
-    CollisionContext* ctx,
+    SceneCollision* ctx,
     s32 y)
 {
     if (y < 0)
@@ -92,7 +92,7 @@ static s32 Collision_ClampCellY(
 }
 
 static s32 Collision_ClampCellZ(
-    CollisionContext* ctx,
+    SceneCollision* ctx,
     s32 z)
 {
     if (z < 0)
@@ -109,7 +109,7 @@ static s32 Collision_ClampCellZ(
 }
 
 static s32 Collision_GetCellCount(
-    CollisionContext* ctx)
+    SceneCollision* ctx)
 {
     return ctx->subdivAmount.x *
            ctx->subdivAmount.y *
@@ -159,7 +159,7 @@ static void Collision_GetTriangleBounds(
 }
 
 static u16 Collision_AllocNode(
-    CollisionContext* ctx,
+    SceneCollision* ctx,
     u16 polyId)
 {
     if (ctx->nodeCount >= ctx->nodeMax)
@@ -177,7 +177,7 @@ static u16 Collision_AllocNode(
 }
 
 static void Collision_AddTriangleToCell(
-    CollisionContext* ctx,
+    SceneCollision* ctx,
     s32 cellIndex,
     u16 polyId,
     CollisionSurfaceType type)
@@ -218,7 +218,7 @@ static void Collision_AddTriangleToCell(
     *head = nodeIndex;
 }
 
-static void Collision_BuildLookup(CollisionContext* ctx)
+static void Collision_BuildLookup(SceneCollision* ctx)
 {
     const CollisionHeader* col = ctx->colHeader;
 
@@ -345,7 +345,7 @@ static void Collision_BuildLookup(CollisionContext* ctx)
 
 /* ---- queries: floors, walls, ceilings, lines of sight ---------------------- */
 
-static void Collision_BuildPolys(CollisionContext* ctx)
+static void Collision_BuildPolys(SceneCollision* ctx)
 {
     const CollisionHeader* col = ctx->colHeader;
     ctx->polys = malloc(sizeof(CollisionPoly) * col->triangleCount);
@@ -406,7 +406,7 @@ static void Collision_BuildPolys(CollisionContext* ctx)
     }
 }
 
-CollisionPoly* Collision_GetPoly(CollisionContext* ctx, const CollisionTriangle* tri)
+CollisionPoly* Collision_GetPoly(SceneCollision* ctx, const CollisionTriangle* tri)
 {
     if (tri == NULL || ctx->polys == NULL)
     {
@@ -417,9 +417,9 @@ CollisionPoly* Collision_GetPoly(CollisionContext* ctx, const CollisionTriangle*
 
 /* Calls func for every triangle in the cells the box touches (a triangle in
  * several cells comes more than once). Stops when func returns true. */
-typedef u8 (*CollisionPolyFunc)(CollisionContext* ctx, CollisionPoly* poly, void* arg);
+typedef u8 (*CollisionPolyFunc)(SceneCollision* ctx, CollisionPoly* poly, void* arg);
 
-static void Collision_ForEachInBox(CollisionContext* ctx, Vec3f min, Vec3f max, CollisionPolyFunc func, void* arg)
+static void Collision_ForEachInBox(SceneCollision* ctx, Vec3f min, Vec3f max, CollisionPolyFunc func, void* arg)
 {
     if (ctx->colHeader == NULL || ctx->lookupTbl == NULL || ctx->polys == NULL)
     {
@@ -483,7 +483,7 @@ typedef struct
     u8 wantType;
 } CollisionVertQuery;
 
-static u8 Collision_FloorFunc(CollisionContext* ctx, CollisionPoly* poly, void* arg)
+static u8 Collision_FloorFunc(SceneCollision* ctx, CollisionPoly* poly, void* arg)
 {
     CollisionVertQuery* q = arg;
     if (poly->type != COLLISION_SURFACE_FLOOR || !Collision_PolyContainsXZ(poly, q->pos.x, q->pos.z))
@@ -499,9 +499,9 @@ static u8 Collision_FloorFunc(CollisionContext* ctx, CollisionPoly* poly, void* 
     return false;
 }
 
-f32 Collision_RaycastFloor(CollisionContext* ctx, CollisionPoly** outPoly, const Vec3f* pos)
+f32 Collision_RaycastFloor(SceneCollision* ctx, CollisionPoly** outPoly, const Vec3f* pos)
 {
-    CollisionVertQuery q = { *pos, BGCHECK_Y_MIN, NULL, 0 };
+    CollisionVertQuery q = { *pos, COLLISION_NO_FLOOR, NULL, 0 };
     Vec3f min = { pos->x, ctx->minBounds.y, pos->z };
     Vec3f max = { pos->x, pos->y, pos->z };
 
@@ -513,7 +513,7 @@ f32 Collision_RaycastFloor(CollisionContext* ctx, CollisionPoly** outPoly, const
     return q.bestY;
 }
 
-static u8 Collision_CeilingFunc(CollisionContext* ctx, CollisionPoly* poly, void* arg)
+static u8 Collision_CeilingFunc(SceneCollision* ctx, CollisionPoly* poly, void* arg)
 {
     CollisionVertQuery* q = arg;
     if (poly->type != COLLISION_SURFACE_CEILING || !Collision_PolyContainsXZ(poly, q->pos.x, q->pos.z))
@@ -529,7 +529,7 @@ static u8 Collision_CeilingFunc(CollisionContext* ctx, CollisionPoly* poly, void
     return false;
 }
 
-u8 Collision_CheckCeiling(CollisionContext* ctx, f32* outY, const Vec3f* pos, f32 checkHeight, CollisionPoly** outPoly)
+u8 Collision_CheckCeiling(SceneCollision* ctx, f32* outY, const Vec3f* pos, f32 checkHeight, CollisionPoly** outPoly)
 {
     CollisionVertQuery q = { *pos, pos->y + checkHeight, NULL, 0 };
     Vec3f max = { pos->x, pos->y + checkHeight, pos->z };
@@ -561,7 +561,7 @@ typedef struct
     u8 oneFace;
 } CollisionLineQuery;
 
-static u8 Collision_LineFunc(CollisionContext* ctx, CollisionPoly* poly, void* arg)
+static u8 Collision_LineFunc(SceneCollision* ctx, CollisionPoly* poly, void* arg)
 {
     CollisionLineQuery* q = arg;
     if (!(q->types & (1 << poly->type)))
@@ -605,7 +605,7 @@ static u8 Collision_LineFunc(CollisionContext* ctx, CollisionPoly* poly, void* a
     return false;
 }
 
-u8 Collision_LineTest(CollisionContext* ctx, const Vec3f* a, const Vec3f* b, Vec3f* result, CollisionPoly** outPoly,
+u8 Collision_LineTest(SceneCollision* ctx, const Vec3f* a, const Vec3f* b, Vec3f* result, CollisionPoly** outPoly,
                       u8 checkWall, u8 checkFloor, u8 checkCeil, u8 checkOneFace)
 {
     CollisionLineQuery q;
@@ -642,7 +642,7 @@ u8 Collision_LineTest(CollisionContext* ctx, const Vec3f* a, const Vec3f* b, Vec
     return true;
 }
 
-u8 Collision_SphVsWall(CollisionContext* ctx, Vec3f* result, const Vec3f* pos, const Vec3f* prevPos, f32 radius,
+u8 Collision_SphVsWall(SceneCollision* ctx, Vec3f* result, const Vec3f* pos, const Vec3f* prevPos, f32 radius,
                        CollisionPoly** outPoly, f32 checkHeight)
 {
     // Collision_ResolveWallsFrom tests the body from COLLISION_STEP_HEIGHT
@@ -666,7 +666,7 @@ u8 Collision_SphVsWall(CollisionContext* ctx, Vec3f* result, const Vec3f* pos, c
     return true;
 }
 
-void Collision_Destroy(CollisionContext* ctx)
+void Collision_Destroy(SceneCollision* ctx)
 {
     if (ctx == NULL)
     {
@@ -685,7 +685,7 @@ void Collision_Init(struct PlayState* play)
         return;
     }
 
-    CollisionContext* ctx = &play->colCtx;
+    SceneCollision* ctx = &play->collision;
     const CollisionHeader* col = ctx->colHeader;
 
     if (col == NULL ||
@@ -807,7 +807,7 @@ static f32 Collision_GetTriangleY(const CollisionTriangle* tri, f32 x, f32 z)
                ny;
 }
 
-u8 tmptmptmp(CollisionContext* ctx, Vec3f pos, f32 radius, f32 length, f32* outGroundY)
+u8 tmptmptmp(SceneCollision* ctx, Vec3f pos, f32 radius, f32 length, f32* outGroundY)
 {
     ctx->debugGroundTests++;
     const CollisionHeader* col = ctx->colHeader;
@@ -844,7 +844,7 @@ u8 tmptmptmp(CollisionContext* ctx, Vec3f pos, f32 radius, f32 length, f32* outG
     return false;
 }
 
-u8 Collision_FindGround(CollisionContext* ctx, Vec3f pos, f32 radius, f32 length, f32* outGroundY)
+u8 Collision_FindGround(SceneCollision* ctx, Vec3f pos, f32 radius, f32 length, f32* outGroundY)
 {
     ctx->debugGroundTests++;
     const CollisionHeader* col = ctx->colHeader;
@@ -1105,7 +1105,7 @@ static u8 Collision_BodySamples(const Vec3f* a, const Vec3f* b, const Vec3f* c, 
  * move only, never on the pushes below (a push along one wall may cross the
  * plane of a neighbouring triangle without going through anything).
  */
-static void Collision_StopAtFirstWall(CollisionContext* ctx, Vec3f* pos, const Vec3f* prevPos, f32 height)
+static void Collision_StopAtFirstWall(SceneCollision* ctx, Vec3f* pos, const Vec3f* prevPos, f32 height)
 {
     f32 moveX = pos->x - prevPos->x;
     f32 moveZ = pos->z - prevPos->z;
@@ -1199,7 +1199,7 @@ static void Collision_StopAtFirstWall(CollisionContext* ctx, Vec3f* pos, const V
  *    does not go through a wall, even when one frame's move is longer than
  *    the radius: the move stops at the first wall it would pass through.
  */
-CollisionTriangle* Collision_ResolveWallsFrom(CollisionContext* ctx, Vec3f* pos, const Vec3f* prevPos, f32 radius, f32 height)
+CollisionTriangle* Collision_ResolveWallsFrom(SceneCollision* ctx, Vec3f* pos, const Vec3f* prevPos, f32 radius, f32 height)
 {
     CollisionTriangle* wallPoly = NULL;
     f32 bestPenetration = 0.0f;
@@ -1361,12 +1361,12 @@ CollisionTriangle* Collision_ResolveWallsFrom(CollisionContext* ctx, Vec3f* pos,
     return wallPoly;
 }
 
-CollisionTriangle* Collision_ResolveWalls(CollisionContext* ctx, Vec3f* pos, f32 radius, f32 height)
+CollisionTriangle* Collision_ResolveWalls(SceneCollision* ctx, Vec3f* pos, f32 radius, f32 height)
 {
     return Collision_ResolveWallsFrom(ctx, pos, NULL, radius, height);
 }
 
-f32 Collision_DistanceToWall(CollisionContext* ctx, CollisionTriangle* tri, Vec3f pos, Vec3f* outPoint)
+f32 Collision_DistanceToWall(SceneCollision* ctx, CollisionTriangle* tri, Vec3f pos, Vec3f* outPoint)
 {
     f32 nx = (f32)tri->normal[0];
     f32 ny = (f32)tri->normal[1];
@@ -1414,7 +1414,7 @@ f32 Collision_DistanceToWall(CollisionContext* ctx, CollisionTriangle* tri, Vec3
 
 void Debug_DrawRaycasts(PlayState* play)
 {
-    CollisionContext* ctx = &play->colCtx;
+    SceneCollision* ctx = &play->collision;
 
     for (u8 i = 0; i < ctx->activeDebugCount; i++)
     {

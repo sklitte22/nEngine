@@ -49,7 +49,7 @@ static Color TypeColor(Vector3 n)
 
 void CollisionView_Draw(Inspector* inspector)
 {
-    const CollisionHeader* header = inspector->colCtx.colHeader;
+    const CollisionHeader* header = inspector->collision.colHeader;
     if (!CollisionView_Active(inspector) || header == NULL || header->triangles == NULL)
         return;
     const CollisionView* cv = &gCollisionView;

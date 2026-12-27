@@ -1,18 +1,18 @@
-#ifndef EN_ACTOR_H
-#define EN_ACTOR_H
+#ifndef MY_ACTOR_H
+#define MY_ACTOR_H
 
 #include "global.h"
 
-struct EnActor;
+struct MyActor;
 
 /* What the actor does this frame: set this->actionFunc to change it. */
-typedef void (*EnActorActionFunc)(struct EnActor* this, struct PlayState* play);
+typedef void (*MyActorActionFunc)(struct MyActor* this, struct PlayState* play);
 
-typedef struct EnActor
+typedef struct MyActor
 {
     Actor actor; // first: the engine's part (position, rotation, speed, ...)
-    EnActorActionFunc actionFunc;
+    MyActorActionFunc actionFunc;
     // your actor's own fields go here
-} EnActor;
+} MyActor;
 
 #endif

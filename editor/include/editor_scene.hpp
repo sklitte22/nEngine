@@ -68,7 +68,7 @@ void ActorPreview_DrawAll(Inspector* inspector);
 void ActorPreview_DrawInspector(int actorId);
 int ActorPreview_ObjectId(int actorId);
 
-/* Tools > New Actor: a new actor from the EnActor template (actor_create.cpp). */
+/* Tools > New Actor: a new actor from the MyActor template (actor_create.cpp). */
 void ActorCreate_Open(void);
 void ActorCreate_Draw(void);
 

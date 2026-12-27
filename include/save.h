@@ -17,16 +17,16 @@ struct PlayState;
 #define EVENT_FLAG_COUNT 512
 #define EVENT_FLAG_NONE 0xFFFF // "no flag"
 
-typedef struct SaveContext
+typedef struct SaveData
 {
     u8 eventFlags[EVENT_FLAG_COUNT / 8];
     // where the player was when the game was saved (Save_Write fills it in)
     s16 scene;
     u8 header;
     u8 spawn; // SPAWN_NONE: the scene's first Player
-} SaveContext;
+} SaveData;
 
-extern SaveContext gSaveContext;
+extern SaveData gSave;
 
 bool Flags_GetEvent(u16 flag);
 void Flags_SetEvent(u16 flag);
@@ -66,13 +66,13 @@ typedef struct SaveSlotInfo
 } SaveSlotInfo;
 
 void Save_SetGameData(void* data, u32 size);
-bool Save_Write(struct PlayState* play, u8 slot); // play NULL: gSaveContext's place as it is
+bool Save_Write(struct PlayState* play, u8 slot); // play NULL: gSave's place as it is
 bool Save_Read(u8 slot);
 bool Save_Exists(u8 slot);
 bool Save_Delete(u8 slot);
 bool Save_GetInfo(u8 slot, SaveSlotInfo* info); // what a slot holds, without loading it
 void Save_New(void);
-void Save_Continue(struct PlayState* play); // to gSaveContext's scene, header and spawn
+void Save_Continue(struct PlayState* play); // to gSave's scene, header and spawn
 const char* Save_GetPath(u8 slot);         // the slot's file (for messages)
 
 #ifdef NE_DEBUG

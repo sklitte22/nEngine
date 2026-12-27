@@ -298,7 +298,7 @@ static void ResetScene(Inspector* inspector)
         FreeNMap(inspector->currentMap);
     inspector->currentMap = NULL;
     inspector->isSceneSelected = false;
-    inspector->colCtx.colHeader = NULL;
+    inspector->collision.colHeader = NULL;
     inspector->mapPath[0] = '\0';
 
     memset(&inspector->actorInfo, 0, sizeof(inspector->actorInfo));

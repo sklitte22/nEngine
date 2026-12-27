@@ -172,7 +172,7 @@ int main(int argc, char** argv)
     WPAD_Init();
     PAD_Init();
     PlayState* play = Play_Create();
-    GameState* state = &play->gameState;
+    Game* state = &play->game;
     Audio_Init(); // before Game_Init: scenes may start a sequence (no sound out yet: mixed to measure)
     Game_Init(state);
 

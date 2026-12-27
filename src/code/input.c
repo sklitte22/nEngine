@@ -253,7 +253,7 @@ s16 Input_StickYaw(PlayState* play)
     f32 y = play->input.cur.stick_y;
     if (x == 0.0f && y == 0.0f)
         return 0;
-    return Math_Atan2S_XY(-x, y);
+    return Math_AngleFromXY(-x, y);
 }
 
 bool Input_Pressed(PlayState* play, InputAction action)

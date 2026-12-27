@@ -12,9 +12,9 @@ static s16 ToBinAngle(f32 degrees)
 /* local -> world rotation, the order the actor is drawn in: z, then x, then y */
 static Vec3f Rotate(const Vec3s* rot, Vec3f v)
 {
-    f32 sx = Math_SinS(rot->x), cx = Math_CosS(rot->x);
-    f32 sy = Math_SinS(rot->y), cy = Math_CosS(rot->y);
-    f32 sz = Math_SinS(rot->z), cz = Math_CosS(rot->z);
+    f32 sx = Math_SinAngle(rot->x), cx = Math_CosAngle(rot->x);
+    f32 sy = Math_SinAngle(rot->y), cy = Math_CosAngle(rot->y);
+    f32 sz = Math_SinAngle(rot->z), cz = Math_CosAngle(rot->z);
     Vec3f a = { v.x * cz - v.y * sz, v.x * sz + v.y * cz, v.z };
     Vec3f b = { a.x, a.y * cx - a.z * sx, a.y * sx + a.z * cx };
     return (Vec3f){ b.x * cy + b.z * sy, b.y, -b.x * sy + b.z * cy };
@@ -71,12 +71,12 @@ f32 Actor_Transform_DistanceTo(Actor* actor, const Vec3f* pos)
 f32 Actor_Transform_DistanceToFlat(Actor* actor, const Vec3f* pos)
 {
     Vec3f p = *pos;
-    return Math_Vec3f_DistXZ(&actor->world.pos, &p);
+    return Math_Vec3_DistanceXZ(&actor->world.pos, &p);
 }
 
 s16 Actor_Transform_YawTo(Actor* actor, const Vec3f* pos)
 {
-    return Math_Atan2S_XY(pos->x - actor->world.pos.x, pos->z - actor->world.pos.z);
+    return Math_AngleFromXY(pos->x - actor->world.pos.x, pos->z - actor->world.pos.z);
 }
 
 f32 Actor_Transform_AngleTo(Actor* actor, const Vec3f* pos)
@@ -112,7 +112,7 @@ void Actor_Rotate_LookAt(Actor* actor, const Vec3f* pos)
     f32 flat = Actor_Transform_DistanceToFlat(actor, pos);
     Vec3s r = actor->world.rot;
     r.y = Actor_Transform_YawTo(actor, pos);
-    r.x = Math_Atan2S_XY(-dy, flat); // + x tips the front down
+    r.x = Math_AngleFromXY(-dy, flat); // + x tips the front down
     SetRot(actor, r);
 }
 
@@ -128,7 +128,7 @@ bool Actor_Rotate_Towards(Actor* actor, const Vec3f* pos, f32 speed)
     f32 step = speed * actor->deltaTime / DEG_PER_UNIT;
     step = step < 1.0f ? 1.0f : step > 32767.0f ? 32767.0f : step;
     Vec3s r = actor->world.rot;
-    bool done = Math_ScaledStepToS(&r.y, Actor_Transform_YawTo(actor, pos), (s16)step);
+    bool done = Math_ApproachAngle(&r.y, Actor_Transform_YawTo(actor, pos), (s16)step);
     SetRot(actor, r);
     return done;
 }
@@ -190,25 +190,24 @@ void Actor_Move_ApplyVelocity(Actor* actor)
 
 void Actor_Move_WithSpeed(Actor* actor)
 {
-    actor->velocity.x = actor->speed * Math_SinS(actor->world.rot.y);
-    actor->velocity.z = actor->speed * Math_CosS(actor->world.rot.y);
+    actor->velocity.x = actor->speed * Math_SinAngle(actor->world.rot.y);
+    actor->velocity.z = actor->speed * Math_CosAngle(actor->world.rot.y);
     Actor_Move_ApplyGravity(actor);
     Actor_Move_ApplyVelocity(actor);
 }
 
 bool Actor_Move_StepSpeed(Actor* actor, f32 target, f32 step)
 {
-    return Math_StepToF(&actor->speed, target, step * TICKS(actor));
+    return Math_Approach(&actor->speed, target, step * TICKS(actor));
 }
 
-bool Actor_Move_Jump(Actor* actor, f32 velocityY)
+void Actor_Move_Jump(Actor* actor, f32 velocityY)
 {
-    if (!(actor->bgCheckFlags & ACTOR_BG_GROUND))
-    {
-        return false;
-    }
+    bool wasOnGround = (actor->collisionFlags & ACTOR_ON_GROUND) != 0;
     actor->velocity.y = velocityY;
-    actor->bgCheckFlags &= ~ACTOR_BG_GROUND;
-    actor->bgCheckFlags |= ACTOR_BG_GROUND_LEAVE;
-    return true;
+    actor->collisionFlags &= ~ACTOR_ON_GROUND;
+    if (wasOnGround)
+    {
+        actor->collisionFlags |= ACTOR_LEFT_GROUND;
+    }
 }

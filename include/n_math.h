@@ -27,21 +27,21 @@
 #define RAD2DEG (180.0f / PI)
 #endif
 
-typedef struct PosRot
+typedef struct Placement
 {
     Vec3f pos;
     Vec3s rot;
-} PosRot;
+} Placement;
 
-static inline f32 Math_SinS(s16 angle)
+static inline f32 Math_SinAngle(s16 angle)
 {
     return sinf(angle * (M_PI / 32768.0f));
 }
-static inline f32 Math_CosS(s16 angle)
+static inline f32 Math_CosAngle(s16 angle)
 {
     return cosf(angle * (M_PI / 32768.0f));
 }
-static inline s16 Math_Atan2S_XY(f32 y, f32 x)
+static inline s16 Math_AngleFromXY(f32 y, f32 x)
 {
     return (s16)(atan2f(y, x) * (32768.0f / M_PI));
 }
@@ -81,7 +81,7 @@ static inline Vec3f Math_Vec3_Direction(Vec3f from, Vec3f to)
     return dir;
 }
 
-static inline f32 Math_Vec3f_DistXZ(Vec3f* a, Vec3f* b)
+static inline f32 Math_Vec3_DistanceXZ(Vec3f* a, Vec3f* b)
 {
     f32 dx = b->x - a->x;
     f32 dz = b->z - a->z;
@@ -155,9 +155,9 @@ static inline Vec3f Vec3f_Normalize(Vec3f v)
 f32 f32_Lerp(f32 current, f32 target, f32 t);
 
 // math
-s32 Math_AsymStepToF(f32* pValue, f32 target, f32 incrStep, f32 decrStep);
-s32 Math_ScaledStepToS(s16* value, s16 target, s16 step);
-s32 Math_StepToF(f32* pValue, f32 target, f32 step);
+s32 Math_ApproachAsym(f32* pValue, f32 target, f32 incrStep, f32 decrStep);
+s32 Math_ApproachAngle(s16* value, s16 target, s16 step);
+s32 Math_Approach(f32* pValue, f32 target, f32 step);
 
 float Math_CalcT(float curFrame, u16 frameStart, u16 frameEnd);
 

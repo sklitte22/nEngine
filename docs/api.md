@@ -21,7 +21,7 @@ shows where things are.
 | `actor_tools.h` | Easy moving, turning and directions | `Actor_Move_Forward`, `Actor_Move_Towards`, `Actor_Move_WithSpeed`, `Actor_Move_Jump`, `Actor_Rotate_LookAt`, `Actor_Rotate_Towards`, `Actor_Transform_Forward`, `Actor_Transform_DistanceTo` |
 | `collider.h` | Actors hitting and pushing each other | `Actor_Collider_Init`, `Actor_Collider_Update`, `onCollision` |
 | `object.h` | Drawing models, actor colours and materials ([materials.md](materials.md)) | `Object_DrawObjectFull`, `Object_Draw`, `Object_ReplaceTevStageColor`, `Object_FindMaterial` |
-| `animation.h` | Skeletons and animations | `SkelAnime_Init`, `SkelAnime_Update`, `SkelAnime_ChangeAnimation` |
+| `animation.h` | Skeletons and animations | `AnimPlayer_Init`, `AnimPlayer_Update`, `AnimPlayer_ChangeAnimation` |
 
 See [actors.md](actors.md).
 
@@ -76,7 +76,7 @@ PC saves go into the project's `save/` folder, the Wii's into `sd:/apps/<game na
 
 | Header | What |
 |---|---|
-| `n_math.h` | Vectors and steps: `Vec3f_Lerp`, `Math_StepToF`, `Math_Atan2S_XY` |
+| `n_math.h` | Vectors and steps: `Vec3f_Lerp`, `Math_Approach`, `Math_AngleFromXY` |
 | `random.h` | `Random_Next`, `Random_ZeroOne` (0 to 1) |
 | `types.h` | `u8 s16 f32 ...`, `Vec3f`, `Vec3s` |
 

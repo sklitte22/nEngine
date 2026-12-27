@@ -23,7 +23,7 @@
 #define SAVE_HEADER_SIZE 16
 #define SAVE_PLACE_SIZE 4
 
-SaveContext gSaveContext = { .scene = -1, .spawn = SPAWN_NONE };
+SaveData gSave = { .scene = -1, .spawn = SPAWN_NONE };
 
 static void* sGameData = NULL;
 static u32 sGameSize = 0;
@@ -36,14 +36,14 @@ bool Flags_GetEvent(u16 flag)
     {
         return false;
     }
-    return (gSaveContext.eventFlags[flag >> 3] >> (flag & 7)) & 1;
+    return (gSave.eventFlags[flag >> 3] >> (flag & 7)) & 1;
 }
 
 void Flags_SetEvent(u16 flag)
 {
     if (flag < EVENT_FLAG_COUNT)
     {
-        gSaveContext.eventFlags[flag >> 3] |= (u8)(1 << (flag & 7));
+        gSave.eventFlags[flag >> 3] |= (u8)(1 << (flag & 7));
     }
 }
 
@@ -51,7 +51,7 @@ void Flags_ClearEvent(u16 flag)
 {
     if (flag < EVENT_FLAG_COUNT)
     {
-        gSaveContext.eventFlags[flag >> 3] &= (u8)~(1 << (flag & 7));
+        gSave.eventFlags[flag >> 3] &= (u8)~(1 << (flag & 7));
     }
 }
 
@@ -152,7 +152,7 @@ static u8* Save_LoadPath(const char* path, u32* outSize, bool* broken)
     fseek(f, 0, SEEK_END);
     long size = ftell(f);
     fseek(f, 0, SEEK_SET);
-    if (size < SAVE_HEADER_SIZE + SAVE_PLACE_SIZE + (long)sizeof(gSaveContext.eventFlags) || size > 1024 * 1024)
+    if (size < SAVE_HEADER_SIZE + SAVE_PLACE_SIZE + (long)sizeof(gSave.eventFlags) || size > 1024 * 1024)
     {
         fclose(f);
         *broken = true;
@@ -170,7 +170,7 @@ static u8* Save_LoadPath(const char* path, u32* outSize, bool* broken)
 
     u32 gameSize = GetU32(buf + 8);
     bool ok = memcmp(buf, "NSAV", 4) == 0 && GetU16(buf + 4) == SAVE_VERSION &&
-              (u32)size == SAVE_HEADER_SIZE + SAVE_PLACE_SIZE + sizeof(gSaveContext.eventFlags) + gameSize &&
+              (u32)size == SAVE_HEADER_SIZE + SAVE_PLACE_SIZE + sizeof(gSave.eventFlags) + gameSize &&
               GetU32(buf + 12) == Fnv1a(buf + SAVE_HEADER_SIZE, (u32)size - SAVE_HEADER_SIZE);
     if (!ok)
     {
@@ -200,11 +200,11 @@ void Save_SetGameData(void* data, u32 size)
     sGameSize = data ? size : 0;
 }
 
-/* A save file at path: gSaveContext's place and flags, then gameSize bytes of
+/* A save file at path: gSave's place and flags, then gameSize bytes of
  * game. Written to path.tmp first, then renamed. */
 static bool Save_WritePath(const char* path, const void* game, u32 gameSize)
 {
-    u32 flagsSize = sizeof(gSaveContext.eventFlags);
+    u32 flagsSize = sizeof(gSave.eventFlags);
     u32 size = SAVE_HEADER_SIZE + SAVE_PLACE_SIZE + flagsSize + gameSize;
     u8* buf = calloc(1, size);
     if (buf == NULL)
@@ -212,10 +212,10 @@ static bool Save_WritePath(const char* path, const void* game, u32 gameSize)
         return false;
     }
     u8* p = buf + SAVE_HEADER_SIZE;
-    PutU16(p, (u16)gSaveContext.scene);
-    p[2] = gSaveContext.header;
-    p[3] = gSaveContext.spawn;
-    memcpy(p + SAVE_PLACE_SIZE, gSaveContext.eventFlags, flagsSize);
+    PutU16(p, (u16)gSave.scene);
+    p[2] = gSave.header;
+    p[3] = gSave.spawn;
+    memcpy(p + SAVE_PLACE_SIZE, gSave.eventFlags, flagsSize);
     if (gameSize > 0)
     {
         memcpy(p + SAVE_PLACE_SIZE + flagsSize, game, gameSize);
@@ -258,9 +258,9 @@ bool Save_Write(struct PlayState* play, u8 slot)
     }
     if (play != NULL)
     {
-        gSaveContext.scene = play->sceneId;
-        gSaveContext.header = play->sceneCtx.curHeader;
-        gSaveContext.spawn = play->transitionCtx.nextEntrance; // the spawn the player came in by
+        gSave.scene = play->sceneId;
+        gSave.header = play->scene.curHeader;
+        gSave.spawn = play->transition.nextEntrance; // the spawn the player came in by
     }
     return Save_WritePath(Save_GetPath(slot), sGameData, sGameSize);
 }
@@ -279,11 +279,11 @@ bool Save_Read(u8 slot)
         return false;
     }
     const u8* p = buf + SAVE_HEADER_SIZE;
-    u32 flagsSize = sizeof(gSaveContext.eventFlags);
-    gSaveContext.scene = (s16)GetU16(p);
-    gSaveContext.header = p[2];
-    gSaveContext.spawn = p[3];
-    memcpy(gSaveContext.eventFlags, p + SAVE_PLACE_SIZE, flagsSize);
+    u32 flagsSize = sizeof(gSave.eventFlags);
+    gSave.scene = (s16)GetU16(p);
+    gSave.header = p[2];
+    gSave.spawn = p[3];
+    memcpy(gSave.eventFlags, p + SAVE_PLACE_SIZE, flagsSize);
 
     // the game's data: as much as both have; a struct that grew gets zeros
     u32 fileGame = GetU32(buf + 8);
@@ -340,10 +340,10 @@ bool Save_Delete(u8 slot)
 
 void Save_New(void)
 {
-    memset(gSaveContext.eventFlags, 0, sizeof(gSaveContext.eventFlags));
-    gSaveContext.scene = -1;
-    gSaveContext.header = 0;
-    gSaveContext.spawn = SPAWN_NONE;
+    memset(gSave.eventFlags, 0, sizeof(gSave.eventFlags));
+    gSave.scene = -1;
+    gSave.header = 0;
+    gSave.spawn = SPAWN_NONE;
     if (sGameSize > 0)
     {
         memset(sGameData, 0, sGameSize);
@@ -352,11 +352,11 @@ void Save_New(void)
 
 void Save_Continue(struct PlayState* play)
 {
-    if (play == NULL || gSaveContext.scene < 0)
+    if (play == NULL || gSave.scene < 0)
     {
         return;
     }
-    Play_SetTransitionEx(play, gSaveContext.scene, gSaveContext.header, gSaveContext.spawn, TRANS_FADE_BLACK);
+    Play_SetTransitionEx(play, gSave.scene, gSave.header, gSave.spawn, TRANS_FADE_BLACK);
 }
 
 /* ---------------------------------------------------------------- the debug save test */
@@ -388,7 +388,7 @@ int Save_TestRead(u32* value)
     int result = -1;
     if (GetU32(buf + 8) == 4)
     {
-        *value = GetU32(buf + SAVE_HEADER_SIZE + SAVE_PLACE_SIZE + sizeof(gSaveContext.eventFlags));
+        *value = GetU32(buf + SAVE_HEADER_SIZE + SAVE_PLACE_SIZE + sizeof(gSave.eventFlags));
         result = 1;
     }
     free(buf);

@@ -44,7 +44,7 @@ void Actor_Move_ApplyGravity(struct Actor* actor);  // velocity.y += gravity, do
 void Actor_Move_ApplyVelocity(struct Actor* actor); // prevPos = pos, pos += velocity
 void Actor_Move_WithSpeed(struct Actor* actor);     // speed along world.rot.y, gravity, move: a walker
 bool Actor_Move_StepSpeed(struct Actor* actor, f32 target, f32 step); // speed toward target; true there
-bool Actor_Move_Jump(struct Actor* actor, f32 velocityY); // only from the ground; true if it jumped
+void Actor_Move_Jump(struct Actor* actor, f32 velocityY); // up at velocityY, off the ground (also in the air: you decide when)
 
 /* ---- Rotate -------------------------------------------------------------- */
 

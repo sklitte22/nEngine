@@ -115,12 +115,12 @@ const CutsceneCue* Cutscene_GetCue(PlayState* play, int channel)
     static const CutsceneCue sNone = { 0 };
     if (play == NULL || channel < 0 || channel >= CS_CUE_CHANNELS)
         return &sNone;
-    return &play->cutsceneCtx.cues[channel];
+    return &play->cutscene.cues[channel];
 }
 
 /* No cutscene: the cues go to 0 (changed is set for one frame), but the frame
  * after one ended they keep its last points (cuesHeld). */
-static void Cutscene_ClearCues(CutsceneContext* ctx)
+static void Cutscene_ClearCues(CutscenePlayer* ctx)
 {
     if (ctx->cuesHeld)
     {
@@ -145,8 +145,8 @@ static void Cutscene_EndGrayscale(void)
 
 void Cutscene_UpdateCam(PlayState* play)
 {
-    CutsceneData* cutscene = play->cutsceneCtx.cutscene;
-    f32 frame = play->cutsceneCtx.frame;
+    CutsceneData* cutscene = play->cutscene.cutscene;
+    f32 frame = play->cutscene.frame;
 
     if (cutscene->camPointsCount <= 0)
     {
@@ -200,7 +200,7 @@ static void Cutscene_ExecCommand(PlayState* play, CutsceneData* cutscene, Cutsce
         {
             float t = Math_CalcT(curFrame, cmd->frameStart, cmd->frameEnd);
             float alphaFloat = 255.0f * (1.0f - t);
-            play->fadeCtx.color = (nColor){ (u8)cmd->commands[0], (u8)cmd->commands[1], (u8)cmd->commands[2],
+            play->fade.color = (nColor){ (u8)cmd->commands[0], (u8)cmd->commands[1], (u8)cmd->commands[2],
                                             (u8)(alphaFloat + 0.5f) };
             break;
         }
@@ -209,15 +209,15 @@ static void Cutscene_ExecCommand(PlayState* play, CutsceneData* cutscene, Cutsce
         {
             float t = Math_CalcT(curFrame, cmd->frameStart, cmd->frameEnd);
             float alphaFloat = 255.0f * t;
-            play->fadeCtx.color = (nColor){ (u8)cmd->commands[0], (u8)cmd->commands[1], (u8)cmd->commands[2],
+            play->fade.color = (nColor){ (u8)cmd->commands[0], (u8)cmd->commands[1], (u8)cmd->commands[2],
                                             (u8)(alphaFloat + 0.5f) };
-            play->fadeCtx.state = FADE_STATE_HALT;
+            play->fade.state = FADE_STATE_HALT;
             break;
         }
 
         case CS_CMD_DIALOG:
         {
-            if (play->messageCtx.textId != cmd->commands[0])
+            if (play->message.textId != cmd->commands[0])
             {
                 Message_Open(play, cmd->commands[0]);
             }
@@ -273,7 +273,7 @@ static void Cutscene_CallFunc(PlayState* play, const CutsceneCommands* cmd, f32 
         return;
     }
     CsFuncArgs args;
-    args.frame = play->cutsceneCtx.frame;
+    args.frame = play->cutscene.frame;
     args.t = t;
     args.arg = cmd->commands[2];
     args.frameStart = cmd->frameStart;
@@ -288,7 +288,7 @@ static void Cutscene_CallFunc(PlayState* play, const CutsceneCommands* cmd, f32 
  * always comes, also when the frame jumps past the end or the cutscene ends first. */
 static void Cutscene_RunEveryFrame(PlayState* play, int i, const CutsceneCommands* cmd, bool ended, bool skipped)
 {
-    CutsceneContext* ctx = &play->cutsceneCtx;
+    CutscenePlayer* ctx = &play->cutscene;
     if (i >= CS_MAX_COMMANDS || Bit(ctx->funcDone, i) || (!skipped && ctx->frame < (f32)cmd->frameStart))
     {
         return;
@@ -307,7 +307,7 @@ static void Cutscene_RunEveryFrame(PlayState* play, int i, const CutsceneCommand
 /* Set Flag and Event: done once, when the frame reaches frameStart (or on a skip). */
 static void Cutscene_FireOnce(PlayState* play, int i, const CutsceneCommands* cmd)
 {
-    CutsceneContext* ctx = &play->cutsceneCtx;
+    CutscenePlayer* ctx = &play->cutscene;
     if (i >= CS_MAX_COMMANDS || (ctx->fired[i >> 3] >> (i & 7)) & 1)
     {
         return;
@@ -331,12 +331,12 @@ static void Cutscene_FireOnce(PlayState* play, int i, const CutsceneCommands* cm
 
 bool Cutscene_IsPlaying(PlayState* play)
 {
-    return play != NULL && play->cutsceneCtx.state == CUTSCENE_STATE_PLAY && play->cutsceneCtx.cutscene != NULL;
+    return play != NULL && play->cutscene.state == CUTSCENE_STATE_PLAY && play->cutscene.cutscene != NULL;
 }
 
 static void Cutscene_Finish(PlayState* play)
 {
-    CutsceneContext* ctx = &play->cutsceneCtx;
+    CutscenePlayer* ctx = &play->cutscene;
     if (ctx->camSaved)
     {
         // back where the camera was before the cutscene: a fixed camera never moves
@@ -371,7 +371,7 @@ void Cutscene_Skip(PlayState* play)
     {
         return;
     }
-    CutsceneContext* ctx = &play->cutsceneCtx;
+    CutscenePlayer* ctx = &play->cutscene;
     CutsceneData* cutscene = ctx->cutscene;
     int count = (cutscene->csCmd != NULL) ? cutscene->cmdCount : 0;
     if (count > CS_MAX_COMMANDS)
@@ -421,25 +421,25 @@ void Cutscene_Skip(PlayState* play)
 
 void Cutscene_Update(PlayState* play)
 {
-    if (play == NULL || play->cutsceneCtx.cutscene == NULL)
+    if (play == NULL || play->cutscene.cutscene == NULL)
     {
         if (play)
         {
-            play->cutsceneCtx.state = CUTSCENE_STATE_NONE;
-            Cutscene_ClearCues(&play->cutsceneCtx);
+            play->cutscene.state = CUTSCENE_STATE_NONE;
+            Cutscene_ClearCues(&play->cutscene);
         }
         Cutscene_EndGrayscale();
         return;
     }
 
-    if (play->cutsceneCtx.state != CUTSCENE_STATE_PLAY)
+    if (play->cutscene.state != CUTSCENE_STATE_PLAY)
     {
-        Cutscene_ClearCues(&play->cutsceneCtx);
+        Cutscene_ClearCues(&play->cutscene);
         Cutscene_EndGrayscale(); // ended or stopped some other way
         return;
     }
 
-    CutsceneContext* ctx = &play->cutsceneCtx;
+    CutscenePlayer* ctx = &play->cutscene;
     f32* frame = &ctx->frame;
     CutsceneData* cutscene = ctx->cutscene;
 
@@ -455,7 +455,7 @@ void Cutscene_Update(PlayState* play)
     bool haltedByDialog = false;
     f32 haltFrame = 0.0f;
 
-    if (play->messageCtx.state != MSG_STATE_NONE && cutscene->csCmd != NULL && cutscene->cmdCount > 0)
+    if (play->message.state != MSG_STATE_NONE && cutscene->csCmd != NULL && cutscene->cmdCount > 0)
     {
         for (int i = 0; i < (int)cutscene->cmdCount; i++)
         {
@@ -538,7 +538,7 @@ void Cutscene_Update(PlayState* play)
 
 void Cutscene_Play(PlayState* play, u8 index)
 {
-    if (play->cutsceneCtx.state != CUTSCENE_STATE_NONE)
+    if (play->cutscene.state != CUTSCENE_STATE_NONE)
     {
         return;
     }
@@ -550,7 +550,7 @@ void Cutscene_Play(PlayState* play, u8 index)
         return;
     }
 
-    CutsceneContext* ctx = &play->cutsceneCtx;
+    CutscenePlayer* ctx = &play->cutscene;
     f32 speed = ctx->speed;
     memset(ctx, 0, sizeof(*ctx));
     ctx->speed = speed; // the F1 tools' speed stays
@@ -573,12 +573,12 @@ void Cutscene_Play(PlayState* play, u8 index)
 void Cutscene_PlayStart(PlayState* play)
 {
     nScene* scene = loadedScene;
-    if (scene == NULL || scene->header == NULL || play->sceneCtx.curHeader >= scene->headerCount)
+    if (scene == NULL || scene->header == NULL || play->scene.curHeader >= scene->headerCount)
     {
         return;
     }
-    const SceneHeader* header = &scene->header[play->sceneCtx.curHeader];
-    u8 spawn = play->transitionCtx.nextEntrance;
+    const SceneHeader* header = &scene->header[play->scene.curHeader];
+    u8 spawn = play->transition.nextEntrance;
     for (int i = 0; i < header->startCsCount; i++)
     {
         const StartCutscene* sc = &header->startCs[i];

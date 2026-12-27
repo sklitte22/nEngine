@@ -717,7 +717,7 @@ void LoadScene(Inspector* inspector)
 
     if (colHeader != NULL)
     {
-        inspector->colCtx.colHeader = colHeader;
+        inspector->collision.colHeader = colHeader;
     }
 }
 

@@ -53,6 +53,11 @@ bare brukes som pakker brukeren legger inn selv.
 [x] Kommentarer og tekster som pekte på MM/Zelda/Link/decomp er skrevet om (kode,
     editor, shadere, F1-verktøy). API-navn i samme stil (Actor_Kill, bgCheckFlags,
     world/home/shape) står: navn er ikke kode, og de er egne implementasjoner
+[x] Decomp-navn byttet (2026-12-27): bgCheckFlags/ACTOR_BG_* -> collisionFlags/ACTOR_ON_GROUND...,
+    gSaveContext -> gSave, *Ctx-feltene i PlayState (colCtx -> collision ...), GameState -> Game,
+    SkelAnime -> AnimPlayer, PosRot -> Placement, Math_StepToF -> Math_Approach ..., thisx -> actor,
+    EnActor/en_actor -> MyActor/my_actor (New Actor lager "Bomb", ikke "EnBomb"),
+    DEFINE_ACTOR(Navn, ID, "Vist navn") uten allocType. Actor og PlayState står (vanlige ord)
 [x] Sjekket camera.c, collision.c/h, collider.c, actor.h/c, skelanime.c, n_math.c:
     egen kode. Unntak skrevet om: Math_StepToF og Math_AsymStepToF (var lik
     decompen; ny kode, samme oppførsel, testet). N64-overlaytabellen er nå en

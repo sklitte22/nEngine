@@ -533,7 +533,7 @@ int main()
                         *currentSelection->posPtr = hitPoint;
                 }
                 else if (Editor_RaycastCollision(
-                             inspector.colCtx.colHeader,
+                             inspector.collision.colHeader,
                              ray,
                              &hitPoint))
                 {
@@ -569,7 +569,7 @@ int main()
             {
                 Ray ray = Viewport_MouseRay(GetMousePosition(), inspector.camera);
                 Vector3 hitPoint;
-                if (Editor_RaycastCollision(inspector.colCtx.colHeader, ray, &hitPoint))
+                if (Editor_RaycastCollision(inspector.collision.colHeader, ray, &hitPoint))
                 {
                     Debug_Log("cur triangle idx: %d", curTri.mat_idx);
                     inspector.selectedSurface = curTri.mat_idx;

@@ -69,28 +69,28 @@ typedef struct
 
 struct PlayState
 {
-    GameState gameState;
+    Game game;
     nCamera mainCam;
     u8 camId;
     // scene
     u8 sceneId;
-    SceneContext sceneCtx;
-    CollisionContext colCtx;
+    SceneContext scene;
+    SceneCollision collision;
     ActorList actorList;
     Actor* player; // the player: the first actor whose profile has .type = ACTOR_CATEGORY_PLAYER
                    // (set by the engine at its spawn, NULL when none; the engine itself never uses it)
-    ColliderContext colliderCtx; // collision between actors (collider.h)
+    ColliderContext colliders; // collision between actors (collider.h)
     Input input;
     f32 deltaTime;
     f32 fps;
     nMtx viewMatrix;
-    LightingContext lightCtx;
-    FadeContext fadeCtx;
-    CutsceneContext cutsceneCtx;
-    MessageContext messageCtx;
-    HudContext hudCtx; // HUD layouts from the editor (hud_layout.h)
-    TransitionContext transitionCtx;
-    EnvContext envCtx; // the scene's look now (environment.h)
+    LightingContext lights;
+    FadeContext fade;
+    CutscenePlayer cutscene;
+    MessageContext message;
+    HudContext hud; // HUD layouts from the editor (hud_layout.h)
+    TransitionContext transition;
+    EnvContext environment; // the scene's look now (environment.h)
 };
 
 PlayState* Play_Create();
@@ -104,7 +104,7 @@ void Play_Init(PlayState* play);   // loads play->sceneId and spawns all its hea
 bool Play_CheckExit(PlayState* play, Actor* actor);
 void Play_Destroy(PlayState* play); // frees the scene and all in it, but KEEP actors / objects
 /* asks for a scene change (ignored while one runs); fadeType: TransitionFade.
- * entrance: a spawn number for the game's actors (transitionCtx.nextEntrance),
+ * entrance: a spawn number for the game's actors (transition.nextEntrance),
  * SPAWN_NONE for none. Header 0. */
 void Play_SetTransition(PlayState* play, s16 scene, u8 entrance, u8 fadeType);
 /* the same, to any header: what an exit does */

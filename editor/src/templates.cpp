@@ -38,18 +38,16 @@ static const char* kPayload = "NE_TEMPLATE";
 
 struct ActorTableEntry
 {
-    const char* cName; // "EnFlame" (NULL for unset ids)
+    const char* cName; // "Flame" (NULL for unset ids)
     const char* enumName; // "ACTOR_FLAME"
 };
 
-#define DEFINE_ACTOR(_name, enumValue, _allocType, _debugName) { #_name, #enumValue },
-#define DEFINE_ACTOR_INTERNAL(_name, enumValue, _allocType, _debugName) { #_name, #enumValue },
+#define DEFINE_ACTOR(_name, enumValue, _debugName) { #_name, #enumValue },
 #define DEFINE_ACTOR_UNSET(enumValue) { NULL, #enumValue },
 static const ActorTableEntry sActorTable[] = {
 #include "tables/actor_table.h"
 };
 #undef DEFINE_ACTOR
-#undef DEFINE_ACTOR_INTERNAL
 #undef DEFINE_ACTOR_UNSET
 
 static const int kActorTableCount = (int)(sizeof(sActorTable) / sizeof(sActorTable[0]));
@@ -173,7 +171,7 @@ static float HeightAboveGround(Inspector* inspector, Vector3 pos)
 {
     Ray ray = { pos, (Vector3){ 0, -1, 0 } };
     Vector3 hit;
-    if (Editor_RaycastCollision(inspector->colCtx.colHeader, ray, &hit))
+    if (Editor_RaycastCollision(inspector->collision.colHeader, ray, &hit))
         return pos.y - hit.y;
     return 0.0f;
 }
@@ -277,7 +275,7 @@ static Vector3 GroundAt(Inspector* inspector, Vector2 screen)
 {
     Ray ray = Viewport_MouseRay(screen, inspector->camera);
     Vector3 hit;
-    if (Editor_RaycastCollision(inspector->colCtx.colHeader, ray, &hit))
+    if (Editor_RaycastCollision(inspector->collision.colHeader, ray, &hit))
         return hit;
     return Vector3Add(ray.position, Vector3Scale(ray.direction, 30.0f));
 }

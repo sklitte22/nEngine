@@ -182,7 +182,7 @@ static void Msg_SkipToNextStop(MessageContext* ctx, const char* data, s16 maxLen
  * editor, which loads no HUD) shows the text without a box, never a crash. */
 static HudItem* Msg_Box(PlayState* play)
 {
-    return HudCtx_FindItem(&play->hudCtx, HUD_TOP, "textbox");
+    return HudCtx_FindItem(&play->hud, HUD_TOP, "textbox");
 }
 
 static void Msg_SetBoxScale(PlayState* play, f32 scale)
@@ -201,7 +201,7 @@ void Message_Init(PlayState* play)
         return;
     }
 
-    MessageContext* ctx = &play->messageCtx;
+    MessageContext* ctx = &play->message;
     ctx->textId = 0;
     ctx->entry = NULL;
     ctx->state = MSG_STATE_NONE;
@@ -223,7 +223,7 @@ void Message_Open(PlayState* play, u16 textId)
         return;
     }
 
-    MessageContext* ctx = &play->messageCtx;
+    MessageContext* ctx = &play->message;
     const MessageEntry* entry = Message_FindEntry(textId);
     if (!entry || !entry->data)
     {
@@ -264,7 +264,7 @@ void Message_StartText(PlayState* play)
     {
         return;
     }
-    Message_Open(play, play->messageCtx.textId);
+    Message_Open(play, play->message.textId);
 }
 
 void Message_CloseText(PlayState* play)
@@ -274,7 +274,7 @@ void Message_CloseText(PlayState* play)
         return;
     }
 
-    MessageContext* ctx = &play->messageCtx;
+    MessageContext* ctx = &play->message;
     ctx->state = MSG_STATE_NONE;
     Msg_SetBoxScale(play, 0.0f);
     ctx->entry = NULL;
@@ -285,7 +285,7 @@ void Message_CloseText(PlayState* play)
 
 bool Message_IsOpen(PlayState* play)
 {
-    if (play->messageCtx.state != MSG_STATE_NONE)
+    if (play->message.state != MSG_STATE_NONE)
     {
         return true;
     }
@@ -334,7 +334,7 @@ bool Message_ScaleBox(PlayState* play, HudItem* box)
     }
     else
     {
-        play->messageCtx.state = MSG_STATE_OPEN;
+        play->message.state = MSG_STATE_OPEN;
         box->scale = 2.35;
         return true;
     }
@@ -348,7 +348,7 @@ void Message_Update(PlayState* play)
         return;
     }
 
-    MessageContext* ctx = &play->messageCtx;
+    MessageContext* ctx = &play->message;
 
     //Debug_Text(10, 10, 255, 255, 255, "%d", ctx->state);
 
@@ -356,7 +356,7 @@ void Message_Update(PlayState* play)
     {
         // Message_StartText(play);
         Msg_SetBoxScale(play, 0.0f);
-        play->messageCtx.state = MSG_STATE_OPENING;
+        play->message.state = MSG_STATE_OPENING;
         return;
     }
 
@@ -365,7 +365,7 @@ void Message_Update(PlayState* play)
         HudItem* box = Msg_Box(play);
         if (box == NULL)
         {
-            play->messageCtx.state = MSG_STATE_OPEN; // no box to grow: the text at once
+            play->message.state = MSG_STATE_OPEN; // no box to grow: the text at once
             return;
         }
         if (Message_ScaleBox(play, box))

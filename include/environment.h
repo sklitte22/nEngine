@@ -10,7 +10,7 @@
  * strength each: the key light is the main one, the fill light a softer second
  * one that lights the dark side; both can point anywhere), sky dome (top +
  * horizon), fog, bloom and color grading. Each scene header has ENV_COUNT envs, made in the
- * editor. What shows is envCtx.cur: one env, a fade to one, or a mix of two.
+ * editor. What shows is environment.cur: one env, a fade to one, or a mix of two.
  * The engine changes nothing by itself (no clock, no day and night): the game
  * decides.
  *
@@ -18,7 +18,7 @@
  *   Env_FadeTo(play, 2, 3.0f);         // to env 2 over three seconds
  *   Env_Lerp(play, 0, 1, 0.25f);       // a quarter of the way from env 0 to 1
  *   Env_Get(play, 0)->fogFar = 3000;   // change an env while playing
- *   play->envCtx.cur.keyYaw += 1;      // or what shows this frame (until the next Env_*)
+ *   play->environment.cur.keyYaw += 1;      // or what shows this frame (until the next Env_*)
  */
 typedef struct EnvContext
 {

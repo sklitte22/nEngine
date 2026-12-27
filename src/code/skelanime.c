@@ -160,7 +160,7 @@ void Skel_ScaleBone(nSkeleton* skel, f32 scaleFactor, u16 bone)
     }
 }
 
-void SkelAnime_Init(SkelAnime* this, nSkeleton* skel, AnimClip* clip)
+void AnimPlayer_Init(AnimPlayer* this, nSkeleton* skel, AnimClip* clip)
 {
     this->blending = false;
     this->skel = skel;
@@ -171,7 +171,7 @@ void SkelAnime_Init(SkelAnime* this, nSkeleton* skel, AnimClip* clip)
     this->finished = false;
 }
 
-void SkelAnime_ChangeAnim(SkelAnime* this, AnimClip* clip, u8 mode)
+void AnimPlayer_ChangeAnim(AnimPlayer* this, AnimClip* clip, u8 mode)
 {
     this->clip = clip;
     this->curFrame = 0;
@@ -179,7 +179,7 @@ void SkelAnime_ChangeAnim(SkelAnime* this, AnimClip* clip, u8 mode)
     this->finished = false;
 }
 
-static void SkelAnime_EvaluateBone(
+static void AnimPlayer_EvaluateBone(
     nBone* bone,
     const AnimClip* clip,
     const AnimTrack* track,
@@ -223,7 +223,7 @@ static void SkelAnime_EvaluateBone(
     }
 }
 
-static AnimTrack* SkelAnime_FindTrack(
+static AnimTrack* AnimPlayer_FindTrack(
     AnimClip* clip,
     int boneIndex)
 {
@@ -237,8 +237,8 @@ static AnimTrack* SkelAnime_FindTrack(
     return NULL;
 }
 
-static void SkelAnime_Blend(
-    SkelAnime* anime,
+static void AnimPlayer_Blend(
+    AnimPlayer* anime,
     int maskRootBone)
 {
     if (!anime->prevClip || !anime->clip)
@@ -258,12 +258,12 @@ static void SkelAnime_Blend(
         nBone* bone = &skel->bones[i];
 
         AnimTrack* oldTrack =
-            SkelAnime_FindTrack(
+            AnimPlayer_FindTrack(
                 anime->prevClip,
                 i);
 
         AnimTrack* newTrack =
-            SkelAnime_FindTrack(
+            AnimPlayer_FindTrack(
                 anime->clip,
                 i);
 
@@ -276,14 +276,14 @@ static void SkelAnime_Blend(
         BonePose newPose;
         BonePose pose;
 
-        SkelAnime_EvaluateBone(
+        AnimPlayer_EvaluateBone(
             bone,
             anime->prevClip,
             oldTrack,
             anime->prevFrame,
             &oldPose);
 
-        SkelAnime_EvaluateBone(
+        AnimPlayer_EvaluateBone(
             bone,
             anime->clip,
             newTrack,
@@ -344,7 +344,7 @@ static void SkelAnime_Blend(
     }
 }
 
-void SkelAnime_ChangeAnimation(SkelAnime* anime, AnimClip* clip, f32 blendFrames)
+void AnimPlayer_ChangeAnimation(AnimPlayer* anime, AnimClip* clip, f32 blendFrames)
 {
     if (!anime || !clip || anime->clip == clip)
     {
@@ -374,7 +374,7 @@ void SkelAnime_ChangeAnimation(SkelAnime* anime, AnimClip* clip, f32 blendFrames
     }
 }
 
-void SkelAnime_Evaluate(
+void AnimPlayer_Evaluate(
     nSkeleton* skel,
     AnimClip* clip,
     f32 time,
@@ -394,7 +394,7 @@ void SkelAnime_Evaluate(
 
         BonePose pose;
 
-        SkelAnime_EvaluateBone(
+        AnimPlayer_EvaluateBone(
             bone,
             clip,
             track,
@@ -437,11 +437,11 @@ void SkelAnime_Evaluate(
     }
 }
 
-void SkelAnime_Update(SkelAnime* this, PlayState* play)
+void AnimPlayer_Update(AnimPlayer* this, PlayState* play)
 {
     if (this->blending != 0)
     {
-        SkelAnime_Blend(this, -1);
+        AnimPlayer_Blend(this, -1);
 
         this->blend += this->blendSpeed;
 
@@ -454,7 +454,7 @@ void SkelAnime_Update(SkelAnime* this, PlayState* play)
     }
     else
     {
-        SkelAnime_Evaluate(
+        AnimPlayer_Evaluate(
             this->skel,
             this->clip,
             this->curFrame,

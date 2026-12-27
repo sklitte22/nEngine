@@ -968,7 +968,7 @@ bool CueEditor_UpdatePlacing(Inspector* inspector)
         return true; // over a panel: it stays where it was last
     Ray ray = Viewport_MouseRay(GetMousePosition(), inspector->camera);
     Vector3 hit;
-    if (Editor_RaycastCollision(inspector->colCtx.colHeader, ray, &hit))
+    if (Editor_RaycastCollision(inspector->collision.colHeader, ray, &hit))
         p->pos = (Vec3f){ hit.x, hit.y, hit.z };
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
     {
@@ -1237,10 +1237,10 @@ static void Cutscene_ExecCommand(Inspector* inspector, CutsceneData* cutscene, C
             PlayState* play = inspector->editorPlayState;
             if (play != NULL)
             {
-                if (play->messageCtx.state == MSG_STATE_NONE)
+                if (play->message.state == MSG_STATE_NONE)
                 {
                     Debug_Log("TEXT ID: %d", cmd->commands[0]);
-                    play->messageCtx.state = MSG_STATE_INIT;
+                    play->message.state = MSG_STATE_INIT;
                 }
             }
             break;
@@ -1270,13 +1270,13 @@ void Cutscene_Update(Inspector* inspector)
     {
         play->input.actPrev = play->input.actCur;
         play->input.actCur = 0;
-        if (play->messageCtx.state != MSG_STATE_NONE && IsKeyPressed(KEY_ENTER) && !ImGui::GetIO().WantTextInput)
+        if (play->message.state != MSG_STATE_NONE && IsKeyPressed(KEY_ENTER) && !ImGui::GetIO().WantTextInput)
             play->input.actCur |= (u64)1 << INPUT_CONFIRM;
     }
 
     Message_Update(play);
 
-    if (play != NULL && play->messageCtx.state != MSG_STATE_NONE &&
+    if (play != NULL && play->message.state != MSG_STATE_NONE &&
         cutscene->csCmd != NULL && cutscene->cmdCount > 0)
     {
         for (int i = 0; i < (int)cutscene->cmdCount; i++)

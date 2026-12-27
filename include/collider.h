@@ -18,7 +18,7 @@
  *     update:  ... move ...
  *              Actor_Collider_Update(play, &this->body);               // every frame it should collide
  *
- *     void EnThing_OnCollision(Actor* thisx, PlayState* play, const CollisionEvent* e)
+ *     void EnThing_OnCollision(Actor* actor, PlayState* play, const CollisionEvent* e)
  *     {
  *         if (e->kind == COLLISION_HURT && e->phase == COLLISION_ENTER)
  *             ... hit by e->other, e->damage ...
@@ -67,7 +67,7 @@ typedef struct CollisionEvent
     u8 damage; // COLLISION_HURT: the hitbox's damage
 } CollisionEvent;
 
-typedef void (*CollisionFunc)(Actor* thisx, PlayState* play, const CollisionEvent* e);
+typedef void (*CollisionFunc)(Actor* actor, PlayState* play, const CollisionEvent* e);
 
 typedef struct ColliderContact
 {

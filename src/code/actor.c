@@ -288,7 +288,7 @@ void Actor_DestroyAll(PlayState* play, bool keepFlagged)
             actor->wallPoly = NULL;
             actor->parent = NULL;
             actor->child = NULL;
-            actor->bgCheckFlags = 0;
+            actor->collisionFlags = 0;
             continue;
         }
         Actor_Destroy(play, actor);
@@ -359,8 +359,8 @@ void Actor_UpdateAllActors(PlayState* play)
 
 void Actor_MoveForward(Actor* actor, f32 amount)
 {
-    actor->world.pos.x += amount * Math_SinS(actor->world.rot.y);
-    actor->world.pos.z += amount * Math_CosS(actor->world.rot.y);
+    actor->world.pos.x += amount * Math_SinAngle(actor->world.rot.y);
+    actor->world.pos.z += amount * Math_CosAngle(actor->world.rot.y);
 }
 
 void Actor_UpdateGravity(Actor* actor, PlayState* play)
@@ -374,8 +374,8 @@ void Actor_UpdateGravity(Actor* actor, PlayState* play)
 
 void Actor_UpdateVelocityWithGravity(Actor* actor, PlayState* play)
 {
-    actor->velocity.x = actor->speed * Math_SinS(actor->world.rot.y);
-    actor->velocity.z = actor->speed * Math_CosS(actor->world.rot.y);
+    actor->velocity.x = actor->speed * Math_SinAngle(actor->world.rot.y);
+    actor->velocity.z = actor->speed * Math_CosAngle(actor->world.rot.y);
 
     Actor_UpdateGravity(actor, play);
 }
@@ -394,31 +394,31 @@ f32 Actor_Collision_RaycastFloor(Actor* actor, PlayState* play)
     from.y += COLLISION_STEP_HEIGHT;
 
     actor->floorPoly = NULL;
-    actor->floorHeight = BGCHECK_Y_MIN;
-    if (play->colCtx.polys == NULL)
+    actor->floorHeight = COLLISION_NO_FLOOR;
+    if (play->collision.polys == NULL)
     {
-        return BGCHECK_Y_MIN; // a scene without collision
+        return COLLISION_NO_FLOOR; // a scene without collision
     }
-    actor->floorHeight = Collision_RaycastFloor(&play->colCtx, &actor->floorPoly, &from);
+    actor->floorHeight = Collision_RaycastFloor(&play->collision, &actor->floorPoly, &from);
     return actor->floorHeight;
 }
 
 bool Actor_Collision_ResolveWalls(Actor* actor, PlayState* play, f32 radius, f32 height)
 {
-    CollisionTriangle* tri = Collision_ResolveWallsFrom(&play->colCtx, &actor->world.pos, &actor->prevPos, radius, height);
+    CollisionTriangle* tri = Collision_ResolveWallsFrom(&play->collision, &actor->world.pos, &actor->prevPos, radius, height);
 
     if (tri == NULL)
     {
-        actor->bgCheckFlags &= ~ACTOR_BG_WALL;
+        actor->collisionFlags &= ~ACTOR_HIT_WALL;
         actor->wallPoly = NULL;
         return false;
     }
-    actor->bgCheckFlags |= ACTOR_BG_WALL;
-    actor->wallPoly = Collision_GetPoly(&play->colCtx, tri);
+    actor->collisionFlags |= ACTOR_HIT_WALL;
+    actor->wallPoly = Collision_GetPoly(&play->collision, tri);
     if (actor->wallPoly != NULL)
     {
-        // the yaw the wall faces: Math_SinS(wallYaw) is x, Math_CosS(wallYaw) z
-        actor->wallYaw = Math_Atan2S_XY(actor->wallPoly->nx, actor->wallPoly->nz);
+        // the yaw the wall faces: Math_SinAngle(wallYaw) is x, Math_CosAngle(wallYaw) z
+        actor->wallYaw = Math_AngleFromXY(actor->wallPoly->nx, actor->wallPoly->nz);
     }
     return true;
 }
@@ -427,8 +427,8 @@ bool Actor_Collision_CheckCeiling(Actor* actor, PlayState* play, f32 height)
 {
     f32 y;
 
-    actor->bgCheckFlags &= ~ACTOR_BG_CEILING;
-    if (play->colCtx.polys == NULL)
+    actor->collisionFlags &= ~ACTOR_HIT_CEILING;
+    if (play->collision.polys == NULL)
     {
         return false;
     }
@@ -439,7 +439,7 @@ bool Actor_Collision_CheckCeiling(Actor* actor, PlayState* play, f32 height)
     {
         rise = 0.0f;
     }
-    if (!Collision_CheckCeiling(&play->colCtx, &y, &from, height + rise, NULL))
+    if (!Collision_CheckCeiling(&play->collision, &y, &from, height + rise, NULL))
     {
         return false;
     }
@@ -452,31 +452,31 @@ bool Actor_Collision_CheckCeiling(Actor* actor, PlayState* play, f32 height)
     {
         actor->velocity.y = 0.0f;
     }
-    actor->bgCheckFlags |= ACTOR_BG_CEILING;
+    actor->collisionFlags |= ACTOR_HIT_CEILING;
     return true;
 }
 
 bool Actor_Collision_ResolveFloor(Actor* actor, PlayState* play)
 {
-    bool wasOnGround = (actor->bgCheckFlags & ACTOR_BG_GROUND) != 0;
+    bool wasOnGround = (actor->collisionFlags & ACTOR_ON_GROUND) != 0;
 
-    actor->bgCheckFlags &= ~(ACTOR_BG_GROUND_TOUCH | ACTOR_BG_GROUND_LEAVE);
+    actor->collisionFlags &= ~(ACTOR_LANDED | ACTOR_LEFT_GROUND);
 
     f32 floorY = Actor_Collision_RaycastFloor(actor, play);
     f32 distToFloor = floorY - actor->world.pos.y; // > 0: the feet are below the floor
 
     // on it, under it (landed, or a step up), or just above it while walking down a slope
-    bool onFloor = floorY > BGCHECK_Y_MIN &&
+    bool onFloor = floorY > COLLISION_NO_FLOOR &&
                    (distToFloor >= 0.0f || (wasOnGround && distToFloor >= -11.0f && actor->velocity.y <= 0.0f));
 
     if (onFloor && actor->velocity.y <= 0.0f)
     {
         actor->world.pos.y = floorY;
         actor->velocity.y = 0.0f;
-        actor->bgCheckFlags |= ACTOR_BG_GROUND;
+        actor->collisionFlags |= ACTOR_ON_GROUND;
         if (!wasOnGround)
         {
-            actor->bgCheckFlags |= ACTOR_BG_GROUND_TOUCH;
+            actor->collisionFlags |= ACTOR_LANDED;
         }
         return true;
     }
@@ -485,10 +485,10 @@ bool Actor_Collision_ResolveFloor(Actor* actor, PlayState* play)
     {
         actor->world.pos.y = floorY;
     }
-    actor->bgCheckFlags &= ~ACTOR_BG_GROUND;
+    actor->collisionFlags &= ~ACTOR_ON_GROUND;
     if (wasOnGround)
     {
-        actor->bgCheckFlags |= ACTOR_BG_GROUND_LEAVE;
+        actor->collisionFlags |= ACTOR_LEFT_GROUND;
     }
     return false;
 }
@@ -504,9 +504,9 @@ bool Actor_Collision_LineOfSight(PlayState* play, const Vec3f* a, const Vec3f* b
 {
     Vec3f hit;
 
-    if (play->colCtx.polys == NULL)
+    if (play->collision.polys == NULL)
     {
         return true;
     }
-    return !Collision_LineTest(&play->colCtx, a, b, &hit, NULL, true, true, true, false);
+    return !Collision_LineTest(&play->collision, a, b, &hit, NULL, true, true, true, false);
 }

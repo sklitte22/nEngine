@@ -1,8 +1,8 @@
 /* Editor preview of actors: draws an actor from its model instead of running
- * its draw code. Set per actor type (every EnFlame looks the same), saved in
+ * its draw code. Set per actor type (every Flame looks the same), saved in
  * the game's actor_preview.json (the game folder, beside project.json):
  *
- *   { "EnFlame": { "mode": "model", "object": "", "nmb": "", "hidden": ["nmb/mesh", ...] } }
+ *   { "Flame": { "mode": "model", "object": "", "nmb": "", "hidden": ["nmb/mesh", ...] } }
  *
  *   mode:   "model" (default), "code" (the actor's own draw function) or "marker"
  *   object: object name from the object table ("" = the object of the ActorProfile)

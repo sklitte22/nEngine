@@ -32,7 +32,7 @@ add-on add lines for you, but you can also edit them by hand.
 
 | File | One line per | Written by |
 |---|---|---|
-| `tables/actor_table.h` | actor: `DEFINE_ACTOR(EnCoin, ACTOR_COIN, 0, "Coin")` | Tools > New Actor |
+| `tables/actor_table.h` | actor: `DEFINE_ACTOR(Coin, ACTOR_COIN, "Coin")` | Tools > New Actor |
 | `tables/object_table.h` | model: `DEFINE_OBJECT(OBJECT_CYLINDER, cylinder)` | Blender: Export Object |
 | `tables/scene_table.h` | scene: `DEFINE_SCENE(SCENE_MAIN, scene_main)` | File > New Scene..., Blender: Export Scene |
 | `tables/input_table.h` | input action, with a button per platform | Tools > Input |

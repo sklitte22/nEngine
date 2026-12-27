@@ -193,9 +193,9 @@ editor warns when it does not.
 override (the *Color* recipes do this):
 
 ```c
-void EnSlime_Draw(Actor* thisx, PlayState* play)
+void Slime_Draw(Actor* actor, PlayState* play)
 {
-    EnSlime* this = (EnSlime*)thisx;
+    Slime* this = (Slime*)actor;
     Object_ReplaceTevStageColor(0, (nColor){ 80, 200, 80, 255 }); // stage 0's constant: green
     Object_DrawObjectFull(OBJECT_SLIME);
 }

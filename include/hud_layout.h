@@ -15,9 +15,9 @@
  * screen as well as on Wii and PC. The element's own corner/edge that matches
  * the anchor is the one placed there (a bottom-right element grows up and left).
  *
- * The game changes elements at runtime through PlayState.hudCtx:
+ * The game changes elements at runtime through PlayState.hud:
  *
- *   HudItem* heart = HudCtx_FindItem(&play->hudCtx, "main", "heart0");
+ *   HudItem* heart = HudCtx_FindItem(&play->hud, "main", "heart0");
  *   heart->color.a = 128;            // alpha
  *   heart->x += 4.0f;                // move
  *   HudItem_SetTexture(heart, "hud/heart_half");
@@ -25,7 +25,7 @@
  *   heart->visible = 0;
  *
  * Text items draw a string with one of the fonts, spaced like message.c:
- *   HudItem* coins = HudCtx_FindItem(&play->hudCtx, HUD_TOP, "coins");
+ *   HudItem* coins = HudCtx_FindItem(&play->hud, HUD_TOP, "coins");
  *   snprintf(coins->text, sizeof(coins->text), "%03d", count);
  * Their box is measured from the text, and the anchor pins that box: with the
  * anchor in the center and offset 0,0 the text is centered on the screen.
@@ -159,8 +159,8 @@ void HudCtx_Draw(HudContext* ctx); // the main screen: every layout but HUD_BOTT
 
 /* Every game has two HUDs, loaded at start; the HUD Editor names them (the
  * names are in config/game.h). In code:
- *   HudCtx_FindItem(&play->hudCtx, HUD_TOP, "heart0")     the screen's HUD
- *   HudCtx_FindItem(&play->hudCtx, HUD_BOTTOM, "map")     the 3DS bottom screen's
+ *   HudCtx_FindItem(&play->hud, HUD_TOP, "heart0")     the screen's HUD
+ *   HudCtx_FindItem(&play->hud, HUD_BOTTOM, "map")     the 3DS bottom screen's
  * HUD_BOTTOM is drawn only on the 3DS bottom screen (320 x 240); while it is
  * empty, that screen shows the debug console. Wii and PC leave it out. Other
  * HUDs (the editor's New) are on the main screen: HudCtx_Load(ctx, "name"). */

@@ -51,7 +51,7 @@ thousand triangles per model and small textures (64x64 or 128x128).
 ## Animations
 
 The **Animation** panel exports an Armature's actions (`Export Anim`) into
-the object's folder. Play them with `SkelAnime` (animation.h).
+the object's folder. Play them with `AnimPlayer` (animation.h).
 
 ## A map (scene)
 

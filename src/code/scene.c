@@ -512,7 +512,7 @@ void Scene_Load(PlayState* play, s16 SceneId)
 {
     Scene_ClearChanges(); // nothing of the last scene's points into this one
     loadedScene = LoadnScene(gSceneTable[SceneId].filepath);
-    play->sceneCtx.loadedScene = loadedScene;
+    play->scene.loadedScene = loadedScene;
 }
 
 void Scene_Update(PlayState* play)
@@ -798,19 +798,19 @@ void FreeNMap(nMap* map)
 
 void Scene_Init(PlayState* play)
 {
-    play->lightCtx.ambientColor.x = loadedScene->header[play->sceneCtx.curHeader].env->amb[0] / 255.0f;
-    play->lightCtx.ambientColor.y = loadedScene->header[play->sceneCtx.curHeader].env->amb[1] / 255.0f;
-    play->lightCtx.ambientColor.z = loadedScene->header[play->sceneCtx.curHeader].env->amb[2] / 255.0f;
+    play->lights.ambientColor.x = loadedScene->header[play->scene.curHeader].env->amb[0] / 255.0f;
+    play->lights.ambientColor.y = loadedScene->header[play->scene.curHeader].env->amb[1] / 255.0f;
+    play->lights.ambientColor.z = loadedScene->header[play->scene.curHeader].env->amb[2] / 255.0f;
 
-    play->lightCtx.keyColor.x = loadedScene->header[play->sceneCtx.curHeader].env->key[0] / 255.0f;
-    play->lightCtx.keyColor.y = loadedScene->header[play->sceneCtx.curHeader].env->key[1] / 255.0f;
-    play->lightCtx.keyColor.z = loadedScene->header[play->sceneCtx.curHeader].env->key[2] / 255.0f;
+    play->lights.keyColor.x = loadedScene->header[play->scene.curHeader].env->key[0] / 255.0f;
+    play->lights.keyColor.y = loadedScene->header[play->scene.curHeader].env->key[1] / 255.0f;
+    play->lights.keyColor.z = loadedScene->header[play->scene.curHeader].env->key[2] / 255.0f;
 
-    play->lightCtx.fillColor.x = loadedScene->header[play->sceneCtx.curHeader].env->fill[0] / 255.0f;
-    play->lightCtx.fillColor.y = loadedScene->header[play->sceneCtx.curHeader].env->fill[1] / 255.0f;
-    play->lightCtx.fillColor.z = loadedScene->header[play->sceneCtx.curHeader].env->fill[2] / 255.0f;
+    play->lights.fillColor.x = loadedScene->header[play->scene.curHeader].env->fill[0] / 255.0f;
+    play->lights.fillColor.y = loadedScene->header[play->scene.curHeader].env->fill[1] / 255.0f;
+    play->lights.fillColor.z = loadedScene->header[play->scene.curHeader].env->fill[2] / 255.0f;
 
-    Debug_Log("%f", play->lightCtx.ambientColor.x);
-    Debug_Log("%f", play->lightCtx.ambientColor.y);
-    Debug_Log("%f", play->lightCtx.ambientColor.z);
+    Debug_Log("%f", play->lights.ambientColor.x);
+    Debug_Log("%f", play->lights.ambientColor.y);
+    Debug_Log("%f", play->lights.ambientColor.z);
 }

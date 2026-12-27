@@ -68,7 +68,7 @@ static inline bool Cutscene_CamFov(const CutsceneCamPoint* a, const CutsceneCamP
     return true;
 }
 
-/* Cues: a cutscene's global cue channels (play->cutsceneCtx.cues[0..7]). The
+/* Cues: a cutscene's global cue channels (play->cutscene.cues[0..7]). The
  * game decides what each channel is for; an actor reads the one it wants:
  *
  *   const CutsceneCue* cue = Cutscene_GetCue(play, 0);
@@ -147,7 +147,7 @@ typedef enum CutsceneState
 
 #define CS_MAX_COMMANDS 256
 
-typedef struct CutsceneContext
+typedef struct CutscenePlayer
 {
     CutsceneData* cutscene;
     f32 frame;
@@ -163,7 +163,7 @@ typedef struct CutsceneContext
     f32 savedFov;
     CutsceneCue cues[CS_CUE_CHANNELS]; // what the actors read (Cutscene_GetCue)
     u8 cuesHeld;                       // the cutscene ended: the last points stay for one frame
-} CutsceneContext;
+} CutscenePlayer;
 
 typedef struct PlayState PlayState;
 

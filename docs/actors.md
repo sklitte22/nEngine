@@ -8,38 +8,38 @@ line in `tables/actor_table.h`. You place actors in a scene in the editor.
 
 **Tools > New Actor...** with the name `Coin` makes:
 
-- `actors/en_coin/en_coin.h`: the actor's struct.
-- `actors/en_coin/en_coin.c`: its code.
-- the line `DEFINE_ACTOR(EnCoin, ACTOR_COIN, 0, "Coin")` in `tables/actor_table.h`.
+- `actors/coin/coin.h`: the actor's struct.
+- `actors/coin/coin.c`: its code.
+- the line `DEFINE_ACTOR(Coin, ACTOR_COIN, "Coin")` in `tables/actor_table.h`.
 
-It is copied from the engine's `template/actor/en_actor`. If you want your own
-starting point, put an `actors/en_actor/en_actor.c` and `.h` in your project:
+It is copied from the engine's `template/actor/my_actor`. If you want your own
+starting point, put an `actors/my_actor/my_actor.c` and `.h` in your project:
 New Actor uses yours instead.
 
 ## What an actor is made of
 
 ```c
-// en_coin.h
-typedef struct EnCoin
+// coin.h
+typedef struct Coin
 {
     Actor actor;                // always first: the engine's part
-    EnCoinActionFunc actionFunc; // what it is doing now
+    CoinActionFunc actionFunc; // what it is doing now
     s32 timer;                  // your own fields
-} EnCoin;
+} Coin;
 ```
 
 ```c
-// en_coin.c
-ActorProfile EnCoin_Profile = {
+// coin.c
+ActorProfile Coin_Profile = {
     .id = ACTOR_COIN,
-    .type = ACTOR_CATEGORY_BG,     // ACTOR_CATEGORY_PLAYER: this is the player (below)
+    .type = ACTOR_CATEGORY_PROP, // ACTOR_CATEGORY_PLAYER: this is the player (below)
     .flags = 0,
-    .objectId = OBJECT_COIN,       // its model (tables/object_table.h), or OBJECT_NONE
-    .instanceSize = sizeof(EnCoin),
-    .init = EnCoin_Init,           // once, when it appears
-    .update = EnCoin_Update,       // every frame
-    .draw = EnCoin_Draw,           // every frame, after all updates
-    .destroy = EnCoin_Destroy,     // when it goes away
+    .objectId = OBJECT_COIN,     // its model (tables/object_table.h), or OBJECT_NONE
+    .instanceSize = sizeof(Coin),
+    .init = Coin_Init,           // once, when it appears
+    .update = Coin_Update,       // every frame
+    .draw = Coin_Draw,           // every frame, after all updates
+    .destroy = Coin_Destroy,     // when it goes away
 };
 ```
 
@@ -55,19 +55,19 @@ if (player && Actor_Transform_DistanceTo(&this->actor, &player->world.pos) < 50.
 
 With several player actors, the first one spawned is `play->player`.
 
-The four functions get `Actor* thisx`. Turn it into your own type first:
-`EnCoin* this = (EnCoin*)thisx;`.
+The four functions get `Actor* actor`. Turn it into your own type first:
+`Coin* this = (Coin*)actor;`.
 
 **Action functions.** The template keeps "what it is doing now" in
 `this->actionFunc`, which `Update` calls each frame. To change behaviour,
 point it at another function:
 
 ```c
-void EnCoin_Idle(EnCoin* this, PlayState* play)
+void Coin_Idle(Coin* this, PlayState* play)
 {
     Actor* player = play->player;
     if (player && Actor_Transform_DistanceTo(&this->actor, &player->world.pos) < 50.0f)
-        this->actionFunc = EnCoin_Collected;
+        this->actionFunc = Coin_Collected;
 }
 ```
 
@@ -90,7 +90,7 @@ void EnCoin_Idle(EnCoin* this, PlayState* play)
 Actor_Move_Forward(&this->actor, 100.0f);          // units per second, along its facing
 Actor_Move_Towards(&this->actor, &target, 80.0f);  // returns true once there
 Actor_Move_WithSpeed(&this->actor);                // a walker: speed along rot.y, gravity, move
-Actor_Move_Jump(&this->actor, 14.0f);              // only from the ground
+Actor_Move_Jump(&this->actor, 14.0f);              // up; check the ground yourself (double jumps)
 
 Actor_Rotate_By(&this->actor, 0.0f, 3.0f, 0.0f);   // degrees, this call
 Actor_Rotate_LookAtFlat(&this->actor, &target);    // face it (yaw only)
@@ -121,19 +121,19 @@ A collider is an upright cylinder on an actor:
 - `COLLIDER_HURTBOX`: can be hit.
 
 ```c
-typedef struct EnSlime { Actor actor; ActorCollider body; } EnSlime;
+typedef struct Slime { Actor actor; ActorCollider body; } Slime;
 
 // Init
 Actor_Collider_Init(&this->body, &this->actor, 15.0f, 30.0f, COLLIDER_SOLID | COLLIDER_HURTBOX);
-this->body.onCollision = EnSlime_OnCollision;
+this->body.onCollision = Slime_OnCollision;
 
 // Update, after moving
 Actor_Collider_Update(play, &this->body);
 
-void EnSlime_OnCollision(Actor* thisx, PlayState* play, const CollisionEvent* e)
+void Slime_OnCollision(Actor* actor, PlayState* play, const CollisionEvent* e)
 {
     if (e->kind == COLLISION_HURT && e->phase == COLLISION_ENTER)
-        Actor_Kill(thisx);
+        Actor_Kill(actor);
 }
 ```
 
@@ -152,8 +152,8 @@ static const ActorProp sProps[] = {
 ActorProfile EnFrog_Profile = { ..., ACTOR_PROPS(sProps) };
 
 // Init
-this->jumpSpeed = Actor_GetPropFloat(thisx, "jumpSpeed");
-s32 color = Actor_GetPropInt(thisx, "color"); // 0, 1 or 2
+this->jumpSpeed = Actor_GetPropFloat(actor, "jumpSpeed");
+s32 color = Actor_GetPropInt(actor, "color"); // 0, 1 or 2
 ```
 
 Each actor has two boxes, `PARAM_1` and `PARAM_2`, each holding a few
@@ -193,7 +193,7 @@ example in a game with a fixed camera. The raw values are
 The engine has already moved the drawing to the actor's place, turn and size:
 
 ```c
-void EnCoin_Draw(Actor* thisx, PlayState* play)
+void Coin_Draw(Actor* actor, PlayState* play)
 {
     Object_DrawObjectFull(OBJECT_COIN);            // the whole model
     // or one part, by the names in assets/objects/coin/coin.h:

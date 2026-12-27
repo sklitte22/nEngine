@@ -145,7 +145,7 @@ extern "C" void DevTools_Init(void)
     // A header that compiles differently in C++ (a macro, bool, packing) would make
     // the tools read and write the wrong bytes: check against the C build.
     sLayoutOk = DevTools_CPlayStateSize() == sizeof(PlayState) &&
-                DevTools_CPlayStateLastOffset() == offsetof(PlayState, hudCtx) &&
+                DevTools_CPlayStateLastOffset() == offsetof(PlayState, hud) &&
                 DevTools_CActorSize() == sizeof(Actor);
     if (!sLayoutOk)
         TraceLog(LOG_ERROR, "DevTools: PlayState is %u bytes in C but %zu in C++ - Play tab disabled",
@@ -321,14 +321,14 @@ extern "C" void DevTools_Draw3D(PlayState* play)
         DrawSizeReference(play);
 
     if (sShowCollision)
-        DrawCollisionTriangle3D(play->colCtx.colHeader, 0xFF);
+        DrawCollisionTriangle3D(play->collision.colHeader, 0xFF);
 
     // the actors' colliders this frame (collider.h), drawn as
     // see-through filled cylinders, hitbox red, hurtbox blue,
     // solid white; one with several roles gets each color on top of the other.
     if (sShowColliders)
     {
-        const ColliderContext* cc = &play->colliderCtx;
+        const ColliderContext* cc = &play->colliders;
         rlDrawRenderBatchActive();
         rlDisableDepthMask(); // see-through: they do not hide each other
         rlDisableBackfaceCulling();
@@ -512,8 +512,8 @@ static const char* kCsCmdNames[CS_CMD_MAX] = { "None", "(removed)", "Fade In", "
 
 static void TabCutscenes(PlayState* play)
 {
-    CutsceneContext* ctx = &play->cutsceneCtx;
-    nScene* scene = play->sceneCtx.loadedScene;
+    CutscenePlayer* ctx = &play->cutscene;
+    nScene* scene = play->scene.loadedScene;
     bool playing = Cutscene_IsPlaying(play);
 
     // now
@@ -633,15 +633,15 @@ static void TabCutscenes(PlayState* play)
             ImGui::PopID();
         }
 
-        if (scene && scene->header && play->sceneCtx.curHeader < scene->headerCount)
+        if (scene && scene->header && play->scene.curHeader < scene->headerCount)
         {
-            const SceneHeader* hd = &scene->header[play->sceneCtx.curHeader];
+            const SceneHeader* hd = &scene->header[play->scene.curHeader];
             ImGui::SeparatorText("Start cutscenes (this header)");
-            ImGui::TextDisabled("came in by spawn: %s", play->transitionCtx.nextEntrance == SPAWN_NONE ? "none" : "");
-            if (play->transitionCtx.nextEntrance != SPAWN_NONE)
+            ImGui::TextDisabled("came in by spawn: %s", play->transition.nextEntrance == SPAWN_NONE ? "none" : "");
+            if (play->transition.nextEntrance != SPAWN_NONE)
             {
                 ImGui::SameLine();
-                ImGui::Text("%d", play->transitionCtx.nextEntrance);
+                ImGui::Text("%d", play->transition.nextEntrance);
             }
             if (hd->startCsCount == 0)
                 ImGui::TextDisabled("(none)");
@@ -677,7 +677,7 @@ static void TabCutscenes(PlayState* play)
             Flags_ClearEvent((u16)sFlag);
         ImGui::SameLine();
         if (ImGui::Button("Clear all"))
-            memset(gSaveContext.eventFlags, 0, sizeof(gSaveContext.eventFlags));
+            memset(gSave.eventFlags, 0, sizeof(gSave.eventFlags));
         ImGui::TextDisabled("Set now:");
         int shown = 0;
         for (int f = 0; f < EVENT_FLAG_COUNT; f++)
@@ -707,12 +707,12 @@ static void TabSave(PlayState* play)
 {
     static char sMsg[160] = "";
     ImGui::TextDisabled("Files: %s", Save_GetPath(0));
-    ImGui::TextDisabled("Now: scene %d, header %d, came in by spawn %s", play->sceneId, play->sceneCtx.curHeader,
-                        play->transitionCtx.nextEntrance == SPAWN_NONE ? "none" : "");
-    if (play->transitionCtx.nextEntrance != SPAWN_NONE)
+    ImGui::TextDisabled("Now: scene %d, header %d, came in by spawn %s", play->sceneId, play->scene.curHeader,
+                        play->transition.nextEntrance == SPAWN_NONE ? "none" : "");
+    if (play->transition.nextEntrance != SPAWN_NONE)
     {
         ImGui::SameLine();
-        ImGui::TextDisabled("%d", play->transitionCtx.nextEntrance);
+        ImGui::TextDisabled("%d", play->transition.nextEntrance);
     }
 
     if (ImGui::BeginTable("slots", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit))
@@ -912,7 +912,7 @@ static void TabCamera(PlayState* play)
 static void TabView(PlayState* play)
 {
     ImGui::Checkbox("Collision", &sShowCollision);
-    if (!play->colCtx.colHeader)
+    if (!play->collision.colHeader)
     {
         ImGui::SameLine();
         ImGui::TextDisabled("(no collision loaded)");
@@ -920,7 +920,7 @@ static void TabView(PlayState* play)
     else
     {
         ImGui::SameLine();
-        ImGui::TextDisabled("%d triangles", play->colCtx.colHeader->triangleCount);
+        ImGui::TextDisabled("%d triangles", play->collision.colHeader->triangleCount);
     }
     ImGui::Checkbox("Actor markers", &sShowActors);
     ImGui::Checkbox("Colliders", &sShowColliders);
@@ -936,7 +936,7 @@ static void TabView(PlayState* play)
 
 static void TabHud(PlayState* play)
 {
-    HudContext* ctx = &play->hudCtx;
+    HudContext* ctx = &play->hud;
     int all = ctx->alpha;
     if (ImGui::SliderInt("Whole HUD alpha", &all, 0, 255))
         ctx->alpha = (u8)all;
@@ -1033,10 +1033,10 @@ static void TabPlay(PlayState* play)
     }
     ImGui::TextDisabled("PlayState %p  (%zu bytes)", (void*)play, sizeof(PlayState));
 
-    if (ImGui::TreeNode("gameState"))
+    if (ImGui::TreeNode("game"))
     {
-        EditColor("backgroundColor", &play->gameState.backgroundColor);
-        ImGui::DragFloat("updateTimer", &play->gameState.updateTimer, 0.01f);
+        EditColor("backgroundColor", &play->game.backgroundColor);
+        ImGui::DragFloat("updateTimer", &play->game.updateTimer, 0.01f);
         ImGui::TreePop();
     }
 
@@ -1080,17 +1080,17 @@ static void TabPlay(PlayState* play)
     ImGui::DragScalar("camId", ImGuiDataType_U8, &play->camId, 0.2f);
     ImGui::LabelText("sceneId", "%u", play->sceneId);
 
-    if (ImGui::TreeNode("sceneCtx"))
+    if (ImGui::TreeNode("scene"))
     {
-        ImGui::LabelText("loadedScene", "%p", (void*)play->sceneCtx.loadedScene);
-        ImGui::LabelText("curHeader", "%u", play->sceneCtx.curHeader);
-        ImGui::LabelText("curRoom", "%u", play->sceneCtx.curRoom);
+        ImGui::LabelText("loadedScene", "%p", (void*)play->scene.loadedScene);
+        ImGui::LabelText("curHeader", "%u", play->scene.curHeader);
+        ImGui::LabelText("curRoom", "%u", play->scene.curRoom);
         ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("colCtx"))
+    if (ImGui::TreeNode("collision"))
     {
-        CollisionContext* col = &play->colCtx;
+        SceneCollision* col = &play->collision;
         if (col->colHeader)
             ImGui::LabelText("colHeader", "%d triangles, %d surfaces", col->colHeader->triangleCount,
                              col->colHeader->surfaceCount);
@@ -1145,9 +1145,9 @@ static void TabPlay(PlayState* play)
         ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("lightCtx"))
+    if (ImGui::TreeNode("lights"))
     {
-        LightingContext* l = &play->lightCtx;
+        LightingContext* l = &play->lights;
         ImGui::ColorEdit3("ambientColor", &l->ambientColor.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
         ImGui::ColorEdit3("keyColor", &l->keyColor.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
         ImGui::ColorEdit3("fillColor", &l->fillColor.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
@@ -1172,16 +1172,16 @@ static void TabPlay(PlayState* play)
         ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("fadeCtx"))
+    if (ImGui::TreeNode("fade"))
     {
-        EditColor("color", &play->fadeCtx.color);
-        ImGui::DragScalar("state", ImGuiDataType_U8, &play->fadeCtx.state, 0.1f);
+        EditColor("color", &play->fade.color);
+        ImGui::DragScalar("state", ImGuiDataType_U8, &play->fade.state, 0.1f);
         ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("cutsceneCtx"))
+    if (ImGui::TreeNode("cutscene"))
     {
-        CutsceneContext* cs = &play->cutsceneCtx;
+        CutscenePlayer* cs = &play->cutscene;
         static const char* kStates[] = { "NONE", "PLAY", "PAUSE", "SKIP" };
         ImGui::LabelText("cutscene", "%p", (void*)cs->cutscene);
         if (cs->cutscene)
@@ -1192,9 +1192,9 @@ static void TabPlay(PlayState* play)
         ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("messageCtx"))
+    if (ImGui::TreeNode("message"))
     {
-        MessageContext* m = &play->messageCtx;
+        MessageContext* m = &play->message;
         ImGui::LabelText("textId", "0x%04X", m->textId);
         ImGui::LabelText("state", "%d", m->state);
         ImGui::LabelText("cursor", "%d (page from %d)", m->cursorOffset, m->pageStartOffset);
@@ -1209,10 +1209,10 @@ static void TabPlay(PlayState* play)
         ImGui::TreePop();
     }
 
-    if (ImGui::TreeNode("hudCtx"))
+    if (ImGui::TreeNode("hud"))
     {
         ImGui::TextDisabled("See the HUD tab.");
-        ImGui::LabelText("alpha", "%u", play->hudCtx.alpha);
+        ImGui::LabelText("alpha", "%u", play->hud.alpha);
         ImGui::TreePop();
     }
 }

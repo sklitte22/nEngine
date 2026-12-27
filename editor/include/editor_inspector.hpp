@@ -136,7 +136,7 @@ typedef struct Inspector
     bool isSceneSelected;
     PlayState* editorPlayState;
     Actor* runtimeActors[MAX_ACTOR];
-    CollisionContext colCtx;
+    SceneCollision collision;
     bool dragActorMode;
     CollisionSurfaceData* surfaceData;
     u8 selectedSurface;

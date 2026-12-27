@@ -45,7 +45,7 @@ int main(int argc, char** argv)
     camera.projection = CAMERA_PERSPECTIVE;
 
     PlayState* play = Play_Create();
-    GameState* state = &play->gameState;
+    Game* state = &play->game;
     Game_Init(state);
 
 #ifdef NE_DEBUG
@@ -109,7 +109,7 @@ int main(int argc, char** argv)
         rlSetMatrixProjection(customProjection);
 
         Game_Draw(state);
-        // DrawCollisionTriangle3D(play->colCtx.colHeader, 0);
+        // DrawCollisionTriangle3D(play->collision.colHeader, 0);
 
         EndMode3D();
         if (postFx)

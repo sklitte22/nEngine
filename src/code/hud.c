@@ -142,26 +142,26 @@ void Hud_Draw(PlayState* play)
     int size = 42;
 
     DebugDraw_Render(&play->mainCam); // debug_draw.h: over the world, under the HUD
-    HudCtx_Draw(&play->hudCtx); // under the debug text, the fade and the messages
+    HudCtx_Draw(&play->hud); // under the debug text, the fade and the messages
 
     Debug_ErrorsDraw();
     Debug_TextRender();
 
-    UI_DrawFullscreenColor(play->fadeCtx.color.r, play->fadeCtx.color.g, play->fadeCtx.color.b, play->fadeCtx.color.a);
+    UI_DrawFullscreenColor(play->fade.color.r, play->fade.color.g, play->fade.color.b, play->fade.color.a);
 
     // The dialogue: where the HUD's message box says (HUD Editor), or the old spot.
-    const HudItem* box = HudCtx_FindMessageBox(&play->hudCtx);
+    const HudItem* box = HudCtx_FindMessageBox(&play->hud);
     if (box)
     {
         f32 x, y, w, h;
         Hud_ElementRect(box, (f32)screenWidth, (f32)screenHeight, &x, &y, &w, &h);
         // Message_Draw starts the text 16/12 pixels inside (boxX, boxY).
-        Message_Draw(&play->messageCtx, Hud_GetFont(box->font), x - 16.0f, y - 12.0f, box->textScale * Hud_SizeScale());
+        Message_Draw(&play->message, Hud_GetFont(box->font), x - 16.0f, y - 12.0f, box->textScale * Hud_SizeScale());
     }
     else
     {
         // 1.6 font pixels per HUD unit: same size relative to the screen everywhere (PC's old 4.0 * 0.8 at 960 px tall).
-        Message_Draw(&play->messageCtx, Font_Get(0), screenWidth * 0.1f, screenHeight * 0.7f, 1.6f * Hud_SizeScale());
+        Message_Draw(&play->message, Font_Get(0), screenWidth * 0.1f, screenHeight * 0.7f, 1.6f * Hud_SizeScale());
     }
 
     Fault_Draw(); // the crash screen, over everything

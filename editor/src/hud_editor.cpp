@@ -993,7 +993,7 @@ static void DrawFileBar()
     if (ImGui::Button("New"))
         ImGui::OpenPopup("New HUD");
     if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("Another HUD for the screen; the game shows it with HudCtx_Load(&play->hudCtx, \"name\")");
+        ImGui::SetTooltip("Another HUD for the screen; the game shows it with HudCtx_Load(&play->hud, \"name\")");
 
     ImGui::SameLine();
     ImGui::BeginDisabled(sLayoutName.empty());
@@ -1067,7 +1067,7 @@ static void DrawFileBar()
         {
             WriteEmptyHud(name);
             OpenLayout(name);
-            sStatus = std::string("New HUD ") + name + ". The game shows it with HudCtx_Load(&play->hudCtx, \"" +
+            sStatus = std::string("New HUD ") + name + ". The game shows it with HudCtx_Load(&play->hud, \"" +
                       name + "\").";
             name[0] = '\0';
             ImGui::CloseCurrentPopup();
@@ -1249,7 +1249,7 @@ static void DrawProperties()
     ImGui::SameLine();
     ImGui::TextDisabled("(?)");
     if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("The game finds it with\nHudCtx_FindItem(&play->hudCtx, \"%s\", \"%s\")", sLayoutName.c_str(), it.name);
+        ImGui::SetTooltip("The game finds it with\nHudCtx_FindItem(&play->hud, \"%s\", \"%s\")", sLayoutName.c_str(), it.name);
 
     bool vis = it.visible != 0;
     if (ImGui::Checkbox("Visible", &vis))
