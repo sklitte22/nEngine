@@ -90,16 +90,16 @@ export OUTPUT	:=	$(CURDIR)/$(TARGET)
 export VPATH := $(CURDIR)/source \
                 $(TOPDIR)/source \
                 $(shell find $(TOPDIR)/src -type d 2>/dev/null) \
-                $(shell find $(GAME)/actors $(GAME)/cutscenes $(GAME)/assets $(wildcard $(GAME)/audio_*) -type d 2>/dev/null) \
+                $(shell find $(GAME)/actors $(GAME)/cutscenes $(GAME)/cameras $(GAME)/assets $(wildcard $(GAME)/audio_*) -type d 2>/dev/null) \
                 $(foreach dir,$(DATA),$(CURDIR)/$(dir)) \
                 $(foreach dir,$(TEXTURES),$(CURDIR)/$(dir))
 
 export DEPSDIR	:=	$(CURDIR)/$(BUILD)
 
 # (not an audio pack's editor/ folder: those are the editor's)
-SOURCES     := source $(TOPDIR)/source $(TOPDIR)/src/code $(TOPDIR)/src/gfx $(shell find $(GAME)/actors $(GAME)/cutscenes $(GAME)/assets $(wildcard $(GAME)/audio_*) -type d -not -path "*/editor*" 2>/dev/null)
+SOURCES     := source $(TOPDIR)/source $(TOPDIR)/src/code $(TOPDIR)/src/gfx $(shell find $(GAME)/actors $(GAME)/cutscenes $(GAME)/cameras $(GAME)/assets $(wildcard $(GAME)/audio_*) -type d -not -path "*/editor*" 2>/dev/null)
 CFILES := $(notdir $(shell \
-    find source $(TOPDIR)/source $(TOPDIR)/src $(GAME)/actors $(GAME)/cutscenes $(GAME)/assets $(wildcard $(GAME)/audio_*) \
+    find source $(TOPDIR)/source $(TOPDIR)/src $(GAME)/actors $(GAME)/cutscenes $(GAME)/cameras $(GAME)/assets $(wildcard $(GAME)/audio_*) \
     -type f -name "*.c" 2>/dev/null \
     | grep -v -E "(wii_gfx|pc_gfx)\.c$$" \
 ))

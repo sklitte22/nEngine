@@ -66,6 +66,7 @@ SRCS_CPP = src/main.cpp \
            src/cam.cpp \
            src/editor_cutscenes.cpp \
            src/cs_func_editor.cpp \
+           src/camera_editor.cpp \
            src/ui_state.cpp \
            src/music_editor.cpp \
            src/wav_editor.cpp \
@@ -80,7 +81,7 @@ SRCS_CPP = src/main.cpp \
            vendor/rlImGui/rlImGui.cpp \
 
 # every .c of the engine and the game (actors, cutscenes, assets, audio packs)
-SRCS_C = $(shell find $(TOPDIR)/src $(GAME)/actors $(GAME)/cutscenes $(GAME)/assets $(wildcard $(GAME)/audio_*) \
+SRCS_C = $(shell find $(TOPDIR)/src $(GAME)/actors $(GAME)/cutscenes $(GAME)/cameras $(GAME)/assets $(wildcard $(GAME)/audio_*) \
          -name "*.c" 2>/dev/null \
          | grep -v -E "3ds_gfx\.c|wii_gfx\.c")
 

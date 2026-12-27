@@ -374,3 +374,25 @@ void CsFuncEditor_DrawCommand(Inspector* inspector, CutsceneCommands* cmd)
                                   : "Called once at Frame Start, also when the cutscene is skipped.");
     ImGui::TextDisabled("Not run in this preview: Play in game to see it.");
 }
+
+/* ---------------------------------------------------------------- shared (editor_cs_func.hpp) */
+
+void EditorCode_Open(const std::string& path, int line)
+{
+    OpenCode(path, line);
+}
+
+std::string EditorCode_Read(const std::string& path)
+{
+    return ReadText(path);
+}
+
+bool EditorCode_Append(const std::string& path, const std::string& text, std::string* error)
+{
+    return AppendText(path, text, error);
+}
+
+bool EditorCode_IsCKeyword(const std::string& s)
+{
+    return IsCKeyword(s);
+}

@@ -2,20 +2,44 @@
 #include "global.h"
 #include "play.h"
 
-CameraFunc camFunc;
-void Camera_State_Normal0(PlayState* play, nCamera* this);
-void Camera_State_Fixed(PlayState* play, nCamera* this);
-void Camera_State_Fixed_Follow(PlayState* play, nCamera* this);
-void Camera_State_Fixed_Follow_Custom(PlayState* play, nCamera* this);
+/* The game's camera modes (tables/camera_table.h, see camera.h); none = the
+ * camera stays where the scene put it. */
+#if __has_include("tables/camera_table.h")
+#define DEFINE_CAMERA(name, func) void func(PlayState* play, nCamera* cam);
+#include "tables/camera_table.h"
+#undef DEFINE_CAMERA
+#endif
 
-CameraFunc sCameraFunctionsList[CAMERA_MODE_MAX] = {
-    Camera_State_Normal0,             // CAMERA_MODE_NORMAL0
-    Camera_State_Fixed,               // CAMERA_MODE_FIXED
-    Camera_State_Fixed_Follow,        // CAMERA_MODE_FIXED_FOLLOW
-    Camera_State_Fixed_Follow_Custom, // CAMERA_MODE_FIXED_FOLLOW_CUSTOM
+typedef struct CameraEntry
+{
+    const char* name;
+    CameraFunc func;
+} CameraEntry;
+
+static const CameraEntry sCameraModes[] = {
+#if __has_include("tables/camera_table.h")
+#define DEFINE_CAMERA(name, func) { #func, func },
+#include "tables/camera_table.h"
+#undef DEFINE_CAMERA
+#endif
+    { NULL, NULL },
 };
 
-#define DIST 1.5f
+int Camera_ModeCount(void)
+{
+    return CAMERA_MODE_COUNT;
+}
+
+const char* Camera_ModeName(int mode)
+{
+    return (mode >= 0 && mode < CAMERA_MODE_COUNT) ? sCameraModes[mode].name : NULL;
+}
+
+void Camera_SetMode(PlayState* play, u8 mode)
+{
+    play->mainCam.mode = mode;
+}
+
 void Camera_First_Init(nCamera* this)
 {
     this->up = (Vec3f){ 0.0f, 1.0f, 0.0f };
@@ -29,7 +53,7 @@ void Camera_First_Init(nCamera* this)
 /* A scene with no cameras (or a camera id past its list) gets this: the normal
  * follow camera, from the origin. Never a read past the scene's camera list. */
 nCamera* Camera_Get_SceneCam(PlayState* play, u8 camId);
-static nCamera sDefaultCam = { .mode = CAMERA_MODE_NORMAL0, .at = { 0.0f, 0.0f, 1.0f } };
+static nCamera sDefaultCam = { .mode = 0, .at = { 0.0f, 0.0f, 1.0f } }; // the table's first mode
 
 void Camera_Init(PlayState* play)
 {
@@ -61,11 +85,11 @@ void Camera_Update(PlayState* play, nCamera* this)
         return;
     }
 
-    if (cam->mode >= CAMERA_MODE_MAX)
+    if (cam->mode >= CAMERA_MODE_COUNT)
     {
-        cam->mode = CAMERA_MODE_NORMAL0; // a bad mode from the scene file: never call past the list
+        return; // not in the game's table (removed, or a scene from before): it stays where it is
     }
-    sCameraFunctionsList[cam->mode](play, cam);
+    sCameraModes[cam->mode].func(play, cam);
 }
 
 s16 Camera_GetInputDirYaw(nCamera* camera)
@@ -144,82 +168,4 @@ void Camera_Function_UseCamPos(PlayState* play, nCamera* cam)
 {
     cam->eye = Camera_Get_SceneCam(play, 0)->eye;
     cam->at = Camera_Get_SceneCam(play, 0)->at;
-}
-
-//=============================================================================
-// Camera States
-//=============================================================================
-
-void Camera_State_Normal0(PlayState* play, nCamera* this)
-{
-    if (this->target == NULL)
-    {
-        return; // nothing to follow: the camera stays where the scene put it
-    }
-
-    this->fov = 60.0f;
-
-    // World units (a door is 100 high), for a character 40 high: about 3x its
-    // height away, looking at a point a bit below its head.
-    f32 targetHeight = 35.0f;
-    f32 cameraHeight = 60.0f;
-    f32 idealXZDist = 130.0f;
-
-    Vec3f targetPos = this->target->world.pos;
-    // Vec3f targetPos = (Vec3f){0, 0, 0};
-
-    Vec3f desiredAt = targetPos;
-    desiredAt.y += targetHeight;
-    this->at = Vec3f_Lerp(this->at, desiredAt, 0.8f);
-
-    f32 dx = this->eye.x - targetPos.x;
-    f32 dz = this->eye.z - targetPos.z;
-    f32 xzDist = sqrtf(dx * dx + dz * dz);
-
-    Vec3f xzDir;
-    if (xzDist > 0.001f)
-    {
-        xzDir.x = dx / xzDist;
-        xzDir.z = dz / xzDist;
-    }
-    else
-    {
-        xzDir.x = 0.0f;
-        xzDir.z = -1.0f;
-    }
-
-    Vec3f desiredEye;
-    desiredEye.x = targetPos.x + (xzDir.x * idealXZDist);
-    desiredEye.z = targetPos.z + (xzDir.z * idealXZDist);
-    desiredEye.y = targetPos.y + cameraHeight;
-
-    this->eye = Vec3f_Lerp(this->eye, desiredEye, 0.1f);
-
-    f32 dist = Math_Vec3_Distance(this->eye, targetPos);
-}
-
-void Camera_State_Fixed(PlayState* play, nCamera* this)
-{
-}
-void Camera_State_Fixed_Follow(PlayState* play, nCamera* this)
-{
-    if (this->target == NULL)
-    {
-        return; // nothing to follow: the camera stays where the scene put it
-    }
-
-    this->fov = 60.0f;
-
-    f32 targetHeight = 30.0f;
-    f32 cameraHeight = 60.0f;
-    f32 idealXZDist = 153.0f;
-
-    Vec3f targetPos = this->target->world.pos;
-
-    Vec3f desiredAt = targetPos;
-    desiredAt.y += targetHeight;
-    this->at = Vec3f_Lerp(this->at, desiredAt, 0.8f);
-}
-void Camera_State_Fixed_Follow_Custom(PlayState* play, nCamera* this)
-{
 }

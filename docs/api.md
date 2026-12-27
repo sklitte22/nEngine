@@ -30,7 +30,7 @@ See [actors.md](actors.md).
 | Header | What | Main functions |
 |---|---|---|
 | `input.h` | Actions from `tables/input_table.h` (Tools > Input) | `Input_Pressed`, `Input_Held`, `Input_Released` |
-| `camera.h` | The camera that follows an actor (`play->mainCam.target`) | `Camera_GetInputDirYaw`: "up on the stick" seen from the camera |
+| `camera.h` | The main camera; its modes are the game's own code in `cameras/` ([cameras.md](cameras.md)) | `Camera_SetMode(play, CAMERA_FIXED)`, `Camera_GetYaw(play)`, `play->mainCam.target` |
 
 ## Screen
 

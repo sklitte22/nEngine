@@ -12,6 +12,7 @@ my_game/
   config/game.h       start scene, test start, frame rates (Project Settings), HUD names
   tables/             lists the engine reads (see below)
   actors/             your actors' C code, one folder each (Tools > New Actor)
+  cameras/            camera modes: follow_target.c, fixed.c and your own (docs/cameras.md)
   assets/
     scenes/<scene>/   a scene: .nmap (the map from Blender), .nscene (what is placed), .nproj (the editor's file)
     objects/<name>/   models from Blender: .nobj and a .h with their parts
@@ -36,6 +37,7 @@ add-on add lines for you, but you can also edit them by hand.
 | `tables/scene_table.h` | scene: `DEFINE_SCENE(SCENE_MAIN, scene_main)` | File > New Scene..., Blender: Export Scene |
 | `tables/input_table.h` | input action, with a button per platform | Tools > Input |
 | `tables/wav_table.h` | sound | Tools > Wavs |
+| `tables/camera_table.h` | camera mode: `DEFINE_CAMERA(CAMERA_FIXED, Camera_Fixed)` | a camera's New Camera... |
 
 `DEFINE_OBJECT_KEEP` instead of `DEFINE_OBJECT` keeps a model loaded through
 scene changes. Use it for things that are everywhere, such as the player.

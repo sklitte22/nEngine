@@ -2,6 +2,7 @@
 #include "editor_material.hpp"
 #include "editor_collision_view.hpp"
 #include "editor_templates.hpp"
+#include "editor_camera_code.hpp"
 #include "scene_info.hpp"
 #include "editor_Scene.hpp"
 #include "editor_inspector.hpp"
@@ -484,11 +485,7 @@ void Scene_DrawObjectUI(Inspector* inspector)
             }
             Cam* cam = &inspector->camCtx.camera[currentSelection->index];
 
-            ImGui::Combo(
-                "Camera Mode",
-                (int*)&cam->mode,
-                CameraModeString,
-                IM_ARRAYSIZE(CameraModeString));
+            CameraEditor_DrawMode(&cam->mode);
             if (ImGui::Button("Save as Template..."))
                 Templates_BeginSave(inspector, SELECTION_CAMERA, currentSelection->index);
         }

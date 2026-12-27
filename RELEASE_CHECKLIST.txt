@@ -142,6 +142,9 @@ bare brukes som pakker brukeren legger inn selv.
     [x] lys (key/fill med retning og styrke), himmel, tåke, bloom, color grading per env
     [x] ingen dag/natt i enginen: spillet styrer med Env_Set/FadeTo/Lerp
     [ ] lysretning som desimaltall (jevnere overganger)
+[x] Kameramoduser er spillets egen kode (cameras/ + tables/camera_table.h): Follow Target og
+    Fixed følger med alle nye prosjekter; editoren har listen, Open Camera Code og New Camera...;
+    Camera_SetMode, Camera_GetYaw. Input_StickMagnitude / Input_StickYaw (2026-12-27)
 [x] Kollisjon mellom actorer (push, hitbox, hurtbox, on collision enter)
 [x] Navngitte params (props) per actor i editoren
 [x] actor_tools.h: Unity-lignende hjelpere Actor_Move_*, Actor_Rotate_*, Actor_Transform_*

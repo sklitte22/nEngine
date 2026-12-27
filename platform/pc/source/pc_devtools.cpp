@@ -1050,9 +1050,17 @@ static void TabPlay(PlayState* play)
         ImGui::DragFloat("fov", &c->fov, 0.2f, 5.0f, 170.0f);
         ImGui::DragFloat("near", &c->near, 0.05f, 0.01f, 1000.0f);
         ImGui::DragFloat("far", &c->far, 50.0f, 10.0f, 1000000.0f);
-        int mode = c->mode;
-        if (ImGui::Combo("mode", &mode, CameraModeString, CAMERA_MODE_MAX))
-            c->mode = (u8)mode;
+        // the game's camera modes (tables/camera_table.h)
+        const char* modeName = Camera_ModeName(c->mode);
+        if (ImGui::BeginCombo("mode", modeName ? modeName : "(not in camera_table.h)"))
+        {
+            for (int m = 0; m < Camera_ModeCount(); m++)
+            {
+                if (ImGui::Selectable(Camera_ModeName(m), m == c->mode))
+                    c->mode = (u8)m;
+            }
+            ImGui::EndCombo();
+        }
         if (c->target && ActorAlive(play, c->target))
         {
             ImGui::LabelText("target", "%s (%p)", ActorName(c->target->id), (void*)c->target);

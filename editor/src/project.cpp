@@ -523,7 +523,7 @@ struct CodeSnapshot
 static CodeSnapshot ScanGameCode()
 {
     CodeSnapshot snap;
-    for (const char* dir : { "/actors", "/tables", "/config", "/cutscenes" })
+    for (const char* dir : { "/actors", "/tables", "/config", "/cutscenes", "/cameras" })
     {
         std::error_code ec;
         fs::recursive_directory_iterator it(kGame + dir, fs::directory_options::skip_permission_denied, ec), end;

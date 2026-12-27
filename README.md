@@ -60,6 +60,7 @@ then a build for the 3DS and the Wii.
 | [Actors](docs/actors.md) | Writing actors: moving, settings, collision, spawning |
 | [HUD](docs/hud.md) | The HUD Editor, the 3DS bottom screen, atlases, HUD code |
 | [Sound and music](docs/sound.md) | Sounds, streamed music, sequenced music (Sound Editor, MIDI, .sf2), reverb, audio packs |
+| [Cameras](docs/cameras.md) | Camera modes as your own code: Follow Target, Fixed, New Camera... |
 | [Look and effects](docs/effects.md) | Envs (light, sky, fog), bloom, color grading, grayscale, your own screen effects |
 | [Materials and TEV](docs/materials.md) | Recipes, TEV stages per platform (3DS/PC and Wii), material code |
 | [Models](docs/models.md) | Blender: the nengine add-on, objects and scenes |

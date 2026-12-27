@@ -19,7 +19,7 @@ TARGET = $(BUILD_DIR)/game
 
 # sources: platform/pc and the shared folders
 # the engine (src/) and the game (its actors and the C files among its assets)
-SRCS = $(shell find source $(TOPDIR)/src $(GAME)/actors $(GAME)/cutscenes $(GAME)/assets $(wildcard $(GAME)/audio_*) -name "*.c" 2>/dev/null | grep -v -E "3ds_gfx\.c|wii_gfx\.c")
+SRCS = $(shell find source $(TOPDIR)/src $(GAME)/actors $(GAME)/cutscenes $(GAME)/cameras $(GAME)/assets $(wildcard $(GAME)/audio_*) -name "*.c" 2>/dev/null | grep -v -E "3ds_gfx\.c|wii_gfx\.c")
 
 # F1 field lists, made from the actors' structs (only rewritten when they change)
 GEN_DIR = $(BUILD_DIR)/gen
