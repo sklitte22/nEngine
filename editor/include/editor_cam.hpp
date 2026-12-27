@@ -64,6 +64,8 @@ void Viewport_ResetClipPlanes();
  * Use these instead of BeginMode3D / GetMouseRay / GetWorldToScreen for the
  * main view, so clicks and the picture agree. */
 Rectangle Viewport_Rect();
+/* the grid's light lines (light = true) or its two middle lines */
+void Viewport_DrawGrid(const ViewportSettings* viewPort, bool light);
 void Viewport_Begin3D(Camera camera);
 void Viewport_End3D();
 Ray Viewport_MouseRay(Vector2 screen, Camera camera);

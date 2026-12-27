@@ -586,6 +586,15 @@ int main()
         // the editor's helpers (grid, gizmos, paths, collision, highlights) over the
         // effect: no bloom or grading on them, and the world still hides them
         {
+            // first the grid's light lines, thin (a layer of their own), then the rest thick
+            Platform_PostFx_OverlayThickness(1);
+            bool thin = postFx && Platform_PostFx_OverlayBegin();
+            Viewport_Begin3D(inspector.camera);
+            Viewport_DrawGrid(&viewport, true);
+            Viewport_End3D();
+            if (thin)
+                Platform_PostFx_OverlayEnd();
+
             Platform_PostFx_OverlayThickness(viewport.lineThickness);
             bool layer = postFx && Platform_PostFx_OverlayBegin();
             Viewport_Begin3D(inspector.camera);

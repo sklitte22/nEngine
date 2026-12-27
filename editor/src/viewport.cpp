@@ -348,11 +348,37 @@ void RenderCameraPreview(Inspector* inspector, Camera3D camRef)
     EndTextureMode();
 }
 
+/* raylib's DrawGrid in two parts: the light lines (thin, their own layer) or
+ * the two darker middle lines through the origin (with the thick helpers) */
+void Viewport_DrawGrid(const ViewportSettings* viewPort, bool light)
+{
+    if (!viewPort->grid.show)
+        return;
+    int n = viewPort->grid.slices;
+    float s = viewPort->grid.spacing, half = n * s;
+    rlBegin(RL_LINES);
+    for (int i = -n; i <= n; i++)
+    {
+        if ((i == 0) == light)
+            continue;
+        if (light)
+            rlColor3f(0.75f, 0.75f, 0.75f);
+        else
+            rlColor3f(0.5f, 0.5f, 0.5f);
+        float p = (float)i * s;
+        rlVertex3f(p, 0.0f, -half);
+        rlVertex3f(p, 0.0f, half);
+        rlVertex3f(-half, 0.0f, p);
+        rlVertex3f(half, 0.0f, p);
+    }
+    rlEnd();
+}
+
 void DrawViewPortSettings(ViewportSettings* viewPort, Inspector* inspector)
 {
     if (viewPort->grid.show)
     {
-        DrawGrid(viewPort->grid.slices * 2, viewPort->grid.spacing);
+        Viewport_DrawGrid(viewPort, false); // the two middle lines (the light ones: Viewport_DrawGrid(.., true))
     }
 
     if (viewPort->showOriginGizmo)
