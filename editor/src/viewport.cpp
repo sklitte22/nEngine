@@ -275,7 +275,8 @@ void DrawCameraGizmo(Vector3 pos, Vector3 rot, float size, u8 selected)
     // Camera eye
     Vector3 eye = pos;
 
-    Color color = WHITE;
+    // Orange cameras, yellow when selected, sky blue for cutscene points.
+    Color color = (Color){ 255, 150, 60, 255 };
     if (selected)
     {
         color = YELLOW;
@@ -284,18 +285,58 @@ void DrawCameraGizmo(Vector3 pos, Vector3 rot, float size, u8 selected)
     {
         color = SKYBLUE;
     }
+    Color dark = (Color){ (u8)(color.r * 0.35f), (u8)(color.g * 0.35f), (u8)(color.b * 0.35f), 255 };
+    Color glass = (Color){ color.r, color.g, color.b, 60 };
 
-    // Rectangle
+    // the body: a box behind the eye
+    float bw = w * 0.45f;
+    float bh = w * 0.55f;
+    float bd = d * 1.6f;
+    Vector3 b[8];
+    for (int i = 0; i < 8; i++)
+    {
+        float sx = (i & 1) ? bw : -bw;
+        float sy = (i & 2) ? bh : -bh;
+        float sz = (i & 4) ? 0.0f : -bd;
+        b[i] = Vector3Add(eye, Vector3Add(Vector3Scale(right, sx), Vector3Add(Vector3Scale(up, sy), Vector3Scale(forward, sz))));
+    }
+    rlDrawRenderBatchActive();
+    rlDisableBackfaceCulling();
+    const int faces[6][4] = { { 0, 1, 3, 2 }, { 4, 5, 7, 6 }, { 0, 1, 5, 4 }, { 2, 3, 7, 6 }, { 0, 2, 6, 4 }, { 1, 3, 7, 5 } };
+    for (int f = 0; f < 6; f++)
+    {
+        DrawTriangle3D(b[faces[f][0]], b[faces[f][1]], b[faces[f][2]], dark);
+        DrawTriangle3D(b[faces[f][0]], b[faces[f][2]], b[faces[f][3]], dark);
+    }
+    const int edges[12][2] = { { 0, 1 }, { 1, 3 }, { 3, 2 }, { 2, 0 }, { 4, 5 }, { 5, 7 }, { 7, 6 }, { 6, 4 }, { 0, 4 }, { 1, 5 }, { 2, 6 }, { 3, 7 } };
+    for (int e = 0; e < 12; e++)
+    {
+        DrawLine3D(b[edges[e][0]], b[edges[e][1]], color);
+    }
+
+    // the view: tinted glass in front, then the frame
+    DrawTriangle3D(p1, p2, p3, glass);
+    DrawTriangle3D(p1, p3, p4, glass);
+
     DrawLine3D(p1, p2, color);
     DrawLine3D(p2, p3, color);
     DrawLine3D(p3, p4, color);
     DrawLine3D(p4, p1, color);
 
-    // Frustum lines
     DrawLine3D(eye, p1, color);
     DrawLine3D(eye, p2, color);
     DrawLine3D(eye, p3, color);
     DrawLine3D(eye, p4, color);
+
+    // which way is up: a filled triangle on top of the frame
+    Vector3 topMid = Vector3Scale(Vector3Add(p3, p4), 0.5f);
+    Vector3 t1 = Vector3Add(topMid, Vector3Scale(right, -w * 0.35f));
+    Vector3 t2 = Vector3Add(topMid, Vector3Scale(right, w * 0.35f));
+    Vector3 t3 = Vector3Add(topMid, Vector3Scale(up, w * 0.4f));
+    DrawTriangle3D(t1, t2, t3, color);
+
+    rlDrawRenderBatchActive();
+    rlEnableBackfaceCulling();
 }
 
 void RenderCameraPreview(Inspector* inspector, Camera3D camRef)
