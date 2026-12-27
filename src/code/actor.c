@@ -92,6 +92,7 @@ Actor* Actor_Spawn(PlayState* play, s16 actorId, Vec3f* pos, s16 rotX, s16 rotY,
     this->home = this->world;
     this->prevPos = this->world.pos; // the Actor_Collision_ wall check moves from here
     this->flags = profile->flags;
+    this->category = profile->type; // the profile's .type: ACTOR_CATEGORY_*
     this->cullDistance = ACTOR_CULL_DISTANCE;
     this->cullRadius = ACTOR_CULL_RADIUS;
 
@@ -101,6 +102,12 @@ Actor* Actor_Spawn(PlayState* play, s16 actorId, Vec3f* pos, s16 rotX, s16 rotY,
     {
         play->actorList.actors[count] = this;
         play->actorList.count++;
+    }
+
+    // the first player-category actor is play->player (before its Init, so Init can use it)
+    if (this->category == ACTOR_CATEGORY_PLAYER && (play->player == NULL || play->player->killed))
+    {
+        play->player = this;
     }
 
     if (this->init != NULL)
@@ -211,6 +218,21 @@ void Actor_Destroy(PlayState* play, Actor* actor)
 
     // sounds follow the actor's position: stop them before it is freed
     Audio_SourceGone(&actor->world.pos); // its sounds stop (the engine's and a pack's)
+
+    // play->player goes to the next living player-category actor, or NULL
+    if (play->player == actor)
+    {
+        play->player = NULL;
+        for (int i = 0; i < play->actorList.count; i++)
+        {
+            Actor* other = play->actorList.actors[i];
+            if (other && other != actor && !other->killed && other->category == ACTOR_CATEGORY_PLAYER)
+            {
+                play->player = other;
+                break;
+            }
+        }
+    }
 
     for (int i = 0; i < play->actorList.count; i++)
     {

@@ -77,6 +77,8 @@ struct PlayState
     SceneContext sceneCtx;
     CollisionContext colCtx;
     ActorList actorList;
+    Actor* player; // the player: the first actor whose profile has .type = ACTOR_CATEGORY_PLAYER
+                   // (set by the engine at its spawn, NULL when none; the engine itself never uses it)
     ColliderContext colliderCtx; // collision between actors (collider.h)
     Input input;
     f32 deltaTime;

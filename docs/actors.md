@@ -32,7 +32,7 @@ typedef struct EnCoin
 // en_coin.c
 ActorProfile EnCoin_Profile = {
     .id = ACTOR_COIN,
-    .type = ACTOR_CATEGORY_BG,
+    .type = ACTOR_CATEGORY_BG,     // ACTOR_CATEGORY_PLAYER: this is the player (below)
     .flags = 0,
     .objectId = OBJECT_COIN,       // its model (tables/object_table.h), or OBJECT_NONE
     .instanceSize = sizeof(EnCoin),
@@ -42,6 +42,18 @@ ActorProfile EnCoin_Profile = {
     .destroy = EnCoin_Destroy,     // when it goes away
 };
 ```
+
+**The player.** An actor whose profile has `.type = ACTOR_CATEGORY_PLAYER` is
+`play->player`, like a "Player" tag in Unity. The engine sets it when the actor
+spawns (before its Init) and clears it when the actor goes away, so any actor
+can find the player:
+
+```c
+Actor* player = play->player; // NULL if the scene has none
+if (player && Actor_Transform_DistanceTo(&this->actor, &player->world.pos) < 50.0f) { ... }
+```
+
+With several player actors, the first one spawned is `play->player`.
 
 The four functions get `Actor* thisx`. Turn it into your own type first:
 `EnCoin* this = (EnCoin*)thisx;`.
@@ -53,7 +65,8 @@ point it at another function:
 ```c
 void EnCoin_Idle(EnCoin* this, PlayState* play)
 {
-    if (Actor_Transform_DistanceTo(&this->actor, &player->world.pos) < 50.0f)
+    Actor* player = play->player;
+    if (player && Actor_Transform_DistanceTo(&this->actor, &player->world.pos) < 50.0f)
         this->actionFunc = EnCoin_Collected;
 }
 ```

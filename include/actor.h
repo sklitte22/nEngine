@@ -154,8 +154,11 @@ typedef struct ActorEntry
     u16 allocType;
 } ActorEntry;
 
+/* An actor's profile .type. ACTOR_CATEGORY_PLAYER makes it play->player (the
+ * first one spawned), like a "Player" tag in Unity. */
 typedef enum ActorCategory
 {
+    ACTOR_CATEGORY_NONE, // a profile without .type
     ACTOR_CATEGORY_PLAYER,
     ACTOR_CATEGORY_BG,
     ACTOR_CATEGORY_MAX
