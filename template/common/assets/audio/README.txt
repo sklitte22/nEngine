@@ -8,5 +8,11 @@ credit needed (CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/).
                   and drums: kick, snare, hat_closed, hat_open, tom, crash
   sounds/         sound effects (tables/wav_table.h): jump, coin, select,
                   confirm, cancel, shoot, powerup, hurt, explosion, thud
-  songs/chip_demo.nsong   a demo song: open it in Tools > Sound Editor
-  seq/chip_demo.nseq      ... what the game plays: Music_Play("chip_demo", 0)
+
+  songs/demo_01.nsong   a demo song made with these instruments: open it in
+                        Tools > Sound Editor to see how it is made
+  seq/demo_01.nseq      ... what the game plays: Music_Play("demo_01", 0)
+
+Your own songs: Tools > Sound Editor saves them in songs/<name>.nsong and
+seq/<name>.nseq (what the game plays); list them in tables/music_table.h.
+demo_01 is free to use like the sounds (CC0), or to delete.

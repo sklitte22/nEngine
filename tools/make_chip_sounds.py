@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Makes the engine's own 8-bit style sounds: chip instruments, a drum kit,
-sound effects and a short demo song, all computed here (nothing recorded or
-copied), so they are free to use in any game.
+Makes the engine's own 8-bit style sounds: chip instruments, a drum kit and
+sound effects, all computed here (nothing recorded or copied), so they are free
+to use in any game.
 
     python3 tools/make_chip_sounds.py [assets folder]
 
@@ -10,7 +10,6 @@ Default: template/common/assets (every new project gets them). Writes
 
     audio/samples/chip/*.wav   instruments: square waves, triangle, saw, noise, drums
     audio/sounds/*.wav         sound effects (tables/wav_table.h lists them)
-    audio/songs/chip_demo.nsong  a song for the Sound Editor (open it, Save makes the .nseq)
 
 Only the standard library (wave, struct, math, random).
 """
@@ -214,92 +213,11 @@ def sfx(root):
     write("thud", out)
 
 
-# ---- the demo song (a text file the Sound Editor opens) -----------------------
-
-NOTE = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11}
-
-
-def n(name):
-    """'A5' -> 81"""
-    key = name[:-1]
-    return (int(name[-1]) + 1) * 12 + NOTE[key]
-
-
-def note_line(pitches, length, vel, hold):
-    p = list(pitches) + [-1] * (4 - len(pitches))
-    return "  note %d %d %d %d len %d vel %d hold %d" % (p[0], p[1], p[2], p[3], length, vel, hold)
-
-
-def song(root):
-    chords = [("A", ["A4", "C5", "E5"], "A2"), ("F", ["F4", "A4", "C5"], "F2"), ("C", ["C4", "E4", "G4"], "C3"),
-              ("G", ["G4", "B4", "D5"], "G2"), ("A", ["A4", "C5", "E5"], "A2"), ("F", ["F4", "A4", "C5"], "F2"),
-              ("G", ["G4", "B4", "D5"], "G2"), ("E", ["E4", "G#4", "B4"], "E2")]
-    melody = [
-        [("E5", 24), ("A5", 24), ("C6", 48), ("B5", 24), ("A5", 24), ("E5", 48)],
-        [("F5", 48), ("A5", 24), ("C6", 24), ("A5", 48), ("F5", 48)],
-        [("G5", 24), ("E5", 24), ("C5", 48), ("E5", 24), ("G5", 24), ("C6", 48)],
-        [("B5", 48), ("D6", 24), ("B5", 24), ("G5", 96)],
-        [("A5", 24), ("C6", 24), ("E6", 48), ("D6", 24), ("C6", 24), ("A5", 48)],
-        [("C6", 48), ("A5", 48), ("F5", 24), ("A5", 24), ("C6", 48)],
-        [("D6", 24), ("B5", 24), ("G5", 48), ("A5", 24), ("B5", 24), ("D6", 48)],
-        [("G#5", 48), ("B5", 48), ("E6", 96)],
-    ]
-    L = ['nsong 2', '# made by tools/make_chip_sounds.py: open it in the Sound Editor (Tools > Sound Editor)',
-         'name "chip_demo"', "tempo 140", "volume 110", "loop 1"]
-    inst = lambda name, sample, a, d, s, r, full=0: L.append(
-        'instrument "%s" "chip/%s.wav" base 60 attack %d decay %d sustain %d release %d full %d' % (name, sample, a, d, s, r, full))
-    inst("lead", "square_25", 5, 400, 55, 90)
-    inst("arp", "square_12", 0, 120, 25, 40)
-    inst("bass", "triangle", 0, 0, 100, 40)
-    L.append('instrument "drums" "chip/kick.wav" base 36 attack 0 decay 0 sustain 100 release 30 full 1')
-    for sample, key in (("kick", 36), ("snare", 38), ("hat_closed", 42), ("tom", 45), ("hat_open", 46), ("crash", 49)):
-        L.append('  zone "chip/%s.wav" lo %d hi %d base %d fine 0' % (sample, key, key, key))
-
-    L.append('track "lead" inst 0 vol 100 pan 64 mute 0 solo 0')
-    for bar in melody:
-        for name, length in bar:
-            L.append(note_line([n(name)], length, 100, 85))
-    L.append("end")
-
-    L.append('track "arp" inst 1 vol 70 pan 40 mute 0 solo 0')
-    for _, tones, _ in chords:
-        for k in range(16):
-            L.append(note_line([n(tones[k % 3])], 12, 70, 80))
-    L.append("end")
-
-    L.append('track "bass" inst 2 vol 120 pan 64 mute 0 solo 0')
-    for _, _, root_ in chords:
-        for k in range(8):
-            L.append(note_line([n(root_) + (12 if k % 2 else 0)], 24, 110, 70))
-    L.append("end")
-
-    L.append('track "drums" inst 3 vol 100 pan 80 mute 0 solo 0')
-    for b in range(len(chords)):
-        for k in range(8):
-            hits = [42]
-            if k in (0, 4):
-                hits.append(36)
-            if k in (2, 6):
-                hits.append(38)
-            if b == 0 and k == 0:
-                hits = [49, 36]
-            if b == len(chords) - 1 and k >= 6:
-                hits = [45] if k == 6 else [45, 38]
-            L.append(note_line(hits, 24, 100, 100))
-    L.append("end")
-
-    path = os.path.join(root, "audio", "songs", "chip_demo.nsong")
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w") as f:
-        f.write("\n".join(L) + "\n")
-
-
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(TOP, "template", "common", "assets")
     instruments(root)
     drums(root)
     sfx(root)
-    song(root)
     print("chip sounds written to", root)
 
 
