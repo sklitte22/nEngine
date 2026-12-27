@@ -5,6 +5,12 @@
 #include "gfx.h"
 #include "matrix.h"
 #include "object.h"
+
+/* The game's name (project.json), from the makefile: its folder on the SD
+ * card (sd:/3ds/<name>/, sd:/apps/<name>/). */
+#ifndef NENGINE_APP_NAME
+#define NENGINE_APP_NAME "nengine"
+#endif
 #include <math.h>
 
 #ifdef __3DS__
@@ -47,13 +53,13 @@ const char* Engine_GetAssetPath(const char* relative_path)
 
 #ifdef __WII__
     // Chosen at run time, so one boot.dol works on both: a real Wii (Homebrew
-    // Channel, assets in sd:/apps/nengine/assets) and Dolphin (assets at the
-    // root of its virtual SD card).
+    // Channel, assets in sd:/apps/<game name>/assets) and Dolphin (assets at
+    // the root of its virtual SD card).
     static const char* sWiiAssetRoot = NULL;
     if (sWiiAssetRoot == NULL)
     {
         struct stat st;
-        sWiiAssetRoot = (stat("sd:/apps/nengine/assets", &st) == 0) ? "sd:/apps/nengine/assets/" : "sd:/";
+        sWiiAssetRoot = (stat("sd:/apps/" NENGINE_APP_NAME "/assets", &st) == 0) ? "sd:/apps/" NENGINE_APP_NAME "/assets/" : "sd:/";
     }
     snprintf(full_path, sizeof(full_path), "%s%s", sWiiAssetRoot, relative_path);
 #endif

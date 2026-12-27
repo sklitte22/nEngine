@@ -36,6 +36,9 @@ BLH ?= $(CURDIR)/../..
 # the one picked last (make game GAME=...).
 GAME ?= $(shell cat "$(TOPDIR)/.nengine_game" 2>/dev/null)
 export GAME
+# GAME_NAME: the folder on the card (sd:/3ds/<name>/) and the title in the 3DS menu
+-include $(TOPDIR)/platform/game_name.mk
+APP_TITLE := $(GAME_NAME)
 
 SOURCES     :=  source $(TOPDIR)/source $(TOPDIR)/src/code
 INCLUDES    :=  include source $(TOPDIR)/include $(TOPDIR)/src $(GAME) $(GAME)/assets
@@ -59,7 +62,7 @@ CFLAGS	:=	-g -Wall -O2 -mword-relocations \
 			-ffunction-sections \
 			$(ARCH)
 
-CFLAGS	+=	$(INCLUDE) -D__3DS__ -DPLATFORM_3DS
+CFLAGS	+=	$(INCLUDE) -D__3DS__ -DPLATFORM_3DS -DNENGINE_APP_NAME='"$(GAME_NAME)"'
 ifeq ($(RELEASE),1)
     CFLAGS += -DNE_RELEASE
 endif
@@ -214,10 +217,10 @@ run:
 	make && open -a Azahar $(OUTPUT).3dsx
 
 #---------------------------------------------------------------------------------
-# Copy to the SD card: sd:/3ds/nengine/3ds.3dsx (the assets are inside it, in romfs).
+# Copy to the SD card: sd:/3ds/<game name>/<game name>.3dsx (the assets are inside it, in romfs).
 # The Homebrew Launcher lists it from there.
 SD_ROOT ?= /Volumes/SDCARD
-N3DS_DIR := $(SD_ROOT)/3ds/nengine
+N3DS_DIR := $(SD_ROOT)/3ds/$(GAME_NAME)
 
 .PHONY: deploy
 
@@ -225,8 +228,8 @@ deploy:
 	@test -d "$(SD_ROOT)" || (echo "SD card not mounted at $(SD_ROOT)"; exit 1)
 	@test -f "$(OUTPUT).3dsx" || (echo "$(TARGET).3dsx not found"; exit 1)
 	@mkdir -p "$(N3DS_DIR)"
-	@cp -X "$(OUTPUT).3dsx" "$(N3DS_DIR)/$(TARGET).3dsx"
-	@rm -f "$(N3DS_DIR)/._$(TARGET).3dsx"
+	@cp -X "$(OUTPUT).3dsx" "$(N3DS_DIR)/$(GAME_NAME).3dsx"
+	@rm -f "$(N3DS_DIR)/._$(GAME_NAME).3dsx"
 	@test -f "$(SD_ROOT)/3ds/dspfirm.cdc" || echo "Note: no sd:/3ds/dspfirm.cdc - the game will be silent (run DSP1 once on the 3DS)"
 	@echo "Nengine successfully deployed to 3DS! ($(N3DS_DIR))"
 	@# Written out and ejected: a card pulled before macOS has flushed it can hold a half-written boot file.

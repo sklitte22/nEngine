@@ -21,6 +21,8 @@ TOPDIR ?= $(CURDIR)/../..
 # the one picked last (make game GAME=...).
 GAME ?= $(shell cat "$(TOPDIR)/.nengine_game" 2>/dev/null)
 export GAME
+# GAME_NAME: the folder on the card (sd:/apps/<name>/)
+-include $(TOPDIR)/platform/game_name.mk
 
 SOURCES     :=  source $(TOPDIR)/source $(TOPDIR)/src/code $(GAME)/assets
 INCLUDES    :=  include $(TOPDIR)/include $(TOPDIR)/src $(GAME) $(GAME)/assets
@@ -30,7 +32,7 @@ DATA		:=
 TEXTURES	:=	textures
 
 SD_ROOT ?= /Volumes/SDCARD
-WII_DIR := $(SD_ROOT)/apps/nengine
+WII_DIR := $(SD_ROOT)/apps/$(GAME_NAME)
 DOL := $(OUTPUT).dol
 
 
@@ -38,7 +40,7 @@ DOL := $(OUTPUT).dol
 # options for code generation
 #---------------------------------------------------------------------------------
 
-CFLAGS = -g -O2 -Wall $(MACHDEP) $(INCLUDE) -D__WII__ -DHW_RVL
+CFLAGS = -g -O2 -Wall $(MACHDEP) $(INCLUDE) -D__WII__ -DHW_RVL -DNENGINE_APP_NAME='"$(GAME_NAME)"'
 CXXFLAGS	=	$(CFLAGS)
 
 LDFLAGS	=	-g $(MACHDEP) -Wl,-Map,$(notdir $@).map
@@ -159,7 +161,7 @@ deploy:
 	@cp -X "$(CURDIR)/boot.dol" "$(WII_DIR)/boot.dol"
 	@# Only what the game reads: editor files (.nproj, .h/.c, hex) stay home.
 	@# -rt + modify-window: FAT has no owners and 2 s timestamps, so unchanged files are skipped.
-	@# --delete: files removed from assets/ are removed from the card's copy too (only in apps/nengine/assets).
+	@# --delete: files removed from assets/ are removed from the card's copy too (only in apps/<game name>/assets).
 	@# platform/sync_assets.sh also leaves out loose .nanm where a .nanp pack was built.
 	@$(TOPDIR)/platform/sync_assets.sh "$(GAME)/assets" "$(WII_DIR)/assets" --modify-window=2
 	@rm -f "$(WII_DIR)/._boot.dol" "$(WII_DIR)/boot.elf"

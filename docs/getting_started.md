@@ -93,7 +93,7 @@ The result is `platform/3ds/3ds.3dsx`. Your project's assets are packed into it.
   ```sh
   make 3d
   ```
-  This builds and copies the game to `sd:/3ds/nengine/3ds.3dsx`. Eject the
+  This builds and copies the game to `sd:/3ds/<game name>/<game name>.3dsx`. Eject the
   card, put it in the 3DS, and start **nengine** from the Homebrew Launcher.
   The SD card is found when it is called `NO NAME`. Otherwise, name it:
   `make 3d SD_ROOT=/Volumes/MYCARD`.
@@ -103,7 +103,7 @@ The result is `platform/3ds/3ds.3dsx`. Your project's assets are packed into it.
 ```sh
 make w      # builds platform/wii/boot.dol
 make rw     # builds and starts it in Dolphin
-make wd     # builds and copies it to sd:/apps/nengine on the SD card
+make wd     # builds and copies it to sd:/apps/<game name> on the SD card
 ```
 
 On the Wii, start **nengine** from the Homebrew Channel. The Wii reads the

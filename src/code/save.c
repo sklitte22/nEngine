@@ -57,6 +57,12 @@ void Flags_ClearEvent(u16 flag)
 
 /* ---------------------------------------------------------------- where the files go */
 
+/* The game's name (project.json), from the makefile: its folder on the SD
+ * card (sd:/3ds/<name>/, sd:/apps/<name>/). */
+#ifndef NENGINE_APP_NAME
+#define NENGINE_APP_NAME "nengine"
+#endif
+
 static const char* Save_Dir(void)
 {
     static char dir[512];
@@ -65,13 +71,13 @@ static const char* Save_Dir(void)
         return dir;
     }
 #if defined(__3DS__)
-    snprintf(dir, sizeof(dir), "sdmc:/3ds/nengine/");
+    snprintf(dir, sizeof(dir), "sdmc:/3ds/" NENGINE_APP_NAME "/");
     mkdir("sdmc:/3ds", 0777);
 #elif defined(__WII__)
     struct stat st;
     // a real Wii (Homebrew Channel) or Dolphin (the assets at the SD card's root)
-    if (stat("sd:/apps/nengine", &st) == 0)
-        snprintf(dir, sizeof(dir), "sd:/apps/nengine/save/");
+    if (stat("sd:/apps/" NENGINE_APP_NAME, &st) == 0)
+        snprintf(dir, sizeof(dir), "sd:/apps/" NENGINE_APP_NAME "/save/");
     else
         snprintf(dir, sizeof(dir), "sd:/save/");
 #else

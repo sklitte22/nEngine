@@ -70,7 +70,7 @@ See [effects.md](effects.md) for envs and screen effects.
 |---|---|---|
 | `save.h` | Save slots and event flags ("got the key") | `Save_Write(play, slot)`, `Save_Read(slot)`, `Save_Exists`, `Flags_GetEvent`, `Flags_SetEvent`, `Save_SetGameData` |
 
-PC saves go into the project's `save/` folder, the Wii's into `sd:/apps/nengine/save/`.
+PC saves go into the project's `save/` folder, the Wii's into `sd:/apps/<game name>/save/` and the 3DS's into `sd:/3ds/<game name>/` (the name is `name` in the game's `project.json`).
 
 ## Maths
 

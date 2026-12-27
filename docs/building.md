@@ -13,11 +13,11 @@ another one once.
 | `make rp` | Build and start the PC game |
 | `make 3` | Build the 3DS game: `platform/3ds/3ds.3dsx` (the assets are inside it) |
 | `make r3` | Build and start it in Azahar |
-| `make 3d` | Build and copy it to the SD card: `sd:/3ds/nengine/3ds.3dsx` |
+| `make 3d` | Build and copy it to the SD card: `sd:/3ds/<game name>/<game name>.3dsx` |
 | `make 3c` | The same as `3d`, from a clean build |
 | `make w` | Build the Wii game: `platform/wii/boot.dol` |
 | `make rw` | Build and start it in Dolphin |
-| `make wd` | Build and copy it to the SD card: `sd:/apps/nengine/` (boot.dol and the assets) |
+| `make wd` | Build and copy it to the SD card: `sd:/apps/<game name>/` (boot.dol and the assets) |
 | `make wc` | The same as `wd`, from a clean build |
 | `make game GAME=~/my_game` | Pick the project for every build after this one |
 | `make clean` | Remove the PC build (`make clean PLATFORM=3ds` and `PLATFORM=wii` for the others) |
@@ -49,8 +49,12 @@ make w RELEASE=1
 make wd SD_ROOT=/Volumes/MYCARD
 ```
 
-- **3DS:** the whole game is the one `.3dsx` file. Start it from the Homebrew Launcher.
-- **Wii:** `boot.dol` and the game's assets go to `sd:/apps/nengine/`. Start it from
+`<game name>` is `name` in the game's `project.json` (letters, digits, `_` and
+`-`; anything else becomes `_`). The saves go in the same folder.
+
+- **3DS:** the whole game is the one `.3dsx` file, also shown under that name in
+  the Homebrew Launcher.
+- **Wii:** `boot.dol` and the game's assets go to `sd:/apps/<game name>/`. Start it from
   the Homebrew Channel. `make wd` only copies what changed, and removes files
   you deleted from `assets/`.
 

@@ -47,8 +47,9 @@ void Flags_ClearEvent(u16 flag);
  *
  * Slots 0..SAVE_SLOT_COUNT-1, one file each:
  *   PC:  GAME/save/save0.nsav (next to the game's assets)
- *   Wii: sd:/apps/nengine/save/ (Dolphin: save/ on its SD card)
- *   3DS: sdmc:/3ds/nengine/ (romfs: cannot be written)
+ *   Wii: sd:/apps/<game name>/save/ (Dolphin: save/ on its SD card)
+ *   3DS: sdmc:/3ds/<game name>/ (romfs: cannot be written)
+ * <game name> is "name" in the game's project.json.
  * A file has a version and a checksum: a broken one is not read. If the game's
  * struct grows, an older file still reads (the new part is zero).
  */

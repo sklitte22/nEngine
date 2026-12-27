@@ -47,6 +47,8 @@ ifeq ($(wildcard $(GAME)/tables/scene_table.h),)
     $(error $(GAME) is not a game project (no tables/scene_table.h). Pick one: make game GAME=/path/to/MyGame)
 endif
 export GAME
+# its name (project.json): the folder on the SD card, NENGINE_APP_NAME in the code
+include $(TOPDIR)/platform/game_name.mk
 
 # Debug build (default: F1 tools, stats overlay, debug text and buttons) or
 # release build: make p RELEASE=1 (also w, 3). RELEASE reaches the platform
@@ -55,10 +57,10 @@ BUILD_MODE := $(if $(filter 1,$(RELEASE)),release,debug)
 
 # A platform's objects belong to one game and one build mode: another rebuilds them.
 define USE_GAME
-	@if [ "$$(cat platform/$(1)/build/.game 2>/dev/null)" != "$(GAME) $(BUILD_MODE)" ]; then \
+	@if [ "$$(cat platform/$(1)/build/.game 2>/dev/null)" != "$(GAME) $(BUILD_MODE) $(GAME_NAME)" ]; then \
 		echo "Game project: $(GAME), $(BUILD_MODE) build (rebuilding $(1))"; \
 		$(MAKE) -C platform/$(1) clean >/dev/null; \
-		mkdir -p platform/$(1)/build; echo "$(GAME) $(BUILD_MODE)" > platform/$(1)/build/.game; \
+		mkdir -p platform/$(1)/build; echo "$(GAME) $(BUILD_MODE) $(GAME_NAME)" > platform/$(1)/build/.game; \
 	fi
 endef
 
