@@ -107,8 +107,7 @@ bare brukes som pakker brukeren legger inn selv.
     (PC: fil, Wii: SD, 3DS: SD), med versjon og sjekksum
 [x] Lagring: sted (scene, header, spawn) for "Continue"
 [x] Lagretest i debugmenyen: L+R+venstre (PC F8), egen fil savetest.nsav
-[ ] Lagring: testet på ekte Wii og 3DS (bare PC er testet)
-    (bruk lagretesten: lagre et tall, slå av, åpne igjen)
+[x] Lagring: testet på ekte Wii og 3DS (meldt av eieren 2026-12-27), og på PC
 [x] Input som handlinger (tables/input_table.h + Tools > Input i editoren),
     Wii (GC-kontroll), 3DS, PC tast og gamepad
 [ ] Input: testet på ekte Wii/3DS og med gamepad på PC (bare tastatur er testet)
