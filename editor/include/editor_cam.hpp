@@ -36,6 +36,7 @@ typedef struct ViewportSettings
     bool showSky; // the scene env's sky dome in the editor view
     bool showFog; // and its fog (the Camera Preview always shows both)
     bool showBloom; // and its bloom
+    bool showGrade; // and its color grading
     EditorCamera camera;
     Vector3 backgroundColor;
     RenderTexture2D cameraPreview;

@@ -94,6 +94,30 @@ void Scene_Envirement(Environment* env, Inspector* inspector)
     ImGui::TextDisabled("costs some speed on Wii and 3DS: leave it off where it is not needed");
     ImGui::EndDisabled();
 
+    ImGui::SeparatorText("Color Grading");
+    if (ImGui::Checkbox("Color Grading", &env->gradeOn) && env->gradeOn && env->gradeContrast == 0.0f &&
+        env->gradeSaturation == 0.0f && env->gradeBrightness == 0.0f)
+    {
+        // an env from before color grading: start from the neutral look, not black
+        env->gradeTint[0] = env->gradeTint[1] = env->gradeTint[2] = 1.0f;
+        env->gradeContrast = env->gradeSaturation = env->gradeBrightness = 1.0f;
+    }
+    ImGui::BeginDisabled(!env->gradeOn);
+    ImGui::ColorEdit3("Tint", env->gradeTint);
+    ImGui::SetItemTooltip("Multiplies every color: white = as it is");
+    ImGui::DragFloat("Contrast", &env->gradeContrast, 0.005f, 0.0f, 2.0f, "%.2f");
+    ImGui::SetItemTooltip("1 = as it is, below 1 flatter, above 1 harder");
+    ImGui::DragFloat("Saturation", &env->gradeSaturation, 0.005f, 0.0f, 2.0f, "%.2f");
+    ImGui::SetItemTooltip("1 = as it is, 0 = gray, 2 = twice the color");
+    ImGui::DragFloat("Brightness", &env->gradeBrightness, 0.005f, 0.0f, 2.0f, "%.2f");
+    if (ImGui::SmallButton("Reset grade"))
+    {
+        env->gradeTint[0] = env->gradeTint[1] = env->gradeTint[2] = 1.0f;
+        env->gradeContrast = env->gradeSaturation = env->gradeBrightness = 1.0f;
+    }
+    ImGui::TextDisabled("no extra pass: drawn when the picture goes to the screen");
+    ImGui::EndDisabled();
+
     ViewportSettings* vs = inspector->viewSettings;
     if (vs)
     {
@@ -103,6 +127,8 @@ void Scene_Envirement(Environment* env, Inspector* inspector)
         ImGui::Checkbox("Show fog", &vs->showFog);
         ImGui::SameLine();
         ImGui::Checkbox("Show bloom", &vs->showBloom);
+        ImGui::SameLine();
+        ImGui::Checkbox("Show grade", &vs->showGrade);
     }
 }
 
@@ -133,6 +159,10 @@ void Scene_QueueEnvPreview(Inspector* inspector, Vector3 eye, Vector3 target, fl
     ViewportSettings* vs = inspector->viewSettings;
     bool bloom = vs && vs->showBloom && env->bloomOn;
     PostFx_EnvBloom(bloom, env->bloomThreshold, env->bloomIntensity);
+    auto u8c = [](float v) { return (u8)(Clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f); };
+    nColor tint = { u8c(env->gradeTint[0]), u8c(env->gradeTint[1]), u8c(env->gradeTint[2]), 255 };
+    PostFx_EnvColorGrade(vs && vs->showGrade && env->gradeOn, tint, env->gradeContrast, env->gradeSaturation,
+                         env->gradeBrightness);
 }
 
 void Scene_EndEnvPreview(void)

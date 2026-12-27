@@ -57,6 +57,7 @@ ViewportSettings GetDefaultViewportSettings()
     settings.showSky = true;
     settings.showFog = false;
     settings.showBloom = true;
+    settings.showGrade = true;
 
     settings.showOriginGizmo = true;
     settings.customBackgroundColor = true;

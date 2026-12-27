@@ -9,6 +9,10 @@
 #define FX_FUNC_MODULATE 0x01
 #define FX_FUNC_INTERPOLATE 0x04 // A * C + B * (1 - C)
 #define FX_FUNC_MULTIPLY_ADD 0x08 // A * B + C
+#define FX_FUNC_ADD 0x02          // A + B
+#define FX_FUNC_SUBTRACT 0x05     // A - B
+#define FX_SCALE_2 0x01           // GPU_TEVSCALE_2
+#define FX_SCALE_4 0x02           // GPU_TEVSCALE_4
 #define FX_OP_RGB 0x00
 #define FX_OP_R 0x04
 #define FX_OP_G 0x08
@@ -131,10 +135,6 @@ void PostFx_Grayscale(f32 amount)
 }
 
 /* ---------------------------------------------------------------- bloom */
-
-#define FX_FUNC_SUBTRACT 0x05 // A - B
-#define FX_SCALE_2 0x01        // GPU_TEVSCALE_2
-#define FX_SCALE_4 0x02        // GPU_TEVSCALE_4
 
 static bool sBloom = false;
 static f32 sBloomThreshold = 0.6f;
@@ -268,9 +268,209 @@ bool PostFx_BloomOn(void)
     return sBloom;
 }
 
+/* ---------------------------------------------------------------- color grade */
+
+/* Six stages (the most the 3DS has), every value clamped to 0..1 after each:
+ *   0-2  luma * L                  (L = 1 - s, or (s - 1) / s above 1)
+ *   3    s <= 1: tex * s + that    = y, the saturated picture
+ *        s >  1: tex - that        = y / s (s comes back in M below)
+ *   4/5  c >  1: (that - k) * M    k = 0.5 (c - 1) / c / s', M = tint * bright * c * s'
+ *        c <= 1: that * M + 0.5 (1 - c)
+ * so contrast turns around mid gray, and what a clamp cuts would be cut at the
+ * end anyway (the steps only grow). M above 1 uses the stage's x2 / x4. */
+static nMaterial sGrade;
+static nWiiMaterial sGradeWii;
+static bool sGradeBuilt = false;
+static bool sGrade_ = false; // on now (after the env and the code are resolved)
+
+static void GradeSet(nTevStage* s, u8 a, u8 b, u8 c, u8 func)
+{
+    FxStage(s, a, FX_OP_RGB, b, c, func, 255);
+}
+
+static f32 Clamp(f32 v, f32 lo, f32 hi)
+{
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
+static u8 ToU8(f32 v)
+{
+    return (u8)(Clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f);
+}
+
+static void Grade_Apply(nColor tint, f32 contrast, f32 saturation, f32 brightness)
+{
+    f32 c = Clamp(contrast, 0.0f, 2.0f);
+    f32 s = Clamp(saturation, 0.0f, 2.0f);
+    f32 b = Clamp(brightness, 0.0f, 2.0f);
+    f32 sMul = s > 1.0f ? s : 1.0f;
+    f32 L = s <= 1.0f ? 1.0f - s : (s - 1.0f) / s;
+    u8 w[3] = { ToU8(L * 77.0f / 255.0f), ToU8(L * 150.0f / 255.0f), ToU8(L * 28.0f / 255.0f) };
+
+    f32 m[3] = { tint.r / 255.0f * b * c * sMul, tint.g / 255.0f * b * c * sMul, tint.b / 255.0f * b * c * sMul };
+    f32 mMax = m[0] > m[1] ? m[0] : m[1];
+    mMax = mMax > m[2] ? mMax : m[2];
+    if (mMax > 4.0f)
+    {
+        // past what x4 reaches: all three down alike, so the tint keeps its hue
+        for (int i = 0; i < 3; i++)
+        {
+            m[i] *= 4.0f / mMax;
+        }
+        mMax = 4.0f;
+    }
+    u8 scale = 0;
+    f32 div = 1.0f;
+    if (mMax > 2.0f)
+    {
+        scale = FX_SCALE_4;
+        div = 4.0f;
+    }
+    else if (mMax > 1.0f)
+    {
+        scale = FX_SCALE_2;
+        div = 2.0f;
+    }
+    nColor mk = { ToU8(m[0] / div), ToU8(m[1] / div), ToU8(m[2] / div), 255 };
+    u8 kSub = ToU8(c > 1.0f ? 0.5f * (c - 1.0f) / c / sMul : 0.0f);
+    u8 kAdd = ToU8(c <= 1.0f ? 0.5f * (1.0f - c) : 0.0f);
+    u8 kSat = ToU8(s);
+    u8 wiiScale = scale == FX_SCALE_4 ? NWII_CS_SCALE_4 : (scale == FX_SCALE_2 ? NWII_CS_SCALE_2 : NWII_CS_SCALE_1);
+
+    /* 3DS and PC */
+    memset(&sGrade, 0, sizeof(sGrade));
+    sGrade.tevStages = 6;
+    sGrade.blendMode = BLEND_MODE_OPAQUE;
+    for (int i = 0; i < 3; i++)
+    {
+        sGrade.texCoords[i].scaleX = sGrade.texCoords[i].scaleY = 1.0f;
+    }
+    nTevStage* st = sGrade.stages;
+    FxStage(&st[0], FX_SRC_TEXTURE0, FX_OP_R, FX_SRC_CONSTANT, 0, FX_FUNC_MODULATE, w[0]);
+    FxStage(&st[1], FX_SRC_TEXTURE0, FX_OP_G, FX_SRC_CONSTANT, FX_SRC_PREVIOUS, FX_FUNC_MULTIPLY_ADD, w[1]);
+    FxStage(&st[2], FX_SRC_TEXTURE0, FX_OP_B, FX_SRC_CONSTANT, FX_SRC_PREVIOUS, FX_FUNC_MULTIPLY_ADD, w[2]);
+    if (s <= 1.0f)
+    {
+        GradeSet(&st[3], FX_SRC_TEXTURE0, FX_SRC_CONSTANT, FX_SRC_PREVIOUS, FX_FUNC_MULTIPLY_ADD);
+        st[3].constant = (nColor){ kSat, kSat, kSat, 255 };
+    }
+    else
+    {
+        GradeSet(&st[3], FX_SRC_TEXTURE0, FX_SRC_PREVIOUS, 0, FX_FUNC_SUBTRACT);
+    }
+    int mulStage = c > 1.0f ? 5 : 4;
+    int kStage = c > 1.0f ? 4 : 5;
+    GradeSet(&st[mulStage], FX_SRC_PREVIOUS, FX_SRC_CONSTANT, 0, FX_FUNC_MODULATE);
+    st[mulStage].constant = mk;
+    st[mulStage].scale = scale;
+    GradeSet(&st[kStage], FX_SRC_PREVIOUS, FX_SRC_CONSTANT, 0, c > 1.0f ? FX_FUNC_SUBTRACT : FX_FUNC_ADD);
+    u8 k = c > 1.0f ? kSub : kAdd;
+    st[kStage].constant = (nColor){ k, k, k, 255 };
+
+    /* the Wii: K0 = the luma weights and s, K1 = k, K2 = M. GX: d +/- lerp(a, b, c) */
+    memset(&sGradeWii, 0, sizeof(sGradeWii));
+    sGradeWii.stageCount = 6;
+    for (int i = 0; i < NMAT_WII_KCOLORS; i++)
+    {
+        sGradeWii.kColors[i] = (nColor){ 255, 255, 255, 255 };
+    }
+    sGradeWii.kColors[0] = (nColor){ w[0], w[1], w[2], kSat };
+    sGradeWii.kColors[1] = (nColor){ k, k, k, 255 };
+    sGradeWii.kColors[2] = mk;
+    nWiiTevStage* ws = sGradeWii.stages;
+    WiiStage(&ws[0], NWII_TEXSWAP_A_RED, NWII_CC_ZERO, NWII_CC_TEXA, NWII_CC_KONST, NWII_CC_ZERO, 0);
+    ws[0].kColorSel = NWII_KSEL_K_R(0);
+    WiiStage(&ws[1], NWII_TEXSWAP_A_GREEN, NWII_CC_ZERO, NWII_CC_TEXA, NWII_CC_KONST, NWII_CC_CPREV, 0);
+    ws[1].kColorSel = NWII_KSEL_K_G(0);
+    WiiStage(&ws[2], NWII_TEXSWAP_A_BLUE, NWII_CC_ZERO, NWII_CC_TEXA, NWII_CC_KONST, NWII_CC_CPREV, 0);
+    ws[2].kColorSel = NWII_KSEL_K_B(0);
+    if (s <= 1.0f)
+    {
+        WiiStage(&ws[3], NWII_TEXSWAP_RGBA, NWII_CC_ZERO, NWII_CC_TEXC, NWII_CC_KONST, NWII_CC_CPREV, 0);
+        ws[3].kColorSel = NWII_KSEL_K_A(0);
+    }
+    else
+    {
+        WiiStage(&ws[3], NWII_TEXSWAP_RGBA, NWII_CC_CPREV, NWII_CC_ZERO, NWII_CC_ZERO, NWII_CC_TEXC, 0);
+        ws[3].colorOp = NWII_TEV_SUB;
+    }
+    WiiStage(&ws[mulStage], NWII_TEXSWAP_RGBA, NWII_CC_ZERO, NWII_CC_CPREV, NWII_CC_KONST, NWII_CC_ZERO, 2);
+    ws[mulStage].colorScale = wiiScale;
+    WiiStage(&ws[kStage], NWII_TEXSWAP_RGBA, NWII_CC_KONST, NWII_CC_ZERO, NWII_CC_ZERO, NWII_CC_CPREV, 1);
+    ws[kStage].colorOp = c > 1.0f ? NWII_TEV_SUB : NWII_TEV_ADD;
+    sGrade.wii = &sGradeWii;
+
+    sGradeBuilt = true;
+}
+
+/* Two layers again: the env's, and the game's code over it. */
+typedef struct
+{
+    bool on;
+    nColor tint;
+    f32 contrast, saturation, brightness;
+} Grade;
+
+static Grade sGradeEnv = { false, { 255, 255, 255, 255 }, 1.0f, 1.0f, 1.0f };
+static Grade sGradeCode = { false, { 255, 255, 255, 255 }, 1.0f, 1.0f, 1.0f };
+static bool sGradeOverride = false;
+static Grade sGradeNow = { false, { 0, 0, 0, 0 }, -1.0f, -1.0f, -1.0f };
+
+static void Grade_Resolve(void)
+{
+    const Grade* g = sGradeOverride ? &sGradeCode : &sGradeEnv;
+    bool neutral = g->tint.r == 255 && g->tint.g == 255 && g->tint.b == 255 && g->contrast == 1.0f &&
+                   g->saturation == 1.0f && g->brightness == 1.0f;
+    bool on = g->on && !neutral;
+    if (on && (!sGradeBuilt || g->tint.r != sGradeNow.tint.r || g->tint.g != sGradeNow.tint.g ||
+               g->tint.b != sGradeNow.tint.b || g->contrast != sGradeNow.contrast ||
+               g->saturation != sGradeNow.saturation || g->brightness != sGradeNow.brightness))
+    {
+        Grade_Apply(g->tint, g->contrast, g->saturation, g->brightness);
+        sGradeNow = *g;
+    }
+    sGrade_ = on;
+}
+
+void PostFx_ColorGrade(nColor tint, f32 contrast, f32 saturation, f32 brightness)
+{
+    sGradeOverride = true;
+    sGradeCode = (Grade){ true, tint, contrast, saturation, brightness };
+    Grade_Resolve();
+}
+
+void PostFx_ColorGradeOff(void)
+{
+    sGradeOverride = true;
+    sGradeCode.on = false;
+    Grade_Resolve();
+}
+
+void PostFx_ColorGradeRelease(void)
+{
+    sGradeOverride = false;
+    Grade_Resolve();
+}
+
+void PostFx_EnvColorGrade(bool on, nColor tint, f32 contrast, f32 saturation, f32 brightness)
+{
+    sGradeEnv = (Grade){ on, tint, contrast, saturation, brightness };
+    Grade_Resolve();
+}
+
+bool PostFx_ColorGradeOn(void)
+{
+    return sGrade_;
+}
+
+nMaterial* PostFx_ColorGradeMaterial(void)
+{
+    return sGrade_ ? &sGrade : NULL;
+}
+
 bool PostFx_Active(void)
 {
-    return sActive != NULL || sBloom;
+    return sActive != NULL || sBloom || sGrade_;
 }
 
 void PostFx_Compose(nTex* scene)
@@ -290,7 +490,9 @@ void PostFx_Compose(nTex* scene)
         }
     }
 
-    Platform_Pfx_Screen(scene, sActive ? sActive : &sCopy, false);
+    // an effect from PostFx_Set takes the grade's place (one pass over the picture)
+    nMaterial* pass = sActive ? sActive : (sGrade_ ? &sGrade : &sCopy);
+    Platform_Pfx_Screen(scene, pass, false);
 
     if (sBloom)
     {

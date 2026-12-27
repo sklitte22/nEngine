@@ -9,7 +9,7 @@
 /* The scene's look: ambient, two directional lights (a color, a direction and a
  * strength each: the key light is the main one, the fill light a softer second
  * one that lights the dark side; both can point anywhere), sky dome (top +
- * horizon), fog and bloom. Each scene header has ENV_COUNT envs, made in the
+ * horizon), fog, bloom and color grading. Each scene header has ENV_COUNT envs, made in the
  * editor. What shows is envCtx.cur: one env, a fade to one, or a mix of two.
  * The engine changes nothing by itself (no clock, no day and night): the game
  * decides.

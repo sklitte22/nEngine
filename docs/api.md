@@ -57,9 +57,12 @@ See [sound.md](sound.md).
 | Header | What | Main functions |
 |---|---|---|
 | `play.h` | The running game (`PlayState* play`), scene changes | `Play_SetTransition(play, SCENE_FOREST, entrance, TRANS_FADE_BLACK)`, `Play_CheckExit` |
-| `environment.h` | Light, fog and sky settings per scene | `Env_Set`, `Env_FadeTo(play, env, seconds)` |
+| `environment.h` | Light, sky, fog, bloom and color grading per scene (envs) | `Env_Set`, `Env_FadeTo(play, env, seconds)`, `Env_Lerp` |
+| `postfx.h` | Screen effects: bloom, color grading, grayscale, your own | `PostFx_Bloom`, `PostFx_ColorGrade(tint, contrast, saturation, brightness)`, `PostFx_Grayscale`, `PostFx_Set` |
 | `cutscene.h` | Cutscenes made in the editor | `Cutscene_Play`, `Cutscene_IsPlaying`, `Cutscene_Skip` |
 | `cs_func.h` | Your own functions that a cutscene can call | `CS_FUNC(name)` |
+
+See [effects.md](effects.md) for envs and screen effects.
 
 ## Saving
 

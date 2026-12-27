@@ -97,6 +97,12 @@ typedef struct
     s16 keyPitch, keyYaw;
     s16 fillPitch, fillYaw;
     f32 keyIntensity, fillIntensity;
+    // color grading (postfx.h PostFx_ColorGrade), scene file version 9
+    u8 gradeOn;
+    u8 gradeTint[3];    // 255 = as it is
+    u8 gradeContrast;   // 0..200 = 0..2
+    u8 gradeSaturation; // 0..200 = 0..2
+    u8 gradeBrightness; // 0..200 = 0..2
 } HeaderEnv;
 
 /* A start cutscene: when the player comes into the header by this spawn (an

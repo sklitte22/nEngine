@@ -75,6 +75,14 @@ void Env_Mix(const HeaderEnv* a, const HeaderEnv* b, f32 t, HeaderEnv* out)
                               b->bloomOn ? b->bloomThreshold : a->bloomThreshold, t);
     r.bloomIntensity = LerpU8(a->bloomOn ? a->bloomIntensity : 0, b->bloomOn ? b->bloomIntensity : 0, t);
 
+    // a grade off on one side: it fades from (or to) the neutral look
+    static const u8 kNeutralTint[3] = { 255, 255, 255 };
+    r.gradeOn = a->gradeOn || b->gradeOn;
+    LerpRgb(a->gradeOn ? a->gradeTint : kNeutralTint, b->gradeOn ? b->gradeTint : kNeutralTint, t, r.gradeTint);
+    r.gradeContrast = LerpU8(a->gradeOn ? a->gradeContrast : 100, b->gradeOn ? b->gradeContrast : 100, t);
+    r.gradeSaturation = LerpU8(a->gradeOn ? a->gradeSaturation : 100, b->gradeOn ? b->gradeSaturation : 100, t);
+    r.gradeBrightness = LerpU8(a->gradeOn ? a->gradeBrightness : 100, b->gradeOn ? b->gradeBrightness : 100, t);
+
     r.keyPitch = LerpAngle(a->keyPitch, b->keyPitch, t);
     r.keyYaw = LerpAngle(a->keyYaw, b->keyYaw, t);
     r.fillPitch = LerpAngle(a->fillPitch, b->fillPitch, t);
@@ -92,7 +100,8 @@ HeaderEnv* Env_Get(PlayState* play, s32 env)
         { 105, 90, 90 }, { 255, 255, 240 }, { 50, 50, 90 },
         { 60, 110, 230 }, { 190, 210, 255 }, { 190, 210, 255 },
         0, 2000.0f, 8000.0f, 0, 153, 100,
-        -45, 30, -45, 210, 1.0f, 1.0f
+        -45, 30, -45, 210, 1.0f, 1.0f,
+        0, { 255, 255, 255 }, 100, 100, 100
     };
     nScene* scene = play ? play->sceneCtx.loadedScene : NULL;
     if (!scene || !scene->header || env < 0 || env >= ENV_COUNT || play->sceneCtx.curHeader >= scene->headerCount)
@@ -218,6 +227,9 @@ void Skybox_Draw(PlayState* play)
     Fog_SetCamera(cam->eye, cam->at, camNear, camFar);
 
     PostFx_EnvBloom(env->bloomOn, env->bloomThreshold / 255.0f, env->bloomIntensity / 100.0f);
+    nColor tint = { env->gradeTint[0], env->gradeTint[1], env->gradeTint[2], 255 };
+    PostFx_EnvColorGrade(env->gradeOn, tint, env->gradeContrast / 100.0f, env->gradeSaturation / 100.0f,
+                         env->gradeBrightness / 100.0f);
 }
 
 void Environment_Init(PlayState* play)

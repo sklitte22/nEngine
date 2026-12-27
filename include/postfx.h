@@ -43,9 +43,31 @@ void PostFx_BloomRelease(void);
 bool PostFx_BloomOn(void);
 void PostFx_EnvBloom(bool on, f32 threshold, f32 intensity); // the env's (environment.c, the editor)
 
-bool PostFx_Active(void); // an effect or bloom: the world goes to a texture
+/* built-in: color grading, a look over the whole picture:
+ *   tint        multiplies each color (white = as it is; a warm or cold cast)
+ *   contrast    0..2: 1 = as it is, below 1 flatter (towards mid gray), above harder
+ *   saturation  0..2: 1 = as it is, 0 = gray, 2 = twice the color
+ *   brightness  0..2: 1 = as it is
+ * Like bloom, the scene sets it (editor: Scene Header > env > Color Grading),
+ * mixed when the env changes, and code can take over:
+ *
+ *   PostFx_ColorGrade((nColor){ 255, 230, 200, 255 }, 1.15f, 0.8f, 1.0f); // warm, old film
+ *   PostFx_ColorGradeOff();     // none, whatever the env says
+ *   PostFx_ColorGradeRelease(); // the env's again
+ *
+ * One more full-screen pass is not needed: it is drawn in the pass that puts
+ * the picture on the screen. An effect from PostFx_Set (and the grayscale)
+ * takes its place while on. */
+void PostFx_ColorGrade(nColor tint, f32 contrast, f32 saturation, f32 brightness);
+void PostFx_ColorGradeOff(void);
+void PostFx_ColorGradeRelease(void);
+bool PostFx_ColorGradeOn(void);
+nMaterial* PostFx_ColorGradeMaterial(void); // the grade on now, or NULL
+void PostFx_EnvColorGrade(bool on, nColor tint, f32 contrast, f32 saturation, f32 brightness); // the env's
 
-/* After a platform has the picture as a texture: the effect and bloom, using
+bool PostFx_Active(void); // an effect, bloom or a grade: the world goes to a texture
+
+/* After a platform has the picture as a texture: the effect (or grade) and bloom, using
  * the platform's Platform_Pfx_* below (postfx.c). */
 void PostFx_Compose(nTex* scene);
 

@@ -110,6 +110,10 @@ bare brukes som pakker brukeren legger inn selv.
 [x] Lagring: testet på ekte Wii og 3DS (meldt av eieren 2026-12-27), og på PC
 [x] Post-processing (postfx.h: gråtone, bloom, egne effekter) testet på ekte Wii og 3DS
     og på PC (meldt av eieren 2026-12-27)
+[x] Color grading (PostFx_ColorGrade: tint, kontrast, metning, lysstyrke), per env i editoren
+    (Scene Header > env > Color Grading) og fra kode; 6 TEV-stager, eget Wii-materiale,
+    ingen ekstra pass. Scenefil versjon 9. Stagene simulert mot fasit (3DS og Wii, avvik < 1,4 %)
+    [ ] Sett på ekte Wii og 3DS og på PC
 [x] Input som handlinger (tables/input_table.h + Tools > Input i editoren),
     Wii (GC-kontroll), 3DS, PC tast og gamepad
 [ ] Input: testet på ekte Wii/3DS og med gamepad på PC (bare tastatur er testet)
@@ -136,7 +140,7 @@ bare brukes som pakker brukeren legger inn selv.
         actorer leser Cutscene_GetCue(play, n). Editor: Cues i Cutscenes-fanen, markører i viewport
     [ ] cues testet i spillet med en ekte cutscene (kun enhetstest så langt; James følger cue 0)
 [~] Env:
-    [x] lys (key/fill med retning og styrke), himmel, tåke, bloom per env
+    [x] lys (key/fill med retning og styrke), himmel, tåke, bloom, color grading per env
     [x] ingen dag/natt i enginen: spillet styrer med Env_Set/FadeTo/Lerp
     [ ] lysretning som desimaltall (jevnere overganger)
 [x] Kollisjon mellom actorer (push, hitbox, hurtbox, on collision enter)
@@ -277,7 +281,8 @@ bare brukes som pakker brukeren legger inn selv.
 [~] Tutorial: kollisjon (docs/actors.md), HUD og atlas (docs/hud.md), modeller
     (docs/models.md), bygging (docs/building.md), prosjekter (docs/projects.md).
     Lyd og musikk (docs/sound.md) og materialer/TEV per plattform
-    (docs/materials.md) (2026-12-26). Mangler: cutscenes, env og lys, fonter, lagring
+    (docs/materials.md) (2026-12-26). Env, lys og skjermeffekter (docs/effects.md, 2026-12-27).
+    Mangler: cutscenes, fonter, lagring
 [x] Oversikt over API-et: docs/api.md (2026-12-26)
 [x] Blender-tillegget i repoet: tools/blender/nengine (2026-12-26), oversatt
     til engelsk, uten MM-eksempelnavn og gamle filer; make blender lager

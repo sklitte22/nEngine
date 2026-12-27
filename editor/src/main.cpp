@@ -342,7 +342,10 @@ int main()
         // The env's bloom (Scene_QueueEnvPreview sets it, for the next frame):
         // the world goes to a texture first. Not over the object view of the Material tab.
         if (MaterialEditor_ShowsObject())
+        {
             PostFx_EnvBloom(false, 0.0f, 0.0f);
+            PostFx_EnvColorGrade(false, (nColor){ 255, 255, 255, 255 }, 1.0f, 1.0f, 1.0f);
+        }
         // the cutscene's Grayscale at the timeline's frame, while the Cutscenes tab is open
         {
             float gray = 0.0f;

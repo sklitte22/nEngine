@@ -110,7 +110,7 @@ static bool WriteSceneExportBinary(Inspector* inspector, const char* exportPath)
     const unsigned char magic[4] = { 'n', 's', 'c', 'n' };
     fwrite(magic, 1, sizeof(magic), file);
 
-    u16 version = 8; // 8: each header's music at the end; 2: sky, horizon and fog in each env; 3: exits at the end; 4: bloom in each env; 5: start cutscenes at the end; 6: light directions in each env; 7: cue points at the end
+    u16 version = 9; // 9: color grading in each env; 8: each header's music at the end; 2: sky, horizon and fog in each env; 3: exits at the end; 4: bloom in each env; 5: start cutscenes at the end; 6: light directions in each env; 7: cue points at the end
 
     fwrite(&version, sizeof(u16), 1, file);
 
@@ -232,6 +232,13 @@ static bool WriteSceneExportBinary(Inspector* inspector, const char* exportPath)
             fwrite(dirs, sizeof(s16), 4, file);
             fwrite(&env->lightInfo.key.strength, sizeof(float), 1, file);
             fwrite(&env->lightInfo.fill.strength, sizeof(float), 1, file);
+
+            // version 9: color grading (HeaderEnv: on, tint 0..255, contrast, saturation, brightness 0..200)
+            u8 grade[7] = { (u8)(env->gradeOn ? 1 : 0), toU8(env->gradeTint[0], 255.0f, 255.0f),
+                            toU8(env->gradeTint[1], 255.0f, 255.0f), toU8(env->gradeTint[2], 255.0f, 255.0f),
+                            toU8(env->gradeContrast, 100.0f, 200.0f), toU8(env->gradeSaturation, 100.0f, 200.0f),
+                            toU8(env->gradeBrightness, 100.0f, 200.0f) };
+            fwrite(grade, sizeof(u8), 7, file);
         }
 
         for (int i = 0; i < inspector->camCtx.camCount; i++)

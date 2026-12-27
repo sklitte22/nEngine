@@ -41,7 +41,7 @@ static void Scene_UpgradeEnvV1(HeaderEnv* env)
     }
 }
 
-#define SCENE_FILE_VERSION 8 // the newest .nscene this engine reads (editor: export.cpp)
+#define SCENE_FILE_VERSION 9 // the newest .nscene this engine reads (editor: export.cpp)
 
 nScene* LoadnScene(const char* filename_relative)
 {
@@ -189,6 +189,19 @@ nScene* LoadnScene(const char* filename_relative)
                 env->fillYaw = ReadS16(file);
                 env->keyIntensity = ReadFloat(file);
                 env->fillIntensity = ReadFloat(file);
+            }
+            // version 9: color grading
+            env->gradeOn = 0;
+            memset(env->gradeTint, 255, 3);
+            env->gradeContrast = env->gradeSaturation = env->gradeBrightness = 100;
+            if (version >= 9)
+            {
+                env->gradeOn = ReadU8(file);
+                for (int c = 0; c < 3; c++)
+                    env->gradeTint[c] = ReadU8(file);
+                env->gradeContrast = ReadU8(file);
+                env->gradeSaturation = ReadU8(file);
+                env->gradeBrightness = ReadU8(file);
             }
         }
 

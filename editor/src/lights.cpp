@@ -358,6 +358,9 @@ void Init_Light(Inspector* inspector)
             env->bloomOn = false;
             env->bloomThreshold = 0.6f;
             env->bloomIntensity = 1.0f;
+            env->gradeOn = false;
+            env->gradeTint[0] = env->gradeTint[1] = env->gradeTint[2] = 1.0f;
+            env->gradeContrast = env->gradeSaturation = env->gradeBrightness = 1.0f;
         }
     }
 

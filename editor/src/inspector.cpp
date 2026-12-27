@@ -168,6 +168,11 @@ struct SavedEnv
     float bloomIntensity;
     float keyDir[2]; // pitch, yaw (degrees)
     float fillDir[2];
+    u8 gradeOn;
+    float gradeTint[3];
+    float gradeContrast;
+    float gradeSaturation;
+    float gradeBrightness;
 };
 #define SAVED_ENV_V1_SIZE (offsetof(SavedEnv, fogOn) + sizeof(u8) + 3) // up to fogOn, padded
 
@@ -203,6 +208,11 @@ static void EnvBlock_Write(FILE* file, Inspector* inspector)
             s.keyDir[1] = env->lightInfo.key.dir.y;
             s.fillDir[0] = env->lightInfo.fill.dir.x;
             s.fillDir[1] = env->lightInfo.fill.dir.y;
+            s.gradeOn = env->gradeOn ? 1 : 0;
+            memcpy(s.gradeTint, env->gradeTint, sizeof(s.gradeTint));
+            s.gradeContrast = env->gradeContrast;
+            s.gradeSaturation = env->gradeSaturation;
+            s.gradeBrightness = env->gradeBrightness;
             fwrite(&s, sizeof(s), 1, file);
         }
     }
@@ -229,6 +239,8 @@ static void EnvBlock_Read(FILE* file, Inspector* inspector)
             s.keyDir[1] = 30.0f;
             s.fillDir[0] = -45.0f;
             s.fillDir[1] = 210.0f;
+            s.gradeTint[0] = s.gradeTint[1] = s.gradeTint[2] = 1.0f;
+            s.gradeContrast = s.gradeSaturation = s.gradeBrightness = 1.0f;
             size_t take = size < sizeof(s) ? size : sizeof(s);
             if (fread(&s, take, 1, file) != 1)
             {
@@ -259,6 +271,11 @@ static void EnvBlock_Read(FILE* file, Inspector* inspector)
             env->lightInfo.key.dir.y = s.keyDir[1];
             env->lightInfo.fill.dir.x = s.fillDir[0];
             env->lightInfo.fill.dir.y = s.fillDir[1];
+            env->gradeOn = s.gradeOn != 0;
+            memcpy(env->gradeTint, s.gradeTint, sizeof(env->gradeTint));
+            env->gradeContrast = s.gradeContrast;
+            env->gradeSaturation = s.gradeSaturation;
+            env->gradeBrightness = s.gradeBrightness;
         }
     }
 }

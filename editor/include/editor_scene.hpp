@@ -27,6 +27,11 @@ typedef struct Environment
     bool bloomOn;
     float bloomThreshold; // 0..1: how bright glows
     float bloomIntensity; // 0..2
+    bool gradeOn;         // color grading (postfx.h PostFx_ColorGrade)
+    float gradeTint[3];   // 1 = as it is
+    float gradeContrast;  // 0..2
+    float gradeSaturation;
+    float gradeBrightness;
 } Environment;
 
 /* A start cutscene of a header (scene.h StartCutscene): by spawn -> cutscene. */
