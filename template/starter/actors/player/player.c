@@ -38,17 +38,12 @@ void Player_Init(Actor* thisx, PlayState* play)
 void Player_Update(Actor* thisx, PlayState* play)
 {
     Player* this = (Player*)thisx;
-    Input* input = &play->input;
 
-    // the stick, turned so that up is away from the camera
-    f32 x = input->cur.stick_x;
-    f32 y = input->cur.stick_y;
-    f32 amount = sqrtf(x * x + y * y) / 127.0f;
-    if (amount > 1.0f)
-        amount = 1.0f;
-    if (amount > 0.1f)
+    // the stick: how far (0..1) and where, turned so that up is away from the camera
+    f32 amount = Input_StickMagnitude(play);
+    if (amount > 0.0f)
     {
-        this->actor.world.rot.y = Camera_GetInputDirYaw(&play->mainCam) + Math_Atan2S_XY(-x, y);
+        this->actor.world.rot.y = Input_StickYaw(play) + Camera_GetYaw(play);
         this->actor.shape.rot.y = this->actor.world.rot.y;
         this->actor.speed = WALK_SPEED * amount;
     }

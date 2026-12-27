@@ -75,6 +75,11 @@ s16 Camera_GetInputDirYaw(nCamera* camera)
     return Math_Atan2S_XY(dx, dz);
 }
 
+s16 Camera_GetYaw(PlayState* play)
+{
+    return Camera_GetInputDirYaw(&play->mainCam);
+}
+
 Vec3f Camera_GetForwardDegreeOffsetPos(Vec3f position, Vec3f rotation, f32 distance)
 {
     f32 pitch = DEG2RAD * rotation.x;

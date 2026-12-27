@@ -1,7 +1,9 @@
 #include "input.h"
 
 #include "controller.h"
+#include "n_math.h"
 #include "play.h"
+#include <math.h>
 
 _Static_assert(INPUT_ACTION_COUNT <= INPUT_MAX, "tables/input_table.h: too many input actions (64 at most)");
 
@@ -228,6 +230,30 @@ bool Input_ReleasedIn(const Input* input, InputAction action)
 bool Input_Held(PlayState* play, InputAction action)
 {
     return Input_HeldIn(&play->input, action);
+}
+
+f32 Input_StickMagnitudeIn(const Input* input)
+{
+    f32 x = input->cur.stick_x;
+    f32 y = input->cur.stick_y;
+    f32 amount = sqrtf(x * x + y * y) / 127.0f;
+    if (amount < INPUT_STICK_DEADZONE)
+        return 0.0f;
+    return amount > 1.0f ? 1.0f : amount;
+}
+
+f32 Input_StickMagnitude(PlayState* play)
+{
+    return Input_StickMagnitudeIn(&play->input);
+}
+
+s16 Input_StickYaw(PlayState* play)
+{
+    f32 x = play->input.cur.stick_x;
+    f32 y = play->input.cur.stick_y;
+    if (x == 0.0f && y == 0.0f)
+        return 0;
+    return Math_Atan2S_XY(-x, y);
 }
 
 bool Input_Pressed(PlayState* play, InputAction action)

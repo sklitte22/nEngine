@@ -46,6 +46,9 @@ extern CameraFunc camFunc;
 void Camera_First_Init(nCamera* this);
 void Camera_Update(PlayState* play, nCamera* this);
 s16 Camera_GetInputDirYaw(nCamera* camera);
+/* the way play->mainCam looks, as an actor's rot.y: add it to Input_StickYaw so
+ * that up on the stick is away from the camera */
+s16 Camera_GetYaw(PlayState* play);
 Vec3f Camera_GetForwardDegreeOffsetPos(Vec3f position, Vec3f rotation, f32 distance);
 Vec3f Camera_GetForwardDegreeAngle(Vec3f rotation);
 Vec3f Camera_GetRotationDegFromEyeAt(Vec3f eye, Vec3f at);

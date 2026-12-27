@@ -156,8 +156,24 @@ and their button on each platform (`tables/input_table.h`):
 ```c
 if (Input_Pressed(play, INPUT_A)) { ... }  // this frame only
 if (Input_Held(play, INPUT_A))    { ... }  // every frame it is down
-f32 x = play->input.cur.stick_x;           // -127..127
 ```
+
+**The stick.** Most actors need only how far it is pushed and where it points:
+
+```c
+f32 amount = Input_StickMagnitude(play);       // 0..1, 0 while the stick is at rest
+if (amount > 0.0f)
+{
+    // the stick's angle + the camera's: up on the stick = away from the camera
+    this->actor.world.rot.y = Input_StickYaw(play) + Camera_GetYaw(play);
+    this->actor.speed = 5.0f * amount;
+}
+```
+
+`Input_StickYaw` is the stick's own angle (0 = up, `0x4000` = left, `0x8000` =
+down). Without `Camera_GetYaw`, up on the stick is always the world's +Z, for
+example in a game with a fixed camera. The raw values are
+`play->input.cur.stick_x` and `stick_y` (-127 to 127).
 
 ## Drawing
 
