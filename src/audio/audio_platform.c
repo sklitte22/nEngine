@@ -1,10 +1,12 @@
 /*
  * Sending the mixed sound (Audio_Mix: 32 kHz stereo s16) to the speakers.
  *
- *  PC / editor: a raylib AudioStream, filled from the main thread each frame.
- *               We hand it 48 kHz, upsampled here with cubic interpolation:
- *               left to itself it would convert the 32 kHz linearly, which
- *               dulls the highs a second time.
+ *  PC / editor: a raylib AudioStream whose callback mixes on raylib's audio
+ *               thread, as much as the sound card asks for: the frame rate
+ *               (30 or 60) and a slow frame change nothing. We hand it
+ *               48 kHz, upsampled here with cubic interpolation: left to
+ *               itself it would convert the 32 kHz linearly, which dulls the
+ *               highs a second time.
  *  Wii:         the audio interface's DMA, straight at 32 kHz (the Wii's DAC
  *               runs at 32 kHz too: nothing is resampled). A thread keeps a
  *               ring of buffers filled; the DMA interrupt moves to the next.
@@ -62,6 +64,7 @@ static void Silent_Update(void)
 #endif
 
 #if defined(__PC__)
+#include <pthread.h>
 #include <raylib.h>
 
 #define PC_STREAM_FRAMES 1536 // per buffer half: 32 ms at 48 kHz
@@ -113,10 +116,31 @@ static void Upsample(s16* out, u32 frames)
 static AudioStream sStream;
 static bool sStreamReady;
 static bool sOwnDevice;
-static s16 sBuffer[PC_STREAM_FRAMES * 2];
+
+/* raylib's audio thread: the sound card wants frames now (48 kHz stereo s16) */
+static void PcStreamCallback(void* buffer, unsigned int frames)
+{
+    Upsample((s16*)buffer, frames); // Audio_Mix takes the lock
+}
+
+/* The game (main thread) and the audio thread share the audio state. */
+static pthread_mutex_t sLock;
+static bool sLockReady;
+
+static void PcLock_Init(void)
+{
+    if (sLockReady)
+        return;
+    pthread_mutexattr_t attr;
+    pthread_mutexattr_init(&attr);
+    pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
+    sLockReady = pthread_mutex_init(&sLock, &attr) == 0;
+    pthread_mutexattr_destroy(&attr);
+}
 
 void AudioPlatform_Init(void)
 {
+    PcLock_Init();
     if (!IsAudioDeviceReady())
     {
         InitAudioDevice();
@@ -134,19 +158,14 @@ void AudioPlatform_Init(void)
     sStreamReady = IsAudioStreamValid(sStream);
     if (sStreamReady)
     {
+        SetAudioStreamCallback(sStream, PcStreamCallback);
         PlayAudioStream(sStream);
     }
 }
 
 void AudioPlatform_Update(void)
 {
-    if (!sStreamReady)
-        return;
-    while (IsAudioStreamProcessed(sStream))
-    {
-        Upsample(sBuffer, PC_STREAM_FRAMES);
-        UpdateAudioStream(sStream, sBuffer, PC_STREAM_FRAMES);
-    }
+    // nothing: the audio thread pulls what it needs (PcStreamCallback)
 }
 
 void AudioPlatform_Shutdown(void)
@@ -168,13 +187,18 @@ bool AudioPlatform_HasOutput(void)
     return sStreamReady;
 }
 
-// one thread: nothing to lock
 void AudioPlatform_Lock(void)
 {
+    if (!sLockReady)
+        PcLock_Init(); // an Audio_* call before AudioPlatform_Init (the main thread: no race)
+    if (sLockReady)
+        pthread_mutex_lock(&sLock);
 }
 
 void AudioPlatform_Unlock(void)
 {
+    if (sLockReady)
+        pthread_mutex_unlock(&sLock);
 }
 
 #elif defined(__WII__)
