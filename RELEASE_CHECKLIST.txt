@@ -291,7 +291,7 @@ bare brukes som pakker brukeren legger inn selv.
         Python + Pillow, devkitPro/ARM/PPC, libctru/citro3d/libogc,
         emulatorer og Blender, med hvordan de installeres; åpner seg selv
         når noe editoren trenger mangler (2026-12-26)
-    [ ] Ferdig nedlasting per OS (zip med editor-app, motor og maler)
+    [~] Ferdig nedlasting per OS (zip med editor-app, motor og maler) (macOS: nengine-0.1.1.zip på GitHub 2026-12-27; Windows/Linux gjenstår)
 [x] Kom i gang: docs/getting_started.md (prosjekt, Play, egen actor, 3DS, Wii)
     (2026-12-26). Kodeeksemplene kompilerer; stegene ikke fulgt av et menneske ennå
 [~] Tutorial: props: i docs/actors.md (kort); en grundig nybegynnerversjon mangler
@@ -325,10 +325,10 @@ bare brukes som pakker brukeren legger inn selv.
 
 9. SISTE STEG FØR PUBLISERING
 -----------------------------
-[ ] Klon repoet på nytt i en tom mappe og bygg alt fra bunnen etter README
+[~] Klon repoet på nytt i en tom mappe og bygg alt fra bunnen etter README (editoren bygget fra ny klone og fra zip-en 2026-12-27; Wii/3DS fra ny klone gjenstår)
 [ ] Kjør eksempelspillet på PC, Dolphin, Wii og 3DS
-[ ] Versjonsnummer (f.eks. 0.1.0) og en kort liste over hva som finnes
-[~] Lag en ren git-historikk / et nytt offentlig repo (ren historikk: main; repoet mangler)
+[x] Versjonsnummer (f.eks. 0.1.0) og en kort liste over hva som finnes (v0.1.1 med notater på GitHub 2026-12-27)
+[x] Lag en ren git-historikk / et nytt offentlig repo (main på github.com/sklitte22/nEngine)
 [x] Raskere bygg: make bruker alle kjerner (-j), tex2c.py skriver bare bilder som er endret
     (bygg uten endringer: 6,9 s -> 0,6 s), static-funksjoner i headere er inline
     (3DS-advarsler: 408 -> 22)
