@@ -92,4 +92,16 @@ bool Platform_PostFx_Begin(void);
 #endif
 void Platform_PostFx_End(void);
 
+#if !defined(__3DS__) && !defined(__WII__)
+/* PC (the editor's helpers, F1's lines): after Platform_PostFx_End, what is
+ * drawn between these goes over the effect, untouched by it (no bloom, no
+ * grading), and the world still hides it (its depth is the world's).
+ * Returns false when no effect is on: draw straight to the screen then.
+ *   bool layer = Platform_PostFx_OverlayBegin();
+ *   ... BeginMode3D, lines, EndMode3D ...
+ *   if (layer) Platform_PostFx_OverlayEnd(); */
+bool Platform_PostFx_OverlayBegin(void);
+void Platform_PostFx_OverlayEnd(void);
+#endif
+
 #endif

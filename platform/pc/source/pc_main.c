@@ -105,9 +105,6 @@ int main(int argc, char** argv)
         rlSetMatrixProjection(customProjection);
 
         Game_Draw(state);
-#ifdef NE_DEBUG
-        DevTools_Draw3D(play);
-#endif
         // DrawCollisionTriangle3D(play->colCtx.colHeader, 0);
 
         EndMode3D();
@@ -115,6 +112,18 @@ int main(int argc, char** argv)
         {
             Platform_PostFx_End(); // the effect over the world, under the HUD
         }
+#ifdef NE_DEBUG
+        // F1's lines over the effect (no bloom or grading on them); the world still hides them
+        {
+            bool layer = postFx && Platform_PostFx_OverlayBegin();
+            BeginMode3D(camera);
+            rlSetMatrixProjection(customProjection);
+            DevTools_Draw3D(play);
+            EndMode3D();
+            if (layer)
+                Platform_PostFx_OverlayEnd();
+        }
+#endif
         Hud_Draw(play);
         Debug_TextRender();
 #ifdef NE_DEBUG

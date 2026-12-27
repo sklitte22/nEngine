@@ -370,8 +370,6 @@ int main()
         gLayout.shown = inspector.currentMap != NULL; // the panels (drawn later this frame) frame the view
         Viewport_Begin3D(inspector.camera);
 
-        DrawViewPortSettings(&viewport, &inspector);
-
         Cutscene_Update(&inspector);
 
         Engine_DrawLights(shader0, inspector.lightInfo, &inspector);
@@ -467,7 +465,6 @@ int main()
                               viewport.showSky && !viewport.camera.orthographic, viewport.showFog);
         Mesh_Rendering();
         Scene_EndEnvPreview();
-        CollisionView_Draw(&inspector); // over the scene: never fights its faces
 
         SelectableRef* currentSelection =
             Select_GetSelectedRef(&inspector);
@@ -530,10 +527,22 @@ int main()
             }
         }
 
-        MaterialEditor_DrawSceneHighlight(&inspector);
         Viewport_End3D();
         if (postFx)
             Platform_PostFx_End(); // the effect over the world, under the panels
+
+        // the editor's helpers (grid, gizmos, paths, collision, highlights) over the
+        // effect: no bloom or grading on them, and the world still hides them
+        {
+            bool layer = postFx && Platform_PostFx_OverlayBegin();
+            Viewport_Begin3D(inspector.camera);
+            DrawViewPortSettings(&viewport, &inspector);
+            CollisionView_Draw(&inspector); // over the scene: never fights its faces
+            MaterialEditor_DrawSceneHighlight(&inspector);
+            Viewport_End3D();
+            if (layer)
+                Platform_PostFx_OverlayEnd();
+        }
         Viewport_ResetClipPlanes();
         if (inspector.previewCameraActive && viewport.showCameraPreview && !MaterialEditor_ShowsObject())
         {

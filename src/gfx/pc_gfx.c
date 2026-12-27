@@ -922,6 +922,12 @@ f32 Platform_GetDeltaTime(void)
  * PC: the world is drawn into a render texture the size of the window; the
  * effect's material (shader0, texture 0 = that texture) draws it to the screen. */
 #include "postfx.h"
+#ifdef __APPLE__
+#define GL_SILENCE_DEPRECATION
+#include <OpenGL/gl.h>
+#else
+#include <GL/gl.h>
+#endif
 
 static RenderTexture2D sPostRT = { 0 };
 static nTex sPostTex;
@@ -1012,6 +1018,74 @@ void Platform_PostFx_End(void)
 {
     EndTextureMode();
     PostFx_Compose(Pfx_AsTex(&sPostTex, &sPostRT));
+}
+
+/* Helper lines over the effect (postfx.h): a layer of their own whose depth is
+ * the world's (sPostRT's renderbuffer, borrowed), cleared to nothing, then laid
+ * over the screen. Premultiplied, so see-through lines mix right. */
+static RenderTexture2D sOverlayRT;
+static bool sOverlayOn;
+
+static void Overlay_Free(void)
+{
+    if (sOverlayRT.id == 0)
+        return;
+    // give the borrowed depth back first: rlUnloadFramebuffer deletes an attached one
+    rlFramebufferAttach(sOverlayRT.id, 0, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_RENDERBUFFER, 0);
+    rlUnloadFramebuffer(sOverlayRT.id);
+    rlUnloadTexture(sOverlayRT.texture.id);
+    memset(&sOverlayRT, 0, sizeof(sOverlayRT));
+}
+
+bool Platform_PostFx_OverlayBegin(void)
+{
+    sOverlayOn = false;
+    if (sPostRT.id == 0 || !PostFx_Active())
+        return false; // no effect this frame: the world's depth is the screen's, draw straight there
+    int w = sPostRT.texture.width, h = sPostRT.texture.height;
+    // sPostRT is made again only for a new size: then this layer is too
+    if (sOverlayRT.id == 0 || sOverlayRT.texture.width != w || sOverlayRT.texture.height != h ||
+        sOverlayRT.depth.id != sPostRT.depth.id)
+    {
+        Overlay_Free();
+        sOverlayRT.id = rlLoadFramebuffer();
+        sOverlayRT.texture.id = rlLoadTexture(NULL, w, h, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8, 1);
+        sOverlayRT.texture.width = w;
+        sOverlayRT.texture.height = h;
+        sOverlayRT.texture.mipmaps = 1;
+        sOverlayRT.texture.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+        sOverlayRT.depth = sPostRT.depth;
+        rlFramebufferAttach(sOverlayRT.id, sOverlayRT.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0);
+        rlFramebufferAttach(sOverlayRT.id, sPostRT.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_RENDERBUFFER, 0);
+        if (!rlFramebufferComplete(sOverlayRT.id))
+        {
+            Overlay_Free();
+            return false;
+        }
+    }
+    BeginTextureMode(sOverlayRT);
+    // the colour only: the depth is the world's, kept
+    rlClearColor(0, 0, 0, 0);
+    glClear(GL_COLOR_BUFFER_BIT);
+    // straight alpha in, premultiplied colour and summed coverage out
+    rlSetBlendFactorsSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_FUNC_ADD, GL_FUNC_ADD);
+    BeginBlendMode(BLEND_CUSTOM_SEPARATE);
+    sOverlayOn = true;
+    return true;
+}
+
+void Platform_PostFx_OverlayEnd(void)
+{
+    if (!sOverlayOn)
+        return;
+    sOverlayOn = false;
+    EndBlendMode();
+    EndTextureMode();
+    float w = (float)sOverlayRT.texture.width, h = (float)sOverlayRT.texture.height;
+    BeginBlendMode(BLEND_ALPHA_PREMULTIPLY);
+    DrawTexturePro(sOverlayRT.texture, (Rectangle){ 0, 0, w, -h },
+                   (Rectangle){ 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() }, (Vector2){ 0, 0 }, 0.0f, WHITE);
+    EndBlendMode();
 }
 
 /* debug_draw.h: one line on the screen, in the HUD's pass */
