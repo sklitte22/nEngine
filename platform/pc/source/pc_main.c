@@ -52,6 +52,10 @@ int main(int argc, char** argv)
     DevTools_Init(); // F1 (debug builds only)
 #endif
 
+#ifdef NE_DEBUG
+    Platform_PostFx_Always(true);         // F1's lines get the world's depth in their own layer,
+    Platform_PostFx_OverlayThickness(2);  // two pixels thick, over any effect
+#endif
     while (!WindowShouldClose()) // Detect window close button or ESC key
     {
         gDeltaTime = GetFrameTime();

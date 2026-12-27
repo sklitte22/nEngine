@@ -86,9 +86,18 @@ void Viewport_Begin3D(Camera camera)
     rlPushMatrix();
     rlLoadIdentity();
     double aspect = (double)r.width / (double)std::max(1.0f, r.height);
-    double top = rlGetCullDistanceNear() * tan(camera.fovy * 0.5 * DEG2RAD);
-    double right = top * aspect;
-    rlFrustum(-right, right, -top, top, rlGetCullDistanceNear(), rlGetCullDistanceFar());
+    if (camera.projection == CAMERA_ORTHOGRAPHIC)
+    {
+        double top = camera.fovy / 2.0;
+        double right = top * aspect;
+        rlOrtho(-right, right, -top, top, rlGetCullDistanceNear(), rlGetCullDistanceFar());
+    }
+    else
+    {
+        double top = rlGetCullDistanceNear() * tan(camera.fovy * 0.5 * DEG2RAD);
+        double right = top * aspect;
+        rlFrustum(-right, right, -top, top, rlGetCullDistanceNear(), rlGetCullDistanceFar());
+    }
 
     rlMatrixMode(RL_MODELVIEW);
     rlLoadIdentity();
@@ -132,8 +141,9 @@ ViewportSettings GetDefaultViewportSettings()
     settings.showCameraPreview = true;
     settings.camera.orthographic = false;
 
-    settings.grid.slices = 10;
-    settings.grid.spacing = 1.0f;
+    settings.grid.slices = 20;     // 20 squares out each way:
+    settings.grid.spacing = 50.0f; // half a door each, 2000 units across
+    settings.lineThickness = 2;
     settings.grid.show = true;
     settings.showSky = true;
     settings.showFog = false;
@@ -553,6 +563,21 @@ void Viewport_DrawWindowMenu(ViewportSettings* viewport)
             ImGui::TextDisabled("fovy %.0f, near 1, far 10000", pf.fovy);
         else
             ImGui::TextDisabled("fovy = camera fov, near 1, far 10000");
+        ImGui::EndMenu();
+    }
+
+    if (ImGui::BeginMenu("Grid and Lines"))
+    {
+        ImGui::Checkbox("Show grid", &viewport->grid.show);
+        ImGui::SetNextItemWidth(140);
+        ImGui::DragFloat("Square size", &viewport->grid.spacing, 1.0f, 1.0f, 1000.0f, "%.0f");
+        ImGui::SetItemTooltip("World units between the lines (a door is 100)");
+        ImGui::SetNextItemWidth(140);
+        ImGui::DragInt("Squares out", &viewport->grid.slices, 0.2f, 1, 200);
+        ImGui::SetItemTooltip("How many squares from the middle to each edge");
+        ImGui::SetNextItemWidth(140);
+        ImGui::SliderInt("Line thickness", &viewport->lineThickness, 1, 4);
+        ImGui::SetItemTooltip("The grid, gizmos, paths and collision lines, in pixels");
         ImGui::EndMenu();
     }
 

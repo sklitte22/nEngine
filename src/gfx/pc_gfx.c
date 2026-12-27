@@ -1003,14 +1003,30 @@ void Platform_Pfx_Screen(nTex* src, nMaterial* mat, bool add)
     }
 }
 
+static bool sPfxAlways;    // Platform_PostFx_Always: through the texture with no effect too
+static bool sPfxThisFrame; // the world went to sPostRT this frame (its depth is there)
+static int sOverlayThick = 1;
+
+void Platform_PostFx_Always(bool on)
+{
+    sPfxAlways = on;
+}
+
+void Platform_PostFx_OverlayThickness(int pixels)
+{
+    sOverlayThick = pixels < 1 ? 1 : (pixels > 4 ? 4 : pixels);
+}
+
 bool Platform_PostFx_Begin(void)
 {
-    if (!PostFx_Active())
+    sPfxThisFrame = false;
+    if (!PostFx_Active() && !sPfxAlways)
     {
         return false;
     }
     Pfx_FitRT(&sPostRT, GetScreenWidth(), GetScreenHeight());
     BeginTextureMode(sPostRT);
+    sPfxThisFrame = true;
     return true;
 }
 
@@ -1040,8 +1056,8 @@ static void Overlay_Free(void)
 bool Platform_PostFx_OverlayBegin(void)
 {
     sOverlayOn = false;
-    if (sPostRT.id == 0 || !PostFx_Active())
-        return false; // no effect this frame: the world's depth is the screen's, draw straight there
+    if (sPostRT.id == 0 || !sPfxThisFrame)
+        return false; // the world went straight to the screen: its depth is there, draw straight there
     int w = sPostRT.texture.width, h = sPostRT.texture.height;
     // sPostRT is made again only for a new size: then this layer is too
     if (sOverlayRT.id == 0 || sOverlayRT.texture.width != w || sOverlayRT.texture.height != h ||
@@ -1074,6 +1090,28 @@ bool Platform_PostFx_OverlayBegin(void)
     return true;
 }
 
+/* thicker lines: each pixel the strongest of the size x size pixels around it
+ * (OpenGL core has no wide lines; this widens every helper at once) */
+static const char* kThickFs =
+    "#version 330\n"
+    "in vec2 fragTexCoord;\n"
+    "uniform sampler2D texture0;\n"
+    "uniform vec2 texel;\n"
+    "uniform int size;\n"
+    "out vec4 finalColor;\n"
+    "void main()\n"
+    "{\n"
+    "    vec4 m = vec4(0.0);\n"
+    "    float o = float(size - 1) * 0.5;\n"
+    "    for (int y = 0; y < 4; y++)\n"
+    "        for (int x = 0; x < 4; x++)\n"
+    "            if (x < size && y < size)\n"
+    "                m = max(m, texture(texture0, fragTexCoord + (vec2(float(x), float(y)) - o) * texel));\n"
+    "    finalColor = m;\n"
+    "}\n";
+static Shader sThickShader;
+static bool sThickTried;
+
 void Platform_PostFx_OverlayEnd(void)
 {
     if (!sOverlayOn)
@@ -1082,10 +1120,30 @@ void Platform_PostFx_OverlayEnd(void)
     EndBlendMode();
     EndTextureMode();
     float w = (float)sOverlayRT.texture.width, h = (float)sOverlayRT.texture.height;
+
+    bool thick = false;
+    if (sOverlayThick > 1)
+    {
+        if (!sThickTried)
+        {
+            sThickTried = true;
+            sThickShader = LoadShaderFromMemory(NULL, kThickFs);
+        }
+        if (IsShaderValid(sThickShader))
+        {
+            float texel[2] = { 1.0f / w, 1.0f / h };
+            SetShaderValue(sThickShader, GetShaderLocation(sThickShader, "texel"), texel, SHADER_UNIFORM_VEC2);
+            SetShaderValue(sThickShader, GetShaderLocation(sThickShader, "size"), &sOverlayThick, SHADER_UNIFORM_INT);
+            BeginShaderMode(sThickShader);
+            thick = true;
+        }
+    }
     BeginBlendMode(BLEND_ALPHA_PREMULTIPLY);
     DrawTexturePro(sOverlayRT.texture, (Rectangle){ 0, 0, w, -h },
                    (Rectangle){ 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() }, (Vector2){ 0, 0 }, 0.0f, WHITE);
     EndBlendMode();
+    if (thick)
+        EndShaderMode();
 }
 
 /* debug_draw.h: one line on the screen, in the HUD's pass */

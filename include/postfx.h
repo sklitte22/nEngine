@@ -96,12 +96,18 @@ void Platform_PostFx_End(void);
 /* PC (the editor's helpers, F1's lines): after Platform_PostFx_End, what is
  * drawn between these goes over the effect, untouched by it (no bloom, no
  * grading), and the world still hides it (its depth is the world's).
- * Returns false when no effect is on: draw straight to the screen then.
+ * Returns false when the world went straight to the screen (no effect, and
+ * Platform_PostFx_Always off): draw straight there then.
  *   bool layer = Platform_PostFx_OverlayBegin();
  *   ... BeginMode3D, lines, EndMode3D ...
  *   if (layer) Platform_PostFx_OverlayEnd(); */
 bool Platform_PostFx_OverlayBegin(void);
 void Platform_PostFx_OverlayEnd(void);
+/* the world through the texture even with no effect on, so the layer above
+ * always has its depth (the editor, F1) */
+void Platform_PostFx_Always(bool on);
+/* how thick the layer's lines are drawn, 1..4 pixels (1 = as drawn) */
+void Platform_PostFx_OverlayThickness(int pixels);
 #endif
 
 #endif

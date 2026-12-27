@@ -23,8 +23,8 @@ typedef struct EditorCamera
 typedef struct Grid
 {
     bool show;
-    int slices;
-    float spacing;
+    int slices;    // lines out from the middle each way
+    float spacing; // world units between lines (a door is 100)
 } Grid;
 
 typedef struct ViewportSettings
@@ -37,6 +37,7 @@ typedef struct ViewportSettings
     bool showFog; // and its fog (the Camera Preview always shows both)
     bool showBloom; // and its bloom
     bool showGrade; // and its color grading
+    int lineThickness; // the helpers' lines (grid, gizmos, collision), 1..4 pixels
     EditorCamera camera;
     Vector3 backgroundColor;
     RenderTexture2D cameraPreview;

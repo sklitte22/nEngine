@@ -254,6 +254,31 @@ void Init_Light()
 
 Vector3 prevDragPos;
 
+/* G moves the selection; X, Y or Z while moving lock it to that axis through
+ * where it started (the same key again frees it). */
+static int sDragAxis = -1; // -1: free (on the ground under the mouse), 0 X, 1 Y, 2 Z
+
+static Vector3 AxisDir(int axis)
+{
+    return axis == 0 ? (Vector3){ 1, 0, 0 } : (axis == 1 ? (Vector3){ 0, 1, 0 } : (Vector3){ 0, 0, 1 });
+}
+
+/* the point on the line origin + t * dir nearest to the ray; false if they run side by side */
+static bool AxisPointNearRay(Vector3 origin, Vector3 dir, Ray ray, Vector3* out)
+{
+    Vector3 w0 = Vector3Subtract(origin, ray.position);
+    float b = Vector3DotProduct(dir, ray.direction);
+    float c = Vector3DotProduct(ray.direction, ray.direction);
+    float d = Vector3DotProduct(dir, w0);
+    float e = Vector3DotProduct(ray.direction, w0);
+    float denom = Vector3DotProduct(dir, dir) * c - b * b;
+    if (fabsf(denom) < 1e-6f)
+        return false;
+    float t = (b * e - c * d) / denom;
+    *out = Vector3Add(origin, Vector3Scale(dir, t));
+    return true;
+}
+
 #define WINDOW_SIZE_SCALE 3.0f
 
 int main()
@@ -308,6 +333,7 @@ int main()
     Project_Startup(&inspector, &viewport.camera); // back in the scene after an auto reload
     SetupCheck_Startup();                          // opens only when a must-have tool is missing
 
+    Platform_PostFx_Always(true); // the world through a texture: the helpers' layer gets its depth
     while (!WindowShouldClose())
     {
         // Cmd+Q (macOS): run as a plain binary, the window has no app menu with Quit
@@ -471,21 +497,43 @@ int main()
 
         if (currentSelection != NULL)
         {
-            if (IsKeyPressed(KEY_G) && !SoundEditor_WantsKeys() && !InputEditor_WantsKeys())
+            bool keysFree = !SoundEditor_WantsKeys() && !InputEditor_WantsKeys() && !ImGui::GetIO().WantTextInput;
+            if (IsKeyPressed(KEY_G) && keysFree)
             {
                 inspector.dragActorMode = !inspector.dragActorMode;
-                Debug_Log("%d", inspector.dragActorMode);
+                sDragAxis = -1;
+                if (inspector.dragActorMode)
+                    Status_Set(STATUS_INFO, "Moving: X, Y or Z locks an axis (again: free). Click to place, Esc to cancel.");
             }
 
             if (inspector.dragActorMode)
             {
+                bool cmd = IsKeyDown(KEY_LEFT_SUPER) || IsKeyDown(KEY_RIGHT_SUPER) ||
+                           IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
+                if (keysFree && !cmd)
+                {
+                    const int keys[3] = { KEY_X, KEY_Y, KEY_Z };
+                    for (int a = 0; a < 3; a++)
+                    {
+                        if (IsKeyPressed(keys[a]))
+                        {
+                            sDragAxis = sDragAxis == a ? -1 : a;
+                            *currentSelection->posPtr = prevDragPos; // from where it started
+                        }
+                    }
+                }
+
                 Ray ray = Viewport_MouseRay(GetMousePosition(), inspector.camera);
                 Vector3 hitPoint;
-
-                if (Editor_RaycastCollision(
-                        inspector.colCtx.colHeader,
-                        ray,
-                        &hitPoint))
+                if (sDragAxis >= 0)
+                {
+                    if (AxisPointNearRay(prevDragPos, AxisDir(sDragAxis), ray, &hitPoint))
+                        *currentSelection->posPtr = hitPoint;
+                }
+                else if (Editor_RaycastCollision(
+                             inspector.colCtx.colHeader,
+                             ray,
+                             &hitPoint))
                 {
                     *currentSelection->posPtr = hitPoint;
                 }
@@ -493,6 +541,8 @@ int main()
                 if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
                 {
                     inspector.dragActorMode = 0;
+                    sDragAxis = -1;
+                    Status_Clear();
                     Undo_RecordMove(currentSelection->type, currentSelection->index,
                                     prevDragPos, *currentSelection->posPtr);
                 }
@@ -501,6 +551,8 @@ int main()
                 {
                     *currentSelection->posPtr = prevDragPos;
                     inspector.dragActorMode = 0;
+                    sDragAxis = -1;
+                    Status_Clear();
                 }
             }
             else
@@ -534,9 +586,17 @@ int main()
         // the editor's helpers (grid, gizmos, paths, collision, highlights) over the
         // effect: no bloom or grading on them, and the world still hides them
         {
+            Platform_PostFx_OverlayThickness(viewport.lineThickness);
             bool layer = postFx && Platform_PostFx_OverlayBegin();
             Viewport_Begin3D(inspector.camera);
             DrawViewPortSettings(&viewport, &inspector);
+            if (inspector.dragActorMode && sDragAxis >= 0)
+            {
+                // the locked axis through where the move started, in the axis' colour
+                const Color axisColors[3] = { (Color){ 235, 70, 70, 255 }, (Color){ 90, 220, 90, 255 }, (Color){ 80, 140, 255, 255 } };
+                Vector3 d = Vector3Scale(AxisDir(sDragAxis), 100000.0f);
+                DrawLine3D(Vector3Subtract(prevDragPos, d), Vector3Add(prevDragPos, d), axisColors[sDragAxis]);
+            }
             CollisionView_Draw(&inspector); // over the scene: never fights its faces
             MaterialEditor_DrawSceneHighlight(&inspector);
             Viewport_End3D();

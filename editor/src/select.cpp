@@ -86,8 +86,9 @@ void Select_UpdateAll(Inspector* inspector)
 {
     Undo_Update(inspector);
 
-    // X deletes what is selected (not while typing in a text field).
-    if (IsKeyPressed(KEY_X) && gSelected.type != SELECTION_NONE && !ImGui::GetIO().WantTextInput && !SoundEditor_WantsKeys() && !InputEditor_WantsKeys() && !AtlasEditor_WantsKeys() && !HudEditor_WantsKeys())
+    // X deletes what is selected (not while typing in a text field, nor while
+    // moving it with G: there X locks the move to the X axis).
+    if (IsKeyPressed(KEY_X) && gSelected.type != SELECTION_NONE && !inspector->dragActorMode && !ImGui::GetIO().WantTextInput && !SoundEditor_WantsKeys() && !InputEditor_WantsKeys() && !AtlasEditor_WantsKeys() && !HudEditor_WantsKeys())
     {
         Select_DeleteObject(inspector, gSelected.type, gSelected.index);
     }
