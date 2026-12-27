@@ -143,6 +143,8 @@ static void* frameBuffer[2] = { NULL, NULL };
 
 // screen refreshes so far (VIDEO_SetPostRetraceCallback): for GAME_FPS_WII
 static volatile u32 sRetraceCount = 0;
+// how long the last frame was on screen, in seconds (screen refreshes / rate)
+static f32 sFrameTime = 0.0f;
 static void CountRetrace(u32 retraceCnt)
 {
     (void)retraceCnt;
@@ -247,7 +249,9 @@ int main(int argc, char** argv)
     {
         WPAD_ScanPads();
         PAD_ScanPads();
-        gDeltaTime = Platform_GetDeltaTime();
+        // the time the last frame was on screen, counted in screen refreshes
+        // (set at the flip below): steady, where a clock read here jitters
+        gDeltaTime = sFrameTime > 0.0f ? sFrameTime : 1.0f / (f32)Game_TargetFps();
         Play_SetFrameTime(play, gDeltaTime);
         gGfxFrame++;
 
@@ -344,21 +348,29 @@ int main(int argc, char** argv)
         GX_SetColorUpdate(GX_TRUE);
         GX_CopyDisp(frameBuffer[fb], GX_TRUE);
 
-        VIDEO_SetNextFramebuffer(frameBuffer[fb]);
-        VIDEO_Flush();
-        // config/game.h GAME_FPS_WII: at 30 a frame lasts two screen refreshes
-        // (counted from the last frame, so a slow frame does not wait two more)
+        // config/game.h GAME_FPS_WII: at 30 a frame lasts two screen refreshes.
+        // The new frame is handed over one refresh before its turn and shown on
+        // the refresh itself, so every frame is on screen just as long. (Handed
+        // over as soon as it was drawn, a frame drawn in about one refresh was
+        // shown after one or after three, by turns: jerky movement.)
         {
             u32 refresh = (rmode->viTVMode >> 2) == VI_PAL ? 50 : 60;
             u32 vsyncs = (u32)((refresh + Game_TargetFps() / 2) / Game_TargetFps());
             if (vsyncs < 1)
                 vsyncs = 1;
-            static u32 lastRetrace = 0;
-            do
+            static u32 lastFlip = 0;
+            while (sRetraceCount - lastFlip < vsyncs - 1)
             {
                 VIDEO_WaitVSync();
-            } while (sRetraceCount - lastRetrace < vsyncs);
-            lastRetrace = sRetraceCount;
+            }
+            VIDEO_SetNextFramebuffer(frameBuffer[fb]);
+            VIDEO_Flush();
+            VIDEO_WaitVSync(); // shown from this refresh
+            u32 shown = sRetraceCount - lastFlip;
+            if (lastFlip == 0 || shown > (u32)refresh / 4)
+                shown = vsyncs; // the first frame, or a long stop (loading): one frame's time
+            sFrameTime = (f32)shown / (f32)refresh;
+            lastFlip = sRetraceCount;
         }
     }
 
