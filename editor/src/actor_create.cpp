@@ -36,12 +36,10 @@ static const char* kEngineNames[] = { "Actor", "ActorProp", "Anim", "AnimPlayer"
 static bool sOpen = false;
 static char sName[64] = "";
 static char sDebugName[64] = "";
-static int sObject = 0;   // index in sObjects (0 = keep the template's)
 static int sCategory = 0; // index in sCategories (0 = keep the template's)
 static std::string sStatus;
 static bool sStatusError = false;
 
-static std::vector<std::string> sObjects;    // OBJECT_* enums from the object table
 static std::vector<std::string> sCategories; // ACTOR_CATEGORY_*
 
 static std::string Path(const std::string& rel)
@@ -82,15 +80,7 @@ static bool Exists(const std::string& path)
 
 static void ScanTables()
 {
-    sObjects.assign(1, "(as in the template)");
     std::string text;
-    if (ReadFile(GamePath("tables/object_table.h"), &text))
-    {
-        std::regex re(R"(DEFINE_OBJECT(?:_KEEP)?\s*\(\s*(\w+)\s*,)");
-        for (std::sregex_iterator it(text.begin(), text.end(), re), end; it != end; ++it)
-            sObjects.push_back((*it)[1].str());
-    }
-
     sCategories.assign(1, "(as in the template)");
     if (ReadFile(Path("include/actor.h"), &text))
     {
@@ -207,8 +197,6 @@ static std::string FromTemplate(std::string text, const NewActor& a, bool header
     if (!header)
     {
         text = std::regex_replace(text, std::regex(R"(\.id\s*=\s*\w+)"), ".id = " + a.idEnum);
-        if (sObject > 0 && sObject < (int)sObjects.size())
-            text = std::regex_replace(text, std::regex(R"(\.objectId\s*=\s*\w+)"), ".objectId = " + sObjects[sObject]);
         if (sCategory > 0 && sCategory < (int)sCategories.size())
             text = std::regex_replace(text, std::regex(R"(\.type\s*=\s*\w+)"), ".type = " + sCategories[sCategory]);
     }
@@ -309,15 +297,8 @@ void ActorCreate_Draw(void)
                                           ImGuiInputTextFlags_EnterReturnsTrue);
     ImGui::InputTextWithHint("Debug name", "shown in the editor (default: the name)", sDebugName, sizeof(sDebugName));
 
-    if (sObjects.empty())
+    if (sCategories.empty())
         ScanTables();
-    if (ImGui::BeginCombo("Object", sObjects[sObject < (int)sObjects.size() ? sObject : 0].c_str()))
-    {
-        for (int i = 0; i < (int)sObjects.size(); i++)
-            if (ImGui::Selectable(sObjects[i].c_str(), sObject == i))
-                sObject = i;
-        ImGui::EndCombo();
-    }
     if (ImGui::BeginCombo("Category", sCategories[sCategory < (int)sCategories.size() ? sCategory : 0].c_str()))
     {
         for (int i = 0; i < (int)sCategories.size(); i++)
@@ -333,6 +314,8 @@ void ActorCreate_Draw(void)
         ImGui::Text("Struct / functions: %s, %s_Init, ...", a.type.c_str(), a.type.c_str());
         ImGui::Text("Files:   %s/%s.c, .h", a.dir.c_str(), a.snake.c_str());
         ImGui::Text("Table:   DEFINE_ACTOR(%s, %s, \"%s\")", a.type.c_str(), a.idEnum.c_str(), a.debug.c_str());
+        ImGui::TextDisabled("Model: as in the template (OBJECT_NONE). Set .objectId in the code to an\n"
+                            "OBJECT_ from tables/object_table.h (Blender's Export Object adds them).");
     }
     else if (sName[0])
     {
