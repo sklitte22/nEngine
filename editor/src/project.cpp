@@ -766,6 +766,13 @@ static void RestoreSession(Inspector* inspector)
 static void UpdateReload(Inspector* inspector)
 {
     static CodeSnapshot sBase = ScanGameCode();
+    static bool sNoted = false;
+    if (!sNoted)
+    {
+        sNoted = true;
+        Shell_Note("auto reload watches " + std::to_string(sBase.count) + " code files in " + kGame +
+                   (sAutoReload ? "" : " (Auto Reload is off)"));
+    }
     static double sNextScan = 0.0, sChangedAt = -1.0;
     static long long sExeBefore = 0;
     double now = ImGui::GetTime();
@@ -804,6 +811,7 @@ static void UpdateReload(Inspector* inspector)
     CodeSnapshot snap = ScanGameCode();
     if (snap != sBase)
     {
+        Shell_Note("game code changed (" + std::to_string(snap.count) + " files)");
         sBase = snap;
         sChangedAt = now; // wait for the saves to settle
         return;

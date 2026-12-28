@@ -11,3 +11,6 @@ int Shell_Run(const std::string& cmd);
 /* A file or folder in the system's own way: Finder or the default app on
  * macOS, File Explorer on Windows. reveal: show it selected in its folder. */
 void Shell_Open(const std::string& path, bool reveal = false);
+
+/* A line of its own in nengine/.editor_shell.log (what the editor saw or did). */
+void Shell_Note(const std::string& text);

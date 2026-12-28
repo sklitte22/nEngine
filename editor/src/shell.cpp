@@ -33,6 +33,11 @@ static void ShellLog(const char* what, const std::string& cmd, int rc)
     fclose(f);
 }
 
+void Shell_Note(const std::string& text)
+{
+    ShellLog("note", text, 0);
+}
+
 // "... &": it goes on by itself, nobody waits for it
 static bool InBackground(const std::string& cmd)
 {
