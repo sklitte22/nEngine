@@ -480,8 +480,7 @@ static void Relaunch()
     if (Shell_StartProgram(exe, dir))
     {
         Shell_Note("relaunch: the old editor quits");
-        fflush(NULL);
-        _exit(0);
+        Shell_QuitNow(); // not _exit: its clean-up (the GL driver's) can hang for minutes
     }
 #else
     if (chdir(dir.c_str()) != 0)

@@ -20,6 +20,10 @@ bool Shell_StartProgram(const std::string& exe, const std::string& dir);
  * *size if given; 0 if there is no such file. Windows asks Windows itself. */
 long long Shell_FileTime(const std::string& path, long long* size = nullptr);
 
+/* The editor ends at once: no clean-up, which on Windows (the GL driver's,
+ * at process exit) can hang. Its files must be written before. */
+void Shell_QuitNow();
+
 /* A line of its own in nengine/.editor_shell.log (what the editor saw or did). */
 void Shell_Note(const std::string& text);
 

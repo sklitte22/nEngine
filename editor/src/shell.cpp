@@ -10,6 +10,9 @@
 #include <mutex>
 #include <thread>
 #include <sys/stat.h>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 
 /* Every command, in nengine/.editor_shell.log: started (before it runs) and
  * done, with its exit code. If the editor ever hangs, the last "start" line
@@ -231,6 +234,20 @@ void Shell_OpenCode(const std::string& path, int line, const std::string& root)
             Shell_Open(path);
     }).detach();
 }
+
+#ifdef _WIN32
+void Shell_QuitNow()
+{
+    fflush(NULL);
+    TerminateProcess(GetCurrentProcess(), 0);
+}
+#else
+void Shell_QuitNow()
+{
+    fflush(NULL);
+    _exit(0);
+}
+#endif
 
 /* ---------- file times ---------- */
 
