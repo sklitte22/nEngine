@@ -458,6 +458,12 @@ static std::string WindowFile()
     return kTop + "/.editor_state/window.json";
 }
 
+#ifdef _WIN32
+static const std::string kEditorExe = kTop + "/editor/build/editor.exe";
+#else
+static const std::string kEditorExe = kTop + "/editor/build/editor";
+#endif
+
 static void Relaunch()
 {
     // execv skips the normal close: keep the panel sizes and the window now
@@ -466,7 +472,7 @@ static void Relaunch()
     UiState_SaveWindow(WindowFile());
 
     std::string dir = kTop + "/editor";
-    std::string exe = dir + "/build/editor";
+    std::string exe = kEditorExe;
     if (chdir(dir.c_str()) != 0)
         return;
     char* argv[] = { (char*)exe.c_str(), NULL };
@@ -512,7 +518,6 @@ static bool sReloadForced = false; // the Reload button: start again even if not
 static bool sRelaunchPending = false; // built, waiting for the editor window to have focus
 static const std::string kReloadLog = kTop + "/.editor_reload.log";
 static const std::string kReloadDir = kTop + "/editor/build/.reload";
-static const std::string kEditorExe = kTop + "/editor/build/editor";
 
 struct CodeSnapshot
 {

@@ -1738,6 +1738,8 @@ int NMat_SaveFile(const char* fullPath, Nmb** nmbs, int nmbCount)
     bool ok = !ferror(f);
     ok &= (fclose(f) == 0);
 
+    if (ok)
+        remove(fullPath); // Windows (and some SD card file systems) do not rename over a file
     if (!ok || rename(tmpPath, fullPath) != 0)
     {
         remove(tmpPath);

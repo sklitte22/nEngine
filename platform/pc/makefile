@@ -49,6 +49,10 @@ include $(TOPDIR)/mk/raylib.mk
 
 $(TARGET): $(OBJS) $(RAYLIB_LIB_ALL)
 	@mkdir -p $(@D)
+ifeq ($(WINDOWS),1)
+	@# Windows cannot write over a program that runs, but can rename it: move it aside
+	@[ ! -f $@ ] || mv -f $@ $@.old 2>/dev/null || true
+endif
 	$(CXX) $(OBJS) -o $(TARGET) $(RAYLIB_LDLIBS)
 
 $(BUILD_DIR)/%.o: %.c
