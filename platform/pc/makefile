@@ -1,5 +1,9 @@
 # TOPDIR: from the root makefile, or found when make runs in platform/pc
 TOPDIR ?= $(abspath ../..)
+ifeq ($(OS),Windows_NT)
+    # MSYS2 hands Windows programs (the editor) C:/... paths in the environment
+    override TOPDIR := $(shell cygpath -u "$(TOPDIR)")
+endif
 # The game project (tables, actors, config, assets): from the root makefile, or
 # the one picked last (make game GAME=...).
 GAME ?= $(shell cat "$(TOPDIR)/.nengine_game" 2>/dev/null)

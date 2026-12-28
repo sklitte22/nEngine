@@ -88,13 +88,18 @@ static std::string QuoteArg(const std::string& s)
 int Shell_Run(const std::string& cmd)
 {
     ShellLog("start", cmd, -999);
-    std::string line = "sh -c " + QuoteArg(cmd);
+    /* Not the make that started the editor (make e): its jobserver and level.
+     * GAME and TOPDIR came as C:/... (MSYS2 turns paths in the environment
+     * into Windows ones for a Windows program); the makefiles take them back. */
+    std::string line = "sh -c " + QuoteArg("unset MAKEFLAGS MFLAGS MAKELEVEL; " + cmd);
     STARTUPINFOA si;
     PROCESS_INFORMATION pi;
     ZeroMemory(&si, sizeof(si));
     si.cb = sizeof(si);
     ZeroMemory(&pi, sizeof(pi));
-    if (!CreateProcessA(NULL, &line[0], NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi))
+    /* Below normal: a build on every core must not take the time the editor
+     * needs to answer its window (make and gcc get it from sh). */
+    if (!CreateProcessA(NULL, &line[0], NULL, NULL, FALSE, BELOW_NORMAL_PRIORITY_CLASS, NULL, NULL, &si, &pi))
     {
         fprintf(stderr, "[editor] cannot start sh (is MSYS2's usr/bin in PATH?): %s\n", cmd.c_str());
         ShellLog("cannot start sh", cmd, -1);

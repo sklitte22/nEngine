@@ -1,6 +1,10 @@
 # Absolute so the object files always land in the same place under build/
 # (with a relative TOPDIR, build/../src/x.o ended up in editor/src/).
 TOPDIR ?= $(abspath ..)
+ifeq ($(OS),Windows_NT)
+    # MSYS2 hands Windows programs (the editor) C:/... paths in the environment
+    override TOPDIR := $(shell cygpath -u "$(TOPDIR)")
+endif
 include $(TOPDIR)/mk/host.mk
 # The game project (tables, actors, config, assets): from the root makefile, or
 # the one picked last (make game GAME=...). The editor is built for one game,

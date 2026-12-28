@@ -17,6 +17,10 @@ include $(DEVKITPPC)/wii_rules
 # INCLUDES is a list of directories containing extra header files
 #---------------------------------------------------------------------------------
 TOPDIR ?= $(CURDIR)/../..
+ifeq ($(OS),Windows_NT)
+    # MSYS2 hands Windows programs (the editor) C:/... paths in the environment
+    override TOPDIR := $(shell cygpath -u "$(TOPDIR)")
+endif
 # The game project (tables, actors, config, assets): from the root makefile, or
 # the one picked last (make game GAME=...).
 GAME ?= $(shell cat "$(TOPDIR)/.nengine_game" 2>/dev/null)

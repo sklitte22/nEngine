@@ -31,6 +31,10 @@ include $(DEVKITARM)/3ds_rules
 #     - <libctru folder>/default_icon.png
 #---------------------------------------------------------------------------------
 TOPDIR ?= $(CURDIR)/../..
+ifeq ($(OS),Windows_NT)
+    # MSYS2 hands Windows programs (the editor) C:/... paths in the environment
+    override TOPDIR := $(shell cygpath -u "$(TOPDIR)")
+endif
 BLH ?= $(CURDIR)/../..
 # The game project (tables, actors, config, assets): from the root makefile, or
 # the one picked last (make game GAME=...).
