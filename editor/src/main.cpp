@@ -342,6 +342,7 @@ int main()
     while (!WindowShouldClose())
     {
         Shell_Watchdog_Tick();
+        Shell_Stage("frame: input and update");
         // Cmd+Q (macOS): run as a plain binary, the window has no app menu with Quit
         if ((IsKeyDown(KEY_LEFT_SUPER) || IsKeyDown(KEY_RIGHT_SUPER)) && IsKeyPressed(KEY_Q))
             break;
@@ -664,7 +665,9 @@ int main()
         Status_DrawBar();
 
         rlImGuiEnd();
+        Shell_Stage("EndDrawing (draws, swaps, reads the window's events)");
         EndDrawing();
+        Shell_Stage("frame: after EndDrawing");
     }
 
     Project_Shutdown(&inspector); // opens as it is now, next time

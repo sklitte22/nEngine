@@ -816,6 +816,7 @@ static void UpdateReload(Inspector* inspector)
         Shell_Note("relaunch: saving the session");
         SaveSession(inspector);
         Shell_Note("relaunch: session saved");
+        Shell_Stage("auto reload: starting the new editor");
         Relaunch(); // returns only if it failed
         Status_Set(STATUS_ERROR, "Could not start the rebuilt editor: " + kEditorExe);
     }
@@ -824,7 +825,9 @@ static void UpdateReload(Inspector* inspector)
         return;
     sNextScan = now + 1.0;
 
+    Shell_Stage("auto reload: looking at the code files");
     CodeSnapshot snap = ScanGameCode();
+    Shell_Stage("auto reload: looked at the code files");
     if (snap != sBase)
     {
         Shell_Note("game code changed (" + std::to_string(snap.count) + " files)");
@@ -835,6 +838,7 @@ static void UpdateReload(Inspector* inspector)
     if (sChangedAt >= 0.0 && now - sChangedAt >= 0.5 && sReload == BUILD_IDLE)
     {
         sChangedAt = -1.0;
+        Shell_Stage("auto reload: starting the build");
         sExeBefore = FileTime(kEditorExe);
         StartReloadBuild(false);
     }
@@ -2129,7 +2133,9 @@ void Project_Draw(Inspector* inspector)
     if (!sPendingSession.is_null())
         RestoreSession(inspector); // the first frame after an auto reload, as Open Recent would
     UiState_Update();
+    Shell_Stage("auto reload");
     UpdateReload(inspector);
+    Shell_Stage("after auto reload");
     UpdatePlay();
     DrawNewScene();
     if (sNewSceneError == "\x01")

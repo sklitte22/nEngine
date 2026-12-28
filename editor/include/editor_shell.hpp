@@ -25,7 +25,10 @@ void Shell_Note(const std::string& text);
 void Shell_OpenCode(const std::string& path, int line, const std::string& root);
 
 /* A watch on the editor's main loop: Start once before the loop, Tick once a
- * frame. If no frame comes for 3 seconds, .editor_shell.log says so, and on
- * Windows also where the main thread stands (its functions, by addr2line). */
+ * frame. If no frame comes for 3 seconds, the log says so with the main
+ * thread's last Shell_Stage; on Windows in .editor_watch.log, with its stack
+ * (functions named by addr2line). */
 void Shell_Watchdog_Start();
 void Shell_Watchdog_Tick();
+/* What the main thread does now (a string that stays): the watch names it. */
+void Shell_Stage(const char* what);

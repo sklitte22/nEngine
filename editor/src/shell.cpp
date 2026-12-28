@@ -13,10 +13,14 @@
 /* Every command, in nengine/.editor_shell.log: started (before it runs) and
  * done, with its exit code. If the editor ever hangs, the last "start" line
  * without a "done" is what it waits for. The file starts again past 256 KB. */
+void Shell_Stage(const char* what);
+
 static void ShellLog(const char* what, const std::string& cmd, int rc)
 {
+    Shell_Stage("writing .editor_shell.log (waiting for its lock)");
     static std::mutex m;
     std::lock_guard<std::mutex> lock(m);
+    Shell_Stage("writing .editor_shell.log");
     std::string path = std::string(NENGINE_TOP_DIR) + "/.editor_shell.log";
     FILE* f = fopen(path.c_str(), "ab");
     if (!f)
@@ -36,6 +40,7 @@ static void ShellLog(const char* what, const std::string& cmd, int rc)
     else
         fprintf(f, "%s %s (%d) %s\n", when, what, rc, cmd.c_str());
     fclose(f);
+    Shell_Stage("after writing .editor_shell.log");
 }
 
 void Shell_Note(const std::string& text)
@@ -224,14 +229,40 @@ void Shell_OpenCode(const std::string& path, int line, const std::string& root)
 /* ---------- the main loop's watch ---------- */
 
 static std::atomic<unsigned> sTicks{ 0 };
+static std::atomic<const char*> sStage{ "starting" };
+static std::thread::id sMainId;
 
 void Shell_Watchdog_Tick()
 {
     sTicks++;
 }
 
+void Shell_Stage(const char* what)
+{
+    if (std::this_thread::get_id() == sMainId)
+        sStage = what;
+}
+
 #ifdef _WIN32
 static HANDLE sMainThread = NULL;
+static char sWatchPath[MAX_PATH * 2];
+
+/* A line in nengine/.editor_watch.log, by Windows itself: no C stdio, no lock
+ * and no heap that the stuck main thread could be holding. */
+static void WatchWrite(const char* text)
+{
+    HANDLE f = CreateFileA(sWatchPath, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+                           OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (f == INVALID_HANDLE_VALUE)
+        return;
+    SYSTEMTIME t;
+    GetLocalTime(&t);
+    char line[1200];
+    int n = wsprintfA(line, "%02d:%02d:%02d %s\r\n", t.wHour, t.wMinute, t.wSecond, text);
+    DWORD wrote;
+    WriteFile(f, line, (DWORD)n, &wrote, NULL);
+    CloseHandle(f);
+}
 
 /* The main thread's return addresses, up to max: read while it is stopped.
  * Nothing here may use the heap (the main thread may hold its lock). */
@@ -271,16 +302,18 @@ static int MainStack(DWORD64* pcs, int max)
 static DWORD64 FileImageBase(const char* exe)
 {
     DWORD64 base = 0x140000000ULL;
-    FILE* f = fopen(exe, "rb");
-    if (!f)
+    HANDLE f = CreateFileA(exe, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+                           OPEN_EXISTING, 0, NULL);
+    if (f == INVALID_HANDLE_VALUE)
         return base;
-    unsigned char h[4096];
-    size_t got = fread(h, 1, sizeof(h), f);
-    fclose(f);
+    static unsigned char h[4096];
+    DWORD got = 0;
+    ReadFile(f, h, sizeof(h), &got, NULL);
+    CloseHandle(f);
     if (got < 0x40)
         return base;
     DWORD pe = *(DWORD*)(h + 0x3c);
-    if (pe + 24 + 32 > got || memcmp(h + pe, "PE\0\0", 4) != 0)
+    if (pe + 24 + 32 > got || h[pe] != 'P' || h[pe + 1] != 'E' || h[pe + 2] || h[pe + 3])
         return base;
     unsigned char* opt = h + pe + 24;
     if (*(WORD*)opt == 0x20b) // PE32+
@@ -290,44 +323,66 @@ static DWORD64 FileImageBase(const char* exe)
 
 static void ReportStuck(int seconds)
 {
-    DWORD64 pcs[48];
+    char line[1200];
+    wsprintfA(line, "STUCK: no frame for %d s. The main thread's last step: %s", seconds, (const char*)sStage);
+    WatchWrite(line);
+
+    static DWORD64 pcs[48];
     int n = MainStack(pcs, 48);
-    char exe[MAX_PATH] = { 0 };
+    static char exe[MAX_PATH];
     GetModuleFileNameA(NULL, exe, MAX_PATH);
     HMODULE self = GetModuleHandleA(NULL);
     DWORD64 fileBase = FileImageBase(exe);
-    Shell_Note("STUCK: the editor has drawn no frame for " + std::to_string(seconds) + " s; the main thread stands in:");
-    std::string ours;
+    static char ours[48 * 24];
+    ours[0] = '\0';
     for (int i = 0; i < n; i++)
     {
         HMODULE mod = NULL;
-        char name[MAX_PATH] = "?";
+        static char name[MAX_PATH];
+        lstrcpyA(name, "?");
         GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                            (LPCSTR)pcs[i], &mod);
         if (mod)
             GetModuleFileNameA(mod, name, MAX_PATH);
-        const char* shortName = strrchr(name, '\\') ? strrchr(name, '\\') + 1 : name;
-        char line[400];
-        snprintf(line, sizeof(line), "  #%d %s+0x%llx", i, shortName,
-                 (unsigned long long)(pcs[i] - (DWORD64)(uintptr_t)mod));
-        Shell_Note(line);
-        if (mod == self)
-        {
-            char a[32];
-            snprintf(a, sizeof(a), " 0x%llx", (unsigned long long)(pcs[i] - (DWORD64)(uintptr_t)self + fileBase));
-            ours += a;
-        }
+        const char* shortName = name;
+        for (const char* c = name; *c; c++)
+            if (*c == '\\' || *c == '/')
+                shortName = c + 1;
+        DWORD64 off = pcs[i] - (DWORD64)(uintptr_t)mod;
+        wsprintfA(line, "  #%d %s+0x%I64x", i, shortName, off);
+        WatchWrite(line);
+        if (mod == self && lstrlenA(ours) < (int)sizeof(ours) - 24)
+            wsprintfA(ours + lstrlenA(ours), " 0x%I64x", off + fileBase);
     }
-    if (!ours.empty())
+    if (!ours[0])
+        return;
+    // the names, by addr2line (MSYS2's binutils), straight into the watch log
+    static char cmd[MAX_PATH * 4 + sizeof(ours) + 64];
+    wsprintfA(cmd, "sh -c \"addr2line -f -C -p -e '%s'%s >> '%s' 2>&1\"", exe, ours, sWatchPath);
+    STARTUPINFOA si;
+    PROCESS_INFORMATION pi;
+    ZeroMemory(&si, sizeof(si));
+    si.cb = sizeof(si);
+    if (CreateProcessA(NULL, cmd, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi))
     {
-        std::string log = std::string(NENGINE_TOP_DIR) + "/.editor_shell.log";
-        Shell_Run("addr2line -f -C -p -e " + ShQuote(exe) + ours + " >> " + ShQuote(log) + " 2>&1");
+        WaitForSingleObject(pi.hProcess, 20000);
+        CloseHandle(pi.hProcess);
+        CloseHandle(pi.hThread);
     }
+    else
+        WatchWrite("  (could not start addr2line)");
 }
 
 void Shell_Watchdog_Start()
 {
-    Shell_Note(std::string("watch on the main loop started (editor built ") + __DATE__ + " " + __TIME__ + ")");
+    sMainId = std::this_thread::get_id();
+    std::string path = std::string(NENGINE_TOP_DIR) + "/.editor_watch.log";
+    lstrcpynA(sWatchPath, path.c_str(), sizeof(sWatchPath));
+    DeleteFileA(sWatchPath); // one run in it
+    char line[300];
+    wsprintfA(line, "watch on the main loop started (editor built %s %s)", __DATE__, __TIME__);
+    WatchWrite(line);
+    Shell_Note(line);
     DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &sMainThread,
                     THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, 0);
     std::thread([]() {
@@ -335,12 +390,16 @@ void Shell_Watchdog_Start()
         int still = 0; // half seconds without a frame
         for (;;)
         {
-            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+            Sleep(500);
             unsigned now = sTicks;
             if (now != last)
             {
                 if (still >= 6)
-                    Shell_Note("the editor draws again (it stood " + std::to_string(still / 2) + " s)");
+                {
+                    char l[200];
+                    wsprintfA(l, "the editor draws again (it stood %d s)", still / 2);
+                    WatchWrite(l);
+                }
                 last = now;
                 still = 0;
                 continue;
@@ -354,6 +413,7 @@ void Shell_Watchdog_Start()
 #else
 void Shell_Watchdog_Start()
 {
+    sMainId = std::this_thread::get_id();
     Shell_Note(std::string("watch on the main loop started (editor built ") + __DATE__ + " " + __TIME__ + ")");
     std::thread([]() {
         unsigned last = sTicks;
@@ -371,7 +431,7 @@ void Shell_Watchdog_Start()
                 continue;
             }
             if (++still == 6)
-                Shell_Note("STUCK: the editor has drawn no frame for 3 s");
+                Shell_Note(std::string("STUCK: no frame for 3 s. The main thread's last step: ") + (const char*)sStage);
         }
     }).detach();
 }

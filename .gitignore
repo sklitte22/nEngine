@@ -30,6 +30,7 @@ editor/temp_*.nmesh
 .editor_reload.log
 .editor_play.log
 .editor_shell.log
+.editor_watch.log
 .editor_state/
 platform/3ds/romfs/
 editor/actor_preview.json
