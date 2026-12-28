@@ -4,6 +4,7 @@
 #include "font.h"
 #include "hud.h"
 #include "input.h"
+#include <string.h>
 
 
 // INPUT_CONFIRM: its buttons are set in the game's tables/input_table.h
@@ -505,6 +506,12 @@ void Message_Update(PlayState* play)
     }
 }
 
+/* The letters of a text box, laid out first, then drawn: all shadows at once,
+ * then the letters one run per color (on the 3DS one draw call each). */
+#define MSG_DRAW_MAX 512
+static FontGlyph sMsgGlyphs[MSG_DRAW_MAX];
+static u8 sMsgColor[MSG_DRAW_MAX][3];
+
 void Message_Draw(MessageContext* msgCtx, const nFont* font, f32 boxX, f32 boxY, f32 scale)
 {
     if (!msgCtx || !font)
@@ -517,9 +524,7 @@ void Message_Draw(MessageContext* msgCtx, const nFont* font, f32 boxX, f32 boxY,
         return;
     }
 
-    nTex* fontTex = Font_Texture(font);
-    s16 cellW = font->cellW;
-    s16 cellH = font->cellH;
+    int count = 0;
 
     f32 penX = boxX + 16.0f;
     f32 penY = boxY + 12.0f;
@@ -584,46 +589,33 @@ void Message_Draw(MessageContext* msgCtx, const nFont* font, f32 boxX, f32 boxY,
             bytes = 1;
         }
 
-        if (idx > 0) // 0 is the space: nothing to draw
+        if (idx > 0 && count < MSG_DRAW_MAX) // 0 is the space: nothing to draw
         {
-            s16 srcX, srcY;
-            Font_GlyphCell(font, idx, &srcX, &srcY);
-
-            Hud_DrawTextureAtlas_Scaled(
-                fontTex,
-                penX + (1.5f * scale),
-                penY + (1.5f * scale),
-                (f32)cellW,
-                (f32)cellH,
-                srcX,
-                srcY,
-                cellW,
-                cellH,
-                scale,
-                0,
-                0,
-                0,
-                150);
-
-            Hud_DrawTextureAtlas_Scaled(
-                fontTex,
-                penX,
-                penY,
-                (f32)cellW,
-                (f32)cellH,
-                srcX,
-                srcY,
-                cellW,
-                cellH,
-                scale,
-                r,
-                g,
-                b,
-                a);
-
+            FontGlyph* gl = &sMsgGlyphs[count];
+            Font_GlyphCell(font, idx, &gl->srcX, &gl->srcY);
+            gl->x = penX;
+            gl->y = penY;
+            sMsgColor[count][0] = r;
+            sMsgColor[count][1] = g;
+            sMsgColor[count][2] = b;
+            count++;
         }
         penX += Font_Advance(font, idx) * scale;
 
         pos += bytes;
+    }
+
+    // the shadows, then the letters: a run for each color
+    Font_DrawGlyphs(font, sMsgGlyphs, count, 1.5f * scale, 1.5f * scale, scale, 0, 0, 0, 150);
+    for (int start = 0; start < count;)
+    {
+        int end = start + 1;
+        while (end < count && memcmp(sMsgColor[end], sMsgColor[start], 3) == 0)
+        {
+            end++;
+        }
+        Font_DrawGlyphs(font, &sMsgGlyphs[start], end - start, 0.0f, 0.0f, scale, sMsgColor[start][0],
+                        sMsgColor[start][1], sMsgColor[start][2], a);
+        start = end;
     }
 }

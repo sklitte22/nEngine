@@ -19,6 +19,7 @@ static void* dynamic_ibo;
 static u16* hudGpuIndices;
 static GpuVtx3ds* hudGpuVertices;
 static int hudQuadCount = 0;
+static int hudBatchFirst = -1; // HUD_BatchBegin: the run's first quad (-1: no run)
 
 void Flush_ConvertedVerticesForQuad(nVtx* src_vtxs, int quad_index)
 {
@@ -763,6 +764,37 @@ void n3ds_Hud_TevSetColor(u8 stage, u8 r, u8 g, u8 b, u8 a)
     C3D_TexEnvColor(env, color);
 }
 
+/* One draw call for the quads since HUD_BatchBegin. Each draw call also sends the
+ * texture and TEV setup, so a draw per letter filled the GPU command buffer
+ * (svcBreak in GPUCMD_Add) with a text box and debug text on screen. */
+static void HUD_DrawQuadRange(int first, int count)
+{
+    if (count <= 0)
+    {
+        return;
+    }
+    C3D_BufInfo* bufInfo = C3D_GetBufInfo();
+    BufInfo_Init(bufInfo);
+    BufInfo_Add(bufInfo, hudGpuVertices, sizeof(GpuVtx3ds), 4, 0x3210);
+    C3D_DrawElements(GPU_TRIANGLES, count * 6, C3D_UNSIGNED_SHORT, &hudGpuIndices[first * 6]);
+}
+
+void HUD_BatchBegin(void)
+{
+    HUD_BatchEnd();
+    hudBatchFirst = hudQuadCount;
+}
+
+void HUD_BatchEnd(void)
+{
+    if (hudBatchFirst < 0)
+    {
+        return;
+    }
+    HUD_DrawQuadRange(hudBatchFirst, hudQuadCount - hudBatchFirst);
+    hudBatchFirst = -1;
+}
+
 void HUD_DrawQuadUV(nTex* tex, f32 x, f32 y, f32 width, f32 height, f32 u1, f32 v1, f32 u2, f32 v2, u8 r, u8 g, u8 b, u8 a)
 {
     if (hudQuadCount >= MAX_HUD_QUADS)
@@ -784,24 +816,11 @@ void HUD_DrawQuadUV(nTex* tex, f32 x, f32 y, f32 width, f32 height, f32 u1, f32 
     temp_vtx[3] = (nVtx)VTX(x, HEIGHT - y - height, 0.5f, 0, 0, 1, u1, v2, color);
 
     Flush_ConvertedVerticesForQuad(temp_vtx, quad);
-
-    C3D_BufInfo* bufInfo = C3D_GetBufInfo();
-    BufInfo_Init(bufInfo);
-
-    BufInfo_Add(
-        bufInfo,
-        hudGpuVertices,
-        sizeof(GpuVtx3ds),
-        4,
-        0x3210);
-
-    C3D_DrawElements(
-        GPU_TRIANGLES,
-        6,
-        C3D_UNSIGNED_SHORT,
-        &hudGpuIndices[quad * 6]);
-
     hudQuadCount++;
+    if (hudBatchFirst < 0)
+    {
+        HUD_DrawQuadRange(quad, 1); // not in a run: drawn now
+    }
 }
 
 /* debug_draw.h: one line on the screen (a thin quad), in the HUD's pass */

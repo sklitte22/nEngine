@@ -146,6 +146,7 @@ void Font_DrawText(const nFont* font, const char* text, f32 x, f32 y, f32 scale,
     // character (binding per character halved the frame rate with debug text).
     Hud_BeginTexture(tex);
     n3ds_Hud_TevSetColor(0, r, g, b, a);
+    HUD_BatchBegin(); // the whole text: one draw call
 #endif
 
     for (const char* p = text; *p != '\0';)
@@ -179,4 +180,41 @@ void Font_DrawText(const nFont* font, const char* text, f32 x, f32 y, f32 scale,
         penX += Font_Advance(font, glyph) * scale;
         p += bytes > 0 ? bytes : 1;
     }
+#ifdef __3DS__
+    HUD_BatchEnd();
+#endif
+}
+
+void Font_DrawGlyphs(const nFont* font, const FontGlyph* glyphs, int count, f32 dx, f32 dy, f32 scale, u8 r, u8 g,
+                     u8 b, u8 a)
+{
+    if (!font || !glyphs || count <= 0)
+    {
+        return;
+    }
+    nTex* tex = Font_Texture(font);
+#ifdef __3DS__
+    Hud_BeginTexture(tex);
+    n3ds_Hud_TevSetColor(0, r, g, b, a);
+    HUD_BatchBegin();
+    f32 w = (f32)font->cellW * scale;
+    f32 h = (f32)font->cellH * scale;
+#endif
+    for (int i = 0; i < count; i++)
+    {
+        const FontGlyph* gl = &glyphs[i];
+#ifdef __3DS__
+        f32 u1 = (f32)gl->srcX / (f32)tex->w;
+        f32 v1 = -(f32)gl->srcY / (f32)tex->h;
+        f32 u2 = (f32)(gl->srcX + font->cellW) / (f32)tex->w;
+        f32 v2 = (f32)(gl->srcY + font->cellH) / (f32)tex->h;
+        HUD_DrawQuadUV(tex, gl->x + dx, gl->y + dy, w, h, u1, v1, u2, -v2, r, g, b, a);
+#else
+        Hud_DrawTextureAtlas_Scaled(tex, gl->x + dx, gl->y + dy, (f32)font->cellW, (f32)font->cellH, gl->srcX,
+                                    gl->srcY, font->cellW, font->cellH, scale, r, g, b, a);
+#endif
+    }
+#ifdef __3DS__
+    HUD_BatchEnd();
+#endif
 }

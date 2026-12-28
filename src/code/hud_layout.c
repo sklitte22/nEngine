@@ -459,21 +459,30 @@ void HudItem_SetTexture(HudItem* e, const char* texName)
     Hud_FindItemTexture(e);
 }
 
+/* A HUD text's letters, laid out first, then drawn as two runs (shadows, then
+ * letters): on the 3DS one draw call each, not two per letter. */
+#define HUD_TEXT_MAX 256
+static FontGlyph sHudGlyphs[HUD_TEXT_MAX];
+
 typedef struct
 {
-    nTex* font;
     f32 x, y;
-    f32 shadow;
-    u8 r, g, b, a;
+    int count;
 } HudTextDraw;
 
 static void Hud_DrawGlyph(void* user, s16 srcX, s16 srcY, s16 srcW, s16 srcH, f32 x, f32 y, f32 w, f32 h)
 {
     HudTextDraw* d = (HudTextDraw*)user;
-    // Shadow, like message.c
-    Hud_DrawTextureAtlas_Scaled(d->font, d->x + x + d->shadow, d->y + y + d->shadow, w, h, srcX, srcY, srcW, srcH, 1.0f,
-                                0, 0, 0, (u8)((u32)d->a * 150u / 255u));
-    Hud_DrawTextureAtlas_Scaled(d->font, d->x + x, d->y + y, w, h, srcX, srcY, srcW, srcH, 1.0f, d->r, d->g, d->b, d->a);
+    (void)srcW, (void)srcH, (void)w, (void)h; // a letter is a font cell: Font_DrawGlyphs knows its size
+    if (d->count >= HUD_TEXT_MAX)
+    {
+        return;
+    }
+    FontGlyph* gl = &sHudGlyphs[d->count++];
+    gl->x = d->x + x;
+    gl->y = d->y + y;
+    gl->srcX = srcX;
+    gl->srcY = srcY;
 }
 
 const HudItem* HudCtx_FindMessageBox(const HudContext* ctx)
@@ -538,8 +547,11 @@ static void HudCtx_DrawLayouts(HudContext* ctx, bool bottom, f32 sw, f32 sh)
                 Hud_ElementRect(&m, sw, sh, &x, &y, &w, &h);
 
                 f32 scalePx = e->textScale * sh / HUD_VIRTUAL_H;
-                HudTextDraw d = { Font_Texture(font), x, y, 1.5f * scalePx, e->color.r, e->color.g, e->color.b, (u8)a };
+                HudTextDraw d = { x, y, 0 };
                 Hud_LayoutText(e->text, font, scalePx, Hud_DrawGlyph, &d);
+                f32 shadow = 1.5f * scalePx; // like message.c
+                Font_DrawGlyphs(font, sHudGlyphs, d.count, shadow, shadow, scalePx, 0, 0, 0, (u8)((u32)a * 150u / 255u));
+                Font_DrawGlyphs(font, sHudGlyphs, d.count, 0.0f, 0.0f, scalePx, e->color.r, e->color.g, e->color.b, (u8)a);
                 continue;
             }
 

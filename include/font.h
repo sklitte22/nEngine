@@ -53,4 +53,14 @@ nTex* Font_Texture(const nFont* font);
  * scale = screen pixels per font pixel. '\n' starts a new line. No shadow. */
 void Font_DrawText(const nFont* font, const char* text, f32 x, f32 y, f32 scale, u8 r, u8 g, u8 b, u8 a);
 
+/* Letters already laid out (screen pixels, atlas cell), drawn in one color,
+ * moved by (dx, dy): on the 3DS one draw call for all of them. */
+typedef struct FontGlyph
+{
+    f32 x, y;
+    s16 srcX, srcY;
+} FontGlyph;
+void Font_DrawGlyphs(const nFont* font, const FontGlyph* glyphs, int count, f32 dx, f32 dy, f32 scale, u8 r, u8 g,
+                     u8 b, u8 a);
+
 #endif

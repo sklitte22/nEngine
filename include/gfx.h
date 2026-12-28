@@ -625,6 +625,10 @@ void HUD_Begin(void);
 void HUD_FlushQuads(void);
 void Load_RawTex(nTex* nTex, bool flipS, bool flipT);
 void HUD_DrawQuadUV(nTex* tex, f32 x, f32 y, f32 width, f32 height, f32 u1, f32 v1, f32 u2, f32 v2, u8 r, u8 g, u8 b, u8 a);
+/* HUD_DrawQuadUV calls between these are one draw call: the same texture and
+ * TEV setup for all of them (text in one color). Nothing else draws in between. */
+void HUD_BatchBegin(void);
+void HUD_BatchEnd(void);
 void Hud_BeginTexture(nTex* tex);
 void n3ds_Hud_TevSetColor(u8 stage, u8 r, u8 g, u8 b, u8 a);
 #endif
