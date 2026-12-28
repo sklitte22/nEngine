@@ -1,4 +1,5 @@
 #include "editor_shell.hpp"
+#include <thread>
 #include "editor_music.hpp"
 #include "editor_wav.hpp"
 #include "editor_sound.hpp"
@@ -1458,9 +1459,11 @@ void DrawTopToolbar(Inspector* inspector)
         ImGui::SetNextItemWidth(70.0f);
         ImGui::Combo("##runPlatform", &sRunPlatform, kRunPlatformNames, IM_ARRAYSIZE(kRunPlatformNames));
 
+        // in the background: the editor goes on while the game builds and runs
         if (ImGui::Button("Build & Run"))
         {
-            Shell_Run(kRunCommands[sRunPlatform]);
+            std::string cmd = kRunCommands[sRunPlatform];
+            std::thread([cmd]() { Shell_Run(cmd); }).detach();
         }
 
         // 3DS / Wii: build and copy to the SD card
@@ -1472,7 +1475,8 @@ void DrawTopToolbar(Inspector* inspector)
             {
 
                 Inspector_ExportScene(inspector);
-                Shell_Run(kRunCommands[sRunPlatform]);
+                std::string cmd = kRunCommands[sRunPlatform];
+                std::thread([cmd]() { Shell_Run(cmd); }).detach();
             }
         }
 

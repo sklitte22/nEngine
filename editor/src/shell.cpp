@@ -2,6 +2,43 @@
 #include "editor_shell.hpp"
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
+#include <mutex>
+
+/* Every command, in nengine/.editor_shell.log: started (before it runs) and
+ * done, with its exit code. If the editor ever hangs, the last "start" line
+ * without a "done" is what it waits for. The file starts again past 256 KB. */
+static void ShellLog(const char* what, const std::string& cmd, int rc)
+{
+    static std::mutex m;
+    std::lock_guard<std::mutex> lock(m);
+    std::string path = std::string(NENGINE_TOP_DIR) + "/.editor_shell.log";
+    FILE* f = fopen(path.c_str(), "ab");
+    if (!f)
+        return;
+    if (ftell(f) > 256 * 1024)
+    {
+        fclose(f);
+        f = fopen(path.c_str(), "wb");
+        if (!f)
+            return;
+    }
+    char when[32];
+    time_t now = time(NULL);
+    strftime(when, sizeof(when), "%H:%M:%S", localtime(&now));
+    if (rc == -999)
+        fprintf(f, "%s start %s\n", when, cmd.c_str());
+    else
+        fprintf(f, "%s %s (%d) %s\n", when, what, rc, cmd.c_str());
+    fclose(f);
+}
+
+// "... &": it goes on by itself, nobody waits for it
+static bool InBackground(const std::string& cmd)
+{
+    size_t end = cmd.find_last_not_of(" \t\r\n");
+    return end != std::string::npos && cmd[end] == '&' && (end == 0 || cmd[end - 1] != '&');
+}
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -33,6 +70,7 @@ static std::string QuoteArg(const std::string& s)
 
 int Shell_Run(const std::string& cmd)
 {
+    ShellLog("start", cmd, -999);
     std::string line = "sh -c " + QuoteArg(cmd);
     STARTUPINFOA si;
     PROCESS_INFORMATION pi;
@@ -42,13 +80,23 @@ int Shell_Run(const std::string& cmd)
     if (!CreateProcessA(NULL, &line[0], NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi))
     {
         fprintf(stderr, "[editor] cannot start sh (is MSYS2's usr/bin in PATH?): %s\n", cmd.c_str());
+        ShellLog("cannot start sh", cmd, -1);
         return -1;
+    }
+    if (InBackground(cmd))
+    {
+        // sh can stay until what it started ends (MSYS2): do not wait for it
+        CloseHandle(pi.hProcess);
+        CloseHandle(pi.hThread);
+        ShellLog("left running", cmd, 0);
+        return 0;
     }
     WaitForSingleObject(pi.hProcess, INFINITE);
     DWORD code = 1;
     GetExitCodeProcess(pi.hProcess, &code);
     CloseHandle(pi.hProcess);
     CloseHandle(pi.hThread);
+    ShellLog("done", cmd, (int)code);
     return (int)code;
 }
 
@@ -68,7 +116,9 @@ void Shell_Open(const std::string& path, bool reveal)
 
 int Shell_Run(const std::string& cmd)
 {
+    ShellLog("start", cmd, -999);
     int rc = system(cmd.c_str());
+    ShellLog(InBackground(cmd) ? "left running" : "done", cmd, rc);
     return rc;
 }
 
