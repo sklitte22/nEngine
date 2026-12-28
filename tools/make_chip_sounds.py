@@ -150,21 +150,62 @@ def drums(root):
 
 # ---- sound effects -------------------------------------------------------------
 
-def square_at(phase, duty=0.5):
-    return 0.5 if (phase % 1.0) < duty else -0.5
+def _blep(t, dt):
+    """PolyBLEP: rounds off a jump of the square, so it does not alias (grit)"""
+    if t < dt:
+        t /= dt
+        return t + t - t * t - 1.0
+    if t > 1.0 - dt:
+        t = (t - 1.0) / dt
+        return t * t + t + t + 1.0
+    return 0.0
 
 
-def tone(seconds, freq, duty=0.5, vol=0.6, decay=1.0, vibrato=0.0):
-    """freq: Hz or a function of t (0..1) -> Hz"""
+def square_at(phase, duty=0.5, dt=0.0):
+    """a square wave at phase (cycles); dt: cycles per sample, for a clean edge"""
+    p = phase % 1.0
+    v = 0.5 if p < duty else -0.5
+    if dt > 0:
+        v += 0.5 * _blep(p, dt) - 0.5 * _blep((p - duty) % 1.0, dt)
+    return v
+
+
+ATTACK = int(RATE * 0.002)   # 2 ms in and 4 ms out: no click where a sound starts or ends
+RELEASE = int(RATE * 0.004)
+
+
+def tone(seconds, freq, duty=0.5, vol=0.6, decay=1.0, vibrato=0.0, state=None, fade_in=True, fade_out=True):
+    """freq: Hz or a function of t (0..1) -> Hz.
+    state: a dict shared by notes played one after another, so the wave goes on
+    where the last note left it (a jump there clicks); fade_in/fade_out only at
+    the sound's own start and end."""
     n = int(RATE * seconds)
-    ph, out = 0.0, []
+    ph = state.get("phase", 0.0) if state is not None else 0.0
+    out = []
     for i in range(n):
         t = i / n
         f = freq(t) if callable(freq) else freq
         if vibrato:
             f *= 1 + vibrato * math.sin(2 * math.pi * 12 * i / RATE)
-        ph += f / RATE
-        out.append(square_at(ph, duty) * vol * (1 - t) ** decay)
+        dt = f / RATE
+        ph += dt
+        g = (1 - t) ** decay
+        if fade_in and i < ATTACK:
+            g *= i / ATTACK
+        if fade_out and i >= n - RELEASE:
+            g *= (n - 1 - i) / RELEASE
+        out.append(square_at(ph, duty, dt) * vol * g)
+    if state is not None:
+        state["phase"] = ph
+    return out
+
+
+def notes(*parts):
+    """tones one after another without a click between them: each part is
+    tone()'s arguments without state"""
+    st, out = {}, []
+    for k, part in enumerate(parts):
+        out += tone(*part, state=st, fade_in=(k == 0), fade_out=(k == len(parts) - 1))
     return out
 
 
@@ -173,10 +214,10 @@ def sfx(root):
     write = lambda name, s: write_wav(os.path.join(d, name + ".wav"), s, RATE, None, 60)
 
     write("jump", tone(0.18, lambda t: 260 + 520 * t, 0.25, 0.5, 1.2))
-    write("coin", tone(0.06, midi_hz(83), 0.5, 0.45, 0) + tone(0.3, midi_hz(88), 0.5, 0.45, 1.5))
+    write("coin", notes((0.06, midi_hz(83), 0.5, 0.45, 0), (0.3, midi_hz(88), 0.5, 0.45, 1.5)))
     write("select", tone(0.045, 1050, 0.5, 0.35, 0.5))
-    write("confirm", tone(0.06, midi_hz(76), 0.25, 0.45, 0.2) + tone(0.14, midi_hz(83), 0.25, 0.45, 1.2))
-    write("cancel", tone(0.06, midi_hz(71), 0.25, 0.45, 0.2) + tone(0.14, midi_hz(64), 0.25, 0.45, 1.2))
+    write("confirm", notes((0.06, midi_hz(76), 0.25, 0.45, 0.2), (0.14, midi_hz(83), 0.25, 0.45, 1.2)))
+    write("cancel", notes((0.06, midi_hz(71), 0.25, 0.45, 0.2), (0.14, midi_hz(64), 0.25, 0.45, 1.2)))
     write("shoot", tone(0.16, lambda t: 1300 * (1 - t) + 180 * t, 0.5, 0.45, 1.5))
     write("powerup", tone(0.55, lambda t: 300 * 2 ** (t * 2.0) * (1 + 0.25 * ((t * 24) % 1 < 0.5)), 0.5, 0.45, 1.0))
 
