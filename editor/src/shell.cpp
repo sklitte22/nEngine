@@ -107,6 +107,25 @@ int Shell_Run(const std::string& cmd)
     return (int)code;
 }
 
+bool Shell_StartProgram(const std::string& exe, const std::string& dir)
+{
+    std::string line = QuoteArg(exe);
+    STARTUPINFOA si;
+    PROCESS_INFORMATION pi;
+    ZeroMemory(&si, sizeof(si));
+    si.cb = sizeof(si);
+    ZeroMemory(&pi, sizeof(pi));
+    if (!CreateProcessA(exe.c_str(), &line[0], NULL, NULL, FALSE, 0, NULL, dir.c_str(), &si, &pi))
+    {
+        ShellLog("cannot start program", exe + " (error " + std::to_string((int)GetLastError()) + ")", -1);
+        return false;
+    }
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+    ShellLog("started program", exe, 0);
+    return true;
+}
+
 void Shell_Open(const std::string& path, bool reveal)
 {
     std::string win = path;
@@ -148,6 +167,12 @@ static std::string Quote(const std::string& s)
             out += c;
     }
     return out + "'";
+}
+
+bool Shell_StartProgram(const std::string& exe, const std::string& dir)
+{
+    std::string cmd = "cd " + Quote(dir) + " && " + Quote(exe) + " &";
+    return system(cmd.c_str()) == 0;
 }
 
 void Shell_Open(const std::string& path, bool reveal)

@@ -473,10 +473,23 @@ static void Relaunch()
 
     std::string dir = kTop + "/editor";
     std::string exe = kEditorExe;
+    Shell_Note("relaunch: " + exe);
+#ifdef _WIN32
+    // Windows: start the new editor as a program of its own, then go (its
+    // execv is a spawn and an exit in one, which is less clear when it fails)
+    if (Shell_StartProgram(exe, dir))
+    {
+        Shell_Note("relaunch: the old editor quits");
+        fflush(NULL);
+        _exit(0);
+    }
+#else
     if (chdir(dir.c_str()) != 0)
         return;
     char* argv[] = { (char*)exe.c_str(), NULL };
     execv(exe.c_str(), argv);
+#endif
+    Shell_Note("relaunch failed");
     TraceLog(LOG_ERROR, "Could not start %s", exe.c_str());
 }
 
@@ -780,6 +793,7 @@ static void UpdateReload(Inspector* inspector)
     int state = sReload;
     if (state == BUILD_OK || state == BUILD_FAILED)
     {
+        Shell_Note(state == BUILD_OK ? "reload build: ok" : "reload build: failed");
         sReload = BUILD_IDLE;
         if (state == BUILD_FAILED)
             Status_Set(STATUS_ERROR, "Build failed: " + FirstError(ReadFile(kReloadLog)));
@@ -799,7 +813,9 @@ static void UpdateReload(Inspector* inspector)
     if (sRelaunchPending && IsWindowFocused() && sReload == BUILD_IDLE && sChangedAt < 0.0)
     {
         sRelaunchPending = false;
+        Shell_Note("relaunch: saving the session");
         SaveSession(inspector);
+        Shell_Note("relaunch: session saved");
         Relaunch(); // returns only if it failed
         Status_Set(STATUS_ERROR, "Could not start the rebuilt editor: " + kEditorExe);
     }

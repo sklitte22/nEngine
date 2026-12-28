@@ -12,5 +12,9 @@ int Shell_Run(const std::string& cmd);
  * macOS, File Explorer on Windows. reveal: show it selected in its folder. */
 void Shell_Open(const std::string& path, bool reveal = false);
 
+/* A program started on its own (not through sh), in the folder dir; nobody
+ * waits for it. Windows: where execv would be used elsewhere. */
+bool Shell_StartProgram(const std::string& exe, const std::string& dir);
+
 /* A line of its own in nengine/.editor_shell.log (what the editor saw or did). */
 void Shell_Note(const std::string& text);
