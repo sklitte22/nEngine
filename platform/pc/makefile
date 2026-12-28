@@ -5,6 +5,7 @@ TOPDIR ?= $(abspath ../..)
 GAME ?= $(shell cat "$(TOPDIR)/.nengine_game" 2>/dev/null)
 
 include $(TOPDIR)/mk/host.mk
+override GAME := $(call UNIX_PATH,$(GAME))
 IMGUI = $(TOPDIR)/editor/vendor/imgui
 RLIMGUI = $(TOPDIR)/editor/vendor/rlImGui
 CFLAGS = -MMD -MP -Wall -Wextra -std=gnu99 $(RAYLIB_INC) -I$(TOPDIR)/include -I$(TOPDIR)/src -Iinclude -I$(GAME) -I$(GAME)/assets -D__PC__ \

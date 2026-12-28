@@ -29,6 +29,12 @@ GAME ?= $(shell cat "$(GAME_FILE)" 2>/dev/null)
 # the editor (make e) still starts, built for the stand-in template/none, and
 # shows its start screen (New Project, Open Project). The game builds need one.
 STAND_IN := $(TOPDIR)/template/none
+# Windows (MSYS2): the editor saves C:/Users/...; make needs /c/Users/... (no colon)
+ifeq ($(OS),Windows_NT)
+    ifneq ($(strip $(GAME)),)
+        override GAME := $(shell cygpath -u "$(GAME)")
+    endif
+endif
 ifneq ($(strip $(GAME)),)
     override GAME := $(abspath $(patsubst ~%,$(HOME)%,$(GAME)))
 endif

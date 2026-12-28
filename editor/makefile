@@ -6,6 +6,7 @@ include $(TOPDIR)/mk/host.mk
 # the one picked last (make game GAME=...). The editor is built for one game,
 # like the game itself: its actors are compiled in.
 GAME ?= $(shell cat "$(TOPDIR)/.nengine_game" 2>/dev/null)
+override GAME := $(call UNIX_PATH,$(GAME))
 # no project picked yet, or it is gone: the stand-in (the start screen only)
 ifeq ($(wildcard $(GAME)/tables/scene_table.h),)
     override GAME := $(TOPDIR)/template/none

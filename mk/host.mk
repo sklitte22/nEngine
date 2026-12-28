@@ -38,5 +38,13 @@ else
     NATIVE_PATH = $(1)
 endif
 
+# UNIX_PATH: C:/Users/me (as the editor saves it) = /c/Users/me in MSYS2: make
+# cannot have a colon in a file it builds ("multiple target patterns")
+ifeq ($(OS),Windows_NT)
+    UNIX_PATH = $(if $(strip $(1)),$(shell cygpath -u "$(1)"))
+else
+    UNIX_PATH = $(1)
+endif
+
 # where a Windows check from another computer puts its files
 HOST_SUFFIX := $(if $(WINDOWS_CROSS),-windows)
