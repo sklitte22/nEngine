@@ -41,7 +41,9 @@ that reads gamepads, once: the first `make` does it by itself.
 
 ## 3. devkitPro (only for Wii and 3DS)
 
-Skip this step if you only want the PC build for now.
+Skip this step if you only want the PC build for now. On **Windows**, see
+[install_windows.md](install_windows.md#2-devkitpro-only-for-wii-and-3ds)
+instead: there devkitPro has a program with windows to click through.
 
 1. Install devkitPro with the installer for macOS from
    [devkitpro.org/wiki/Getting_Started](https://devkitpro.org/wiki/Getting_Started).
