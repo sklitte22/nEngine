@@ -40,7 +40,26 @@ static bool Command(const std::string& cmd)
 static bool Exists(const std::string& path)
 {
     std::error_code ec;
-    return !path.empty() && fs::exists(path, ec);
+    if (path.empty())
+        return false;
+    if (fs::exists(path, ec))
+        return true;
+#ifdef _WIN32
+    // an MSYS2 path (/opt/devkitpro/...) that Windows itself does not know
+    if (path[0] == '/')
+        return Command("test -e '" + path + "'");
+#endif
+    return false;
+}
+
+// a program's file: name.exe on Windows
+static std::string Program(const std::string& path)
+{
+#ifdef _WIN32
+    return path + ".exe";
+#else
+    return path;
+#endif
 }
 
 static std::string Env(const char* name)
@@ -111,16 +130,16 @@ static void RunChecks()
     std::string root = dkpOk ? dkp : "/opt/devkitpro";
     std::string arm = Env("DEVKITARM");
     sChecks.push_back({ "3DS", "devkitARM (DEVKITARM)", NEED_PLATFORM,
-                        Exists(arm + "/bin/arm-none-eabi-gcc"),
-                        Exists(root + "/devkitARM/bin/arm-none-eabi-gcc")
+                        Exists(Program(arm + "/bin/arm-none-eabi-gcc")),
+                        Exists(Program(root + "/devkitARM/bin/arm-none-eabi-gcc"))
                             ? "Installed, but DEVKITARM is not set in this Terminal." + newTerminal
                             : "In Terminal: " + pacman + " -S 3ds-dev" });
     sChecks.push_back({ "3DS", "libctru and citro3d", NEED_PLATFORM,
                         Exists(root + "/libctru/lib/libctru.a") && Exists(root + "/libctru/lib/libcitro3d.a"),
                         "In Terminal: " + pacman + " -S 3ds-dev" });
     std::string ppc = Env("DEVKITPPC");
-    sChecks.push_back({ "Wii", "devkitPPC (DEVKITPPC)", NEED_PLATFORM, Exists(ppc + "/bin/powerpc-eabi-gcc"),
-                        Exists(root + "/devkitPPC/bin/powerpc-eabi-gcc")
+    sChecks.push_back({ "Wii", "devkitPPC (DEVKITPPC)", NEED_PLATFORM, Exists(Program(ppc + "/bin/powerpc-eabi-gcc")),
+                        Exists(Program(root + "/devkitPPC/bin/powerpc-eabi-gcc"))
                             ? "Installed, but DEVKITPPC is not set in this Terminal." + newTerminal
                             : "In Terminal: " + pacman + " -S wii-dev" });
     sChecks.push_back({ "Wii", "libogc", NEED_PLATFORM, Exists(root + "/libogc/lib/wii/libogc.a"),
