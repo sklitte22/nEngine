@@ -16,6 +16,10 @@ void Shell_Open(const std::string& path, bool reveal = false);
  * waits for it. Windows: where execv would be used elsewhere. */
 bool Shell_StartProgram(const std::string& exe, const std::string& dir);
 
+/* When a file last changed (in no set unit: only compare), and its size in
+ * *size if given; 0 if there is no such file. Windows asks Windows itself. */
+long long Shell_FileTime(const std::string& path, long long* size = nullptr);
+
 /* A line of its own in nengine/.editor_shell.log (what the editor saw or did). */
 void Shell_Note(const std::string& text);
 

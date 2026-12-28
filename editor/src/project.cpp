@@ -534,9 +534,14 @@ static const std::string kReloadDir = kTop + "/editor/build/.reload";
 
 struct CodeSnapshot
 {
-    long long newest = 0;
+    long long newest = 0; // the newest change time (Shell_FileTime)
+    long long bytes = 0;  // all their sizes: a save that keeps the time is still seen
     size_t count = 0;
-    bool operator!=(const CodeSnapshot& o) const { return newest != o.newest || count != o.count; }
+    std::string newestFile;
+    bool operator!=(const CodeSnapshot& o) const
+    {
+        return newest != o.newest || count != o.count || bytes != o.bytes;
+    }
 };
 
 static CodeSnapshot ScanGameCode()
@@ -551,10 +556,14 @@ static CodeSnapshot ScanGameCode()
             std::string ext = it->path().extension().string();
             if (ext != ".c" && ext != ".h" && ext != ".inc")
                 continue;
-            std::error_code tec;
-            long long t = (long long)fs::last_write_time(it->path(), tec).time_since_epoch().count();
-            if (!tec && t > snap.newest)
+            long long size = 0;
+            long long t = Shell_FileTime(it->path().string(), &size);
+            if (t > snap.newest)
+            {
                 snap.newest = t;
+                snap.newestFile = it->path().filename().string();
+            }
+            snap.bytes += size;
             snap.count++;
         }
     }
@@ -784,8 +793,19 @@ static void UpdateReload(Inspector* inspector)
     {
         sNoted = true;
         Shell_Note("auto reload watches " + std::to_string(sBase.count) + " code files in " + kGame +
-                   (sAutoReload ? "" : " (Auto Reload is off)"));
+                   (sAutoReload ? "" : " (Auto Reload is off)") + "; newest " + sBase.newestFile + " at " +
+                   std::to_string(sBase.newest));
     }
+    // back in the editor: what it sees now, for the log (once per return)
+    static bool sWasFocused = true;
+    bool focused = IsWindowFocused();
+    if (focused && !sWasFocused)
+    {
+        CodeSnapshot now = ScanGameCode();
+        Shell_Note("back in the editor: " + std::to_string(now.count) + " code files, newest " + now.newestFile +
+                   " at " + std::to_string(now.newest) + (now != sBase ? " (changed)" : " (the same as before)"));
+    }
+    sWasFocused = focused;
     static double sNextScan = 0.0, sChangedAt = -1.0;
     static long long sExeBefore = 0;
     double now = ImGui::GetTime();
@@ -830,7 +850,7 @@ static void UpdateReload(Inspector* inspector)
     Shell_Stage("auto reload: looked at the code files");
     if (snap != sBase)
     {
-        Shell_Note("game code changed (" + std::to_string(snap.count) + " files)");
+        Shell_Note("game code changed (" + std::to_string(snap.count) + " files, newest " + snap.newestFile + ")");
         sBase = snap;
         sChangedAt = now; // wait for the saves to settle
         return;

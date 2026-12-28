@@ -9,6 +9,7 @@
 #include <chrono>
 #include <mutex>
 #include <thread>
+#include <sys/stat.h>
 
 /* Every command, in nengine/.editor_shell.log: started (before it runs) and
  * done, with its exit code. If the editor ever hangs, the last "start" line
@@ -230,6 +231,42 @@ void Shell_OpenCode(const std::string& path, int line, const std::string& root)
             Shell_Open(path);
     }).detach();
 }
+
+/* ---------- file times ---------- */
+
+#ifdef _WIN32
+long long Shell_FileTime(const std::string& path, long long* size)
+{
+    WIN32_FILE_ATTRIBUTE_DATA d;
+    if (!GetFileAttributesExA(path.c_str(), GetFileExInfoStandard, &d))
+    {
+        if (size)
+            *size = 0;
+        return 0;
+    }
+    if (size)
+        *size = ((long long)d.nFileSizeHigh << 32) | d.nFileSizeLow;
+    return ((long long)d.ftLastWriteTime.dwHighDateTime << 32) | d.ftLastWriteTime.dwLowDateTime;
+}
+#else
+long long Shell_FileTime(const std::string& path, long long* size)
+{
+    struct stat st;
+    if (stat(path.c_str(), &st) != 0)
+    {
+        if (size)
+            *size = 0;
+        return 0;
+    }
+    if (size)
+        *size = (long long)st.st_size;
+#ifdef __APPLE__
+    return (long long)st.st_mtimespec.tv_sec * 1000000000LL + st.st_mtimespec.tv_nsec;
+#else
+    return (long long)st.st_mtim.tv_sec * 1000000000LL + st.st_mtim.tv_nsec;
+#endif
+}
+#endif
 
 /* ---------- the main loop's watch ---------- */
 
