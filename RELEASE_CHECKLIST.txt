@@ -28,18 +28,18 @@ bare brukes som pakker brukeren legger inn selv.
 [x] Editor: Tools > Wavs: Import... (wav/mp3/ogg -> 16-bit wav, mono/32 kHz valgfritt),
     volum, loop, Play med reverb, kopier Wav_Play-linjen
 [ ] Tools > Wavs prøvd i editoren (import med dialog, Play) - bare importkjeden er testet
-[~] Reverb hørt på Wii og 3DS (CPU-bruk der) (3DS ok 2026-12-27; Wii gjenstår)
+[x] Reverb hørt på Wii og 3DS (CPU-bruk der) (3DS ok 2026-12-27; Wii ok 2026-12-28)
 [x] Strømmet musikk: assets/audio/music/<navn>.qoa (QOA, ~26 KB/s stereo), lest litt om
     gangen i Audio_Update, ~120 KB minne uansett lengde; loop-punkt i filen ("nlop")
 [x] Tools > Music: Import... (mp3/wav/ogg -> .qoa stereo 32 kHz), Play, "Loop from"
 [x] QOA-dekoderen gir samme lyd som raylib sin (testet bit for bit), loop testet
-[~] Strømmet musikk hørt på Wii og 3DS (SD/romfs-lesing mens spillet går) (3DS ok 2026-12-27; Wii gjenstår)
+[x] Strømmet musikk hørt på Wii og 3DS (SD/romfs-lesing mens spillet går) (3DS ok 2026-12-27; Wii ok 2026-12-28)
 [x] Lyd: egne 8-bit-lyder (tools/make_chip_sounds.py, CC0) i template/common: instrumenter
     (firkant 50/25/12 %, trekant, sag, støy), trommer og 10 lydeffekter i wav_table.h;
     nye prosjekter får dem. Bygger p/w/3. Demosangen chip_demo er byttet ut
     (2026-12-27) med demo_01 (sangen "flora", laget i Sound Editor med de samme lydene)
 [ ] 8-bit-lydene og demo_01 hørt i et nytt prosjekt (i editoren og i spillet)
-[~] Engine-lyd (wav) hørt på Wii og 3DS (3DS ok 2026-12-27; Wii gjenstår)
+[x] Engine-lyd (wav) hørt på Wii og 3DS (3DS ok 2026-12-27; Wii ok 2026-12-28)
 [x] Egen sekvensspiller i enginen (src/audio/sequence.c, include/sequence.h): .nseq
     med instrumenter av .wav-samples, 4 spillere, 16 spor, 32 stemmer, ADSR, soner,
     bend/vibrato/pan/volum, loop, fade/crossfade, Seq_NoteOn. Samme funksjonsnavn som
@@ -49,7 +49,7 @@ bare brukes som pakker brukeren legger inn selv.
 [x] Sekvensspilleren testet automatisk (tonehøyde, pauser, akkord, slutt, loop, fade,
     .sf2-import med piano/fiolin/trommer); bygger for PC, Wii og 3DS
 [ ] Sound Editor-vinduet prøvd for hånd etter flyttingen (import, keys, play, save)
-[~] Sekvenser hørt på Wii og 3DS (CPU-bruk med mange stemmer) (3DS ok 2026-12-27; Wii gjenstår)
+[x] Sekvenser hørt på Wii og 3DS (CPU-bruk med mange stemmer) (3DS ok 2026-12-27; Wii ok 2026-12-28)
 [x] Kommentarer og tekster som pekte på MM/Zelda/Link/decomp er skrevet om (kode,
     editor, shadere, F1-verktøy). API-navn i samme stil (Actor_Kill, bgCheckFlags,
     world/home/shape) står: navn er ikke kode, og de er egne implementasjoner
@@ -121,7 +121,7 @@ bare brukes som pakker brukeren legger inn selv.
     ingen ekstra pass. Scenefil versjon 9. Testet på Wii, 3DS og PC (meldt av eieren 2026-12-27)
 [x] Input som handlinger (tables/input_table.h + Tools > Input i editoren),
     Wii (GC-kontroll), 3DS, PC tast og gamepad
-[~] Input: testet på ekte Wii/3DS og med gamepad på PC (3DS ok 2026-12-27; Wii og gamepad gjenstår)
+[~] Input: testet på ekte Wii/3DS og med gamepad på PC (3DS ok 2026-12-27; Wii ok 2026-12-28; gamepad gjenstår)
 [-] Input: spillerkoden (MM-porten) bruker BTN_-knapper med vilje (privat, blir ikke offentlig)
 [x] Debug-tegning fra actor-kode (debug_draw.h): linjer, piler, punkter, kuler, sirkler, bokser,
     sylindre, retning, akser og tekst i 3D; likt på PC/Wii/3DS (2D-linjer i HUD-passet)
@@ -183,7 +183,7 @@ bare brukes som pakker brukeren legger inn selv.
         scene_clocktown_south står i scene-tabellen men har ingen fil
     [x] Player tåler at object_link_child mangler (fjernes i stedet for krasj)
     [x] Testcaser i en_player.c: PLAYER_ERROR_TEST 1-10 (PC: NE_ERRTEST=n), alle overlever på PC
-    [ ] Kjøre testcasene på 3DS og Wii
+    [x] Kjøre testcasene på 3DS og Wii (alle overlever, 2026-12-28)
     [x] Lydfiler (.nseq, soundfont, wav) som mangler eller er ødelagte: Debug_Error, stille i stedet for krasj
     [x] 3DS uten dspfirm.cdc: Debug_Error på skjermen (spillet går uten lyd)
     [x] Scene/romfs/spillmappe som mangler: Fault-skjerm med forklaring (fantes fra før)
@@ -202,16 +202,22 @@ bare brukes som pakker brukeren legger inn selv.
 5. PLATTFORMER
 --------------
 [ ] PC: bygger og kjører på macOS, Linux og Windows (bare macOS er testet)
-[~] Wii: testet på ekte Wii, ikke bare Dolphin (starter og kjører 2026-12-26; resten av lista ikke gått gjennom)
+[x] Wii: testet på ekte Wii, ikke bare Dolphin (starter og kjører 2026-12-26; funksjonstesten ok 2026-12-28)
 [x] 3DS: testet på ekte 3DS (2026-12-27): oppstart med spillnavnet, lyd, spiller og kamera,
     kameramodus, bloom og color grading, sortering, animasjoner, lagring, scenebytte,
     nederste skjerm, debug og ytelse - alt ok
+[x] Funksjonstest (en privat test-actor, 26 tester) bestått på PC, ekte Wii og ekte 3DS
+    2026-12-28: fps, debugtekst og -overlay, animasjoner, kollisjon, input, kamera, lydeffekt,
+    tonehøyde og reverb, musikk (sekvens, lydpakke, strømmet, fade), miljø, HUD,
+    gjennomsiktighet, actorer og objekter, meldingsboks, cutscene, scenebytte frem og tilbake,
+    minne (heap +0 KB etter 7 scenebytter), lagring og slot, ødelagte assets, lang kjøring.
+    3DS: tekst tegnes i ett kall per tekstbit (for mange bokstaver krasjet GPU-bufferen)
 [x] Build to SD i editoren (ved Build & Run, 3DS/Wii): velg kortet under SD Card...,
     bygger i bakgrunnen og kopierer, Clean build som valg; nekter mapper i spill-/motormappa.
     Testet på ekte 3DS 2026-12-27
 [x] Spillets mappe på kortet heter som "name" i project.json: sd:/3ds/<navn>/<navn>.3dsx,
     sd:/apps/<navn>/ (assets og lagringer der), tittelen i 3DS-menyen. Testet på 3DS
-[~] Ytelse: eksempelscenen holder full framerate på Wii og 3DS (3DS ok 2026-12-27; Wii gjenstår)
+[x] Ytelse: eksempelscenen holder full framerate på Wii og 3DS (3DS ok 2026-12-27; Wii ok 2026-12-28)
     (med bloom, tåke og flere actorer)
 [~] Minne: ingen lekkasjer ved scenebytte (sjekk med F1 og over lang tid)
     [x] PC: 70 scenebytter (field, rivertown, jungle_gym, blue): heap 20,9-22,6 MB hele veien,

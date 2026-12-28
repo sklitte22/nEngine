@@ -10,6 +10,10 @@ open devkitPro toolchains (libogc, libctru, citro3d).
 
 > **Status: early.** The editor and the PC build run on **macOS** today.
 > Windows and Linux support is being worked on. Wii and 3DS builds work from macOS.
+>
+> Tested on a real Wii, a real 3DS and on PC (macOS): animation, collision, input,
+> camera, sound and music, HUD, text boxes, cutscenes, scene changes, saving and
+> memory use all work on all three.
 
 ## What you get
 
