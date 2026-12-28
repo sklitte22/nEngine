@@ -81,9 +81,9 @@ bare brukes som pakker brukeren legger inn selv.
 
 2. EKSEMPELSPILL / STARTPROSJEKT
 --------------------------------
-[~] Et lite eksempelprosjekt uten Nintendo-innhold: en enkel egen spiller,
-    en testscene, noen egne modeller og teksturer (Starter-malen har spiller
-    og scene; mangler teksturer og flere modeller)
+[x] Et lite eksempelprosjekt uten Nintendo-innhold: Starter-malen (New Project),
+    egen spiller som går og hopper, en testscene, kamera. (Senere: teksturer og
+    flere modeller)
 [x] "New Project" i editoren lager et prosjekt som bygger og kjører med en gang
     (2026-12-26: maler i template/: Starter = plan + sylinder-spiller, satt opp
     med kamera og lagret ved første åpning; Empty = ingen actorer, intet kart.
