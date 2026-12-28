@@ -226,7 +226,7 @@ bare brukes som pakker brukeren legger inn selv.
 [~] Minne: ingen lekkasjer ved scenebytte (sjekk med F1 og over lang tid)
     [x] PC: 70 scenebytter (field, rivertown, jungle_gym, blue): heap 20,9-22,6 MB hele veien,
         tom scene 21,6-22,4 MB, tekstur-ID-er gjenbrukes (høyest 71): ingen lekkasje
-    [~] Wii/3DS: bytt scene mange ganger (L+R+Opp) og se at minnet i overlayet (L+R+START) står stille (3DS ok 2026-12-27; Wii gjenstår)
+    [x] Wii/3DS: bytt scene mange ganger (L+R+Opp) og se at minnet i overlayet (L+R+START) står stille (3DS ok 2026-12-27; Wii ok 2026-12-28)
 
 
 6. RYDDING I KODEN
@@ -259,7 +259,7 @@ bare brukes som pakker brukeren legger inn selv.
 [x] Animasjoner i minnet: konstante kanaler lagres én gang, frame slås opp direkte,
     nlerp for små steg / slerp for store, ett klipp per fil (delt), Anim_Free virker.
     14,1 MB -> 6,7 MB, lange klipp ~10x raskere å spille
-[~] Animasjoner testet på ekte Wii/3DS (3DS ok 2026-12-27; Wii gjenstår)
+[x] Animasjoner testet på ekte Wii/3DS (3DS ok 2026-12-27; Wii ok 2026-12-28)
 [ ] .nanm v2 fra Blender-tillegget (kompakt fil, mindre å lese fra SD)
 [x] Animasjonspakker: make pakker hver .nanm-mappe til <mappe>.nanp (anim_pack.py); første klipp
     fra mappen leser hele pakken og holder alle klippene (Link: 455 klipp, ~20 ms på PC).
@@ -286,7 +286,7 @@ bare brukes som pakker brukeren legger inn selv.
 [ ] Ekstra teksturer: knappene og Code name i editoren prøvd for hånd, og testet på Wii/3DS
 [x] Material-visningen: Frame ser bort fra de ytterste 2 % av hjørnene (en bortkommen mesh
     i Link-objektet, nodes[96], skjøv kameraet flere tusen enheter unna)
-[~] Overlay testet i Dolphin, på 3DS-emulator og på ekte Wii/3DS (3DS ok 2026-12-27; Wii gjenstår)
+[x] Overlay testet i Dolphin, på 3DS-emulator og på ekte Wii/3DS (3DS ok 2026-12-27; Wii ok 2026-12-28)
 [ ] Debug-faner per prosjekt (DebugUi-API: F1-fane på PC, tekstmeny på Wii/3DS)
 [x] Skrivefeil i navn: Environiment -> Environment, customBakcorundColor
 [x] .editor_reload.log og andre genererte filer i .gitignore
