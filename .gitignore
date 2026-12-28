@@ -37,3 +37,5 @@ editor/actor_preview.json
 
 # stray tool listings
 *.lst
+.editor_watch.old.log
+.editor_out.log

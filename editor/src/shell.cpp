@@ -10,6 +10,7 @@
 #include <mutex>
 #include <thread>
 #include <sys/stat.h>
+#include <csignal>
 #ifndef _WIN32
 #include <unistd.h>
 #endif
@@ -134,7 +135,23 @@ bool Shell_StartProgram(const std::string& exe, const std::string& dir)
     ZeroMemory(&si, sizeof(si));
     si.cb = sizeof(si);
     ZeroMemory(&pi, sizeof(pi));
-    if (!CreateProcessA(exe.c_str(), &line[0], NULL, NULL, FALSE, 0, NULL, dir.c_str(), &si, &pi))
+    // what it prints (raylib's lines too) in nengine/.editor_out.log: no terminal waits for it
+    SECURITY_ATTRIBUTES sa = { sizeof(sa), NULL, TRUE };
+    std::string outPath = std::string(NENGINE_TOP_DIR) + "/.editor_out.log";
+    HANDLE out = CreateFileA(outPath.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, CREATE_ALWAYS,
+                             FILE_ATTRIBUTE_NORMAL, NULL);
+    if (out != INVALID_HANDLE_VALUE)
+    {
+        si.dwFlags = STARTF_USESTDHANDLES;
+        si.hStdInput = NULL;
+        si.hStdOutput = out;
+        si.hStdError = out;
+    }
+    BOOL started = CreateProcessA(exe.c_str(), &line[0], NULL, NULL, out != INVALID_HANDLE_VALUE, 0, NULL,
+                                  dir.c_str(), &si, &pi);
+    if (out != INVALID_HANDLE_VALUE)
+        CloseHandle(out);
+    if (!started)
     {
         ShellLog("cannot start program", exe + " (error " + std::to_string((int)GetLastError()) + ")", -1);
         return false;
@@ -325,34 +342,42 @@ static void WatchWrite(const char* text)
 
 /* The main thread's return addresses, up to max: read while it is stopped.
  * Nothing here may use the heap (the main thread may hold its lock). */
+// return addresses from a thread's registers on, up to max (no heap)
+static int WalkStack(CONTEXT ctx, DWORD64* pcs, int max)
+{
+    int n = 0;
+    while (n < max && ctx.Rip)
+    {
+        pcs[n++] = ctx.Rip;
+        DWORD64 base = 0;
+        PRUNTIME_FUNCTION fn = RtlLookupFunctionEntry(ctx.Rip, &base, NULL);
+        if (fn)
+        {
+            PVOID data;
+            DWORD64 frame;
+            RtlVirtualUnwind(UNW_FLAG_NHANDLER, base, ctx.Rip, fn, &ctx, &data, &frame, NULL);
+        }
+        else
+        {
+            ctx.Rip = *(DWORD64*)ctx.Rsp; // a leaf function: the return address is on top
+            ctx.Rsp += 8;
+        }
+    }
+    return n;
+}
+
+/* The main thread's return addresses, up to max: read while it is stopped.
+ * Nothing here may use the heap (the main thread may hold its lock). */
 static int MainStack(DWORD64* pcs, int max)
 {
     if (SuspendThread(sMainThread) == (DWORD)-1)
         return 0;
-    CONTEXT ctx;
+    static CONTEXT ctx;
     ZeroMemory(&ctx, sizeof(ctx));
     ctx.ContextFlags = CONTEXT_FULL;
     int n = 0;
     if (GetThreadContext(sMainThread, &ctx))
-    {
-        while (n < max && ctx.Rip)
-        {
-            pcs[n++] = ctx.Rip;
-            DWORD64 base = 0;
-            PRUNTIME_FUNCTION fn = RtlLookupFunctionEntry(ctx.Rip, &base, NULL);
-            if (fn)
-            {
-                PVOID data;
-                DWORD64 frame;
-                RtlVirtualUnwind(UNW_FLAG_NHANDLER, base, ctx.Rip, fn, &ctx, &data, &frame, NULL);
-            }
-            else
-            {
-                ctx.Rip = *(DWORD64*)ctx.Rsp; // a leaf function: the return address is on top
-                ctx.Rsp += 8;
-            }
-        }
-    }
+        n = WalkStack(ctx, pcs, max);
     ResumeThread(sMainThread);
     return n;
 }
@@ -380,14 +405,10 @@ static DWORD64 FileImageBase(const char* exe)
     return base;
 }
 
-static void ReportStuck(int seconds)
+// each address with its module, then addr2line's names for the editor's own
+static void WriteStack(const DWORD64* pcs, int n)
 {
     char line[1200];
-    wsprintfA(line, "STUCK: no frame for %d s. The main thread's last step: %s", seconds, (const char*)sStage);
-    WatchWrite(line);
-
-    static DWORD64 pcs[48];
-    int n = MainStack(pcs, 48);
     static char exe[MAX_PATH];
     GetModuleFileNameA(NULL, exe, MAX_PATH);
     HMODULE self = GetModuleHandleA(NULL);
@@ -432,12 +453,65 @@ static void ReportStuck(int seconds)
         WatchWrite("  (could not start addr2line)");
 }
 
+static void ReportStuck(int seconds)
+{
+    char line[1200];
+    wsprintfA(line, "STUCK: no frame for %d s. The main thread's last step: %s", seconds, (const char*)sStage);
+    WatchWrite(line);
+    static DWORD64 pcs[48];
+    int n = MainStack(pcs, 48);
+    WriteStack(pcs, n);
+}
+
+// a crash anywhere: what and where, before Windows ends the editor
+static LONG WINAPI CrashFilter(EXCEPTION_POINTERS* ep)
+{
+    static LONG once = 0;
+    if (InterlockedExchange(&once, 1))
+        return EXCEPTION_CONTINUE_SEARCH;
+    char line[600];
+    wsprintfA(line, "CRASH: exception 0x%08lx at 0x%I64x (thread %lu%s). The main thread's last step: %s",
+              (unsigned long)ep->ExceptionRecord->ExceptionCode, (DWORD64)(uintptr_t)ep->ExceptionRecord->ExceptionAddress,
+              (unsigned long)GetCurrentThreadId(), std::this_thread::get_id() == sMainId ? ", the main one" : "",
+              (const char*)sStage);
+    WatchWrite(line);
+    if (ep->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && ep->ExceptionRecord->NumberParameters >= 2)
+    {
+        wsprintfA(line, "  (it %s address 0x%I64x)",
+                  ep->ExceptionRecord->ExceptionInformation[0] == 1 ? "wrote to" : "read from",
+                  (DWORD64)ep->ExceptionRecord->ExceptionInformation[1]);
+        WatchWrite(line);
+    }
+    static DWORD64 pcs[48];
+    int n = WalkStack(*ep->ContextRecord, pcs, 48);
+    WriteStack(pcs, n);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+// abort() (a failed assert, std::terminate): no exception, so here
+static void AbortHandler(int)
+{
+    char line[600];
+    wsprintfA(line, "CRASH: abort() (thread %lu). The main thread's last step: %s", (unsigned long)GetCurrentThreadId(),
+              (const char*)sStage);
+    WatchWrite(line);
+    static CONTEXT ctx;
+    RtlCaptureContext(&ctx);
+    static DWORD64 pcs[48];
+    int n = WalkStack(ctx, pcs, 48);
+    WriteStack(pcs, n);
+}
+
 void Shell_Watchdog_Start()
 {
     sMainId = std::this_thread::get_id();
     std::string path = std::string(NENGINE_TOP_DIR) + "/.editor_watch.log";
     lstrcpynA(sWatchPath, path.c_str(), sizeof(sWatchPath));
-    DeleteFileA(sWatchPath); // one run in it
+    // one run in it; the run before in .editor_watch.old.log
+    std::string old = std::string(NENGINE_TOP_DIR) + "/.editor_watch.old.log";
+    MoveFileExA(sWatchPath, old.c_str(), MOVEFILE_REPLACE_EXISTING);
+    SetUnhandledExceptionFilter(CrashFilter);
+    signal(SIGABRT, AbortHandler);
     char line[300];
     wsprintfA(line, "watch on the main loop started (editor built %s %s)", __DATE__, __TIME__);
     WatchWrite(line);
