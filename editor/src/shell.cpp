@@ -43,7 +43,9 @@ static bool InBackground(const std::string& cmd)
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <objbase.h>
 #include <shellapi.h>
+#include <thread>
 
 // one argument for a Windows command line, quoted as the C runtime reads it
 static std::string QuoteArg(const std::string& s)
@@ -106,10 +108,18 @@ void Shell_Open(const std::string& path, bool reveal)
     for (char& c : win)
         if (c == '/')
             c = '\\';
-    if (reveal)
-        ShellExecuteA(NULL, "open", "explorer.exe", ("/select," + QuoteArg(win)).c_str(), NULL, SW_SHOWNORMAL);
-    else
-        ShellExecuteA(NULL, "open", win.c_str(), NULL, NULL, SW_SHOWNORMAL);
+    ShellLog(reveal ? "show in Explorer" : "open", win, 0);
+    /* On a thread of its own: ShellExecute can wait (for "Open with", or for the
+     * app it starts), and the editor's window would stop answering meanwhile.
+     * It wants COM on its thread. */
+    std::thread([win, reveal]() {
+        CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+        if (reveal)
+            ShellExecuteA(NULL, "open", "explorer.exe", ("/select," + QuoteArg(win)).c_str(), NULL, SW_SHOWNORMAL);
+        else
+            ShellExecuteA(NULL, "open", win.c_str(), NULL, NULL, SW_SHOWNORMAL);
+        CoUninitialize();
+    }).detach();
 }
 
 #else
