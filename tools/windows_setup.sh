@@ -5,7 +5,7 @@
 #   curl -L https://raw.githubusercontent.com/sklitte22/nEngine/windows/tools/windows_setup.sh | sh
 #
 # It can run again at any time: what is done already is left as it is.
-#   1. the MSYS2 packages (gcc, make, git, CMake, Python with Pillow)
+#   1. the MSYS2 packages (gcc, make, git, rsync, zip, CMake, Python with Pillow)
 #   2. devkitPro (if its installer put it in C:\devkitPro): seen as /opt/devkitpro
 #   3. nengine in ~/nengine (cloned, or brought up to date)
 
@@ -21,7 +21,7 @@ if [ "$MSYSTEM" != "UCRT64" ]; then
 fi
 
 say "1/3 MSYS2 packages"
-pacman -S --needed --noconfirm git make \
+pacman -S --needed --noconfirm git make rsync zip \
     mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake \
     mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-pillow \
     || fail "pacman could not install the packages (see above)"

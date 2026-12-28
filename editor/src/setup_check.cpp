@@ -126,6 +126,11 @@ static void RunChecks()
     if (!dkpOk && Exists("/opt/devkitpro"))
         dkpHow = "devkitPro is in /opt/devkitpro, but DEVKITPRO is not set in this Terminal." + newTerminal;
     sChecks.push_back({ "Wii and 3DS", "devkitPro (DEVKITPRO)", NEED_PLATFORM, dkpOk, dkpHow });
+#ifdef _WIN32
+    // copies the assets to the 3DS romfs and the Wii card (comes with macOS)
+    sChecks.push_back({ "Wii and 3DS", "rsync", NEED_PLATFORM, Command("command -v rsync"),
+                        "In the MSYS2 UCRT64 terminal: pacman -S rsync" });
+#endif
 
     std::string root = dkpOk ? dkp : "/opt/devkitpro";
     std::string arm = Env("DEVKITARM");

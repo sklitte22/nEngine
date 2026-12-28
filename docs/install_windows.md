@@ -25,7 +25,7 @@ brings nengine up to date).
    window: not in the plain "MSYS2 MSYS" one, and not in PowerShell.
 3. Install the tools:
    ```sh
-   pacman -S --needed git make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake \
+   pacman -S --needed git make rsync zip mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake \
        mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-python-pillow
    ```
    Press Enter when it asks which ones, and `Y` to go on.
@@ -118,5 +118,6 @@ make rp
 | `make: command not found`, `gcc: command not found` | You are not in the **MSYS2 UCRT64** window, or step 1.3 was skipped. |
 | `cannot start sh (is MSYS2's usr/bin in PATH?)` | Start the editor from the MSYS2 UCRT64 window (`make e`). |
 | `No module named 'PIL'` | `pacman -S mingw-w64-ucrt-x86_64-python-pillow` |
+| `rsync: command not found` | `pacman -S rsync` (it copies the assets for Wii and 3DS) |
 | `Please set DEVKITARM in your environment` | Step 2, "Show it to your MSYS2": open a new window, or add the exports. |
 | `/opt/devkitpro/...: No such file or directory` | Step 2.2 (the `/etc/fstab` line), then a new window. |
