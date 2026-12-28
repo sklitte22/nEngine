@@ -286,8 +286,11 @@ static bool AxisPointNearRay(Vector3 origin, Vector3 dir, Ray ray, Vector3* out)
 
 int main()
 {
+    Shell_Watchdog_Start(); // first of all: .editor_watch.log says where the editor stands if it ever hangs
+    Shell_Stage("startup: opening the window (InitWindow)");
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "nEngine Level Editor");
+    Shell_Stage("startup: ImGui, shaders, materials");
     MacWindow_SetDockIcon(NENGINE_TOP_DIR "/editor/logo/nengine_logo.png");
     SetExitKey(KEY_NULL);
     SetTargetFPS(60);
@@ -322,6 +325,7 @@ int main()
         return 1;
     }
 
+    Shell_Stage("startup: names and lights");
     Init_names(&inspector);
 
     Init_Light(&inspector);
@@ -334,11 +338,12 @@ int main()
     screenWidth = 1000 * WINDOW_SIZE_SCALE;
     screenHeight = 1000 * WINDOW_SIZE_SCALE;
 
+    Shell_Stage("startup: the project and its scene (Project_Startup)");
     Project_Startup(&inspector, &viewport.camera); // back in the scene after an auto reload
+    Shell_Stage("startup: Setup Check");
     SetupCheck_Startup();                          // opens only when a must-have tool is missing
 
     Platform_PostFx_Always(true); // the world through a texture: the helpers' layer gets its depth
-    Shell_Watchdog_Start();       // .editor_shell.log says where the editor stands if it ever hangs
     while (!WindowShouldClose())
     {
         Shell_Watchdog_Tick();
@@ -348,7 +353,9 @@ int main()
             break;
 
         gDeltaTime = GetFrameTime();
+        Shell_Stage("frame: the gamepad (SDL)");
         NE_Pad_Update(); // the gamepad (SDL), for Tools > Input
+        Shell_Stage("frame: input and update");
         UpdateEditorCamera(viewport.camera);
         inspector.camera.position = viewport.camera.pos;
         inspector.camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
