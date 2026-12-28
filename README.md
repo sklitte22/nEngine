@@ -32,6 +32,7 @@ open devkitPro toolchains (libogc, libctru, citro3d).
    ```sh
    xcode-select --install          # compiler and make (a few GB, not the 20 GB Xcode app)
    python3 -m pip install pillow   # Python 3 from python.org, then Pillow
+   python3 -m pip install cmake    # CMake: builds SDL (gamepads) the first time
    ```
    For Wii and 3DS, also install [devkitPro](https://devkitpro.org/wiki/Getting_Started),
    then run `sudo dkp-pacman -S 3ds-dev wii-dev`.

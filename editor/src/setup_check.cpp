@@ -83,6 +83,10 @@ static void RunChecks()
     sChecks.push_back({ "Editor and PC", "Python 3", NEED_MUST, python, pythonHow });
     sChecks.push_back({ "Editor and PC", "Pillow (Python images: textures)", NEED_MUST,
                         python && Command("python3 -c 'import PIL'"), "In Terminal: python3 -m pip install pillow" });
+    // CMake builds SDL (the gamepad) once; not needed once it is built
+    sChecks.push_back({ "Editor and PC", "CMake (builds SDL for gamepads, once)", NEED_MUST,
+                        Command("command -v cmake") || Exists(std::string(NENGINE_TOP_DIR) + "/build/sdl/lib/libSDL3.a"),
+                        "In Terminal: python3 -m pip install cmake (or: brew install cmake)." + newTerminal });
 
     // devkitPro: Wii and 3DS
     std::string dkp = Env("DEVKITPRO");

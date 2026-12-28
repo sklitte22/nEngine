@@ -3,7 +3,8 @@ THIRD-PARTY LICENSES
 nengine itself is under the MIT License (LICENSE). It comes with the code below,
 each under its own license. Which ones a game ships with:
 
-- a PC build: raylib and the Press Start 2P font (the engine's debug text)
+- a PC build: raylib, SDL (the gamepad) and the Press Start 2P font (the engine's
+  debug text)
 - a Wii or 3DS build: devkitPro's libogc / libctru / citro3d (not included here:
   installed with devkitPro, under their own licenses) and the Press Start 2P font
 - the editor: all of them
@@ -61,6 +62,43 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+==============================================================================
+SDL 3.4.22 (zlib), with HIDAPI
+Where: external/SDL
+Used by: PC build and editor (the gamepad only)
+==============================================================================
+
+Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>
+
+This software is provided 'as-is', without any express or implied
+warranty.  In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
+
+SDL's HIDAPI part (src/hidapi) may be used under one of three licenses; nengine
+uses the original HIDAPI license:
+
+HIDAPI - Multi-Platform library for
+ communication with HID devices.
+
+ Copyright 2009, Alan Ott, Signal 11 Software.
+ All Rights Reserved.
+ 
+ This software may be used by anyone for any reason so
+ long as the copyright notice in the source files
+ remains intact.
 
 ==============================================================================
 rlImGui (zlib)

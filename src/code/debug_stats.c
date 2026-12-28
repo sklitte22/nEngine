@@ -181,6 +181,7 @@ void DebugStats_DrawEnd(void)
 #ifdef __PC__
 extern bool IsKeyPressed(int key); // raylib
 extern bool IsKeyDown(int key);
+#include "pc_gamepad.h"
 extern u8 gInputBlocked;           // controller.c: the F1 tools have the keyboard
 #endif
 
@@ -237,6 +238,21 @@ static DebugAction ReadDebugButtons(void)
         return DEBUG_ACT_MUSIC;
     if (IsKeyPressed(NE_KEY_F8))
         return DEBUG_ACT_SAVE;
+    // a gamepad: L+R held, then START or the D-pad, as on Wii and 3DS
+    // (raylib's numbers: 9/11 the shoulders, 15 START, 1-4 the D-pad up/right/down/left)
+    if (NE_Pad_Available() && NE_Pad_Down(9) && NE_Pad_Down(11))
+    {
+        if (NE_Pad_Pressed(15))
+            return DEBUG_ACT_OVERLAY;
+        if (NE_Pad_Pressed(3))
+            return DEBUG_ACT_TEXT;
+        if (NE_Pad_Pressed(1))
+            return DEBUG_ACT_RELOAD;
+        if (NE_Pad_Pressed(2))
+            return DEBUG_ACT_MUSIC;
+        if (NE_Pad_Pressed(4))
+            return DEBUG_ACT_SAVE;
+    }
 #endif
     return DEBUG_ACT_NONE;
 }

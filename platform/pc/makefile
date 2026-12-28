@@ -47,7 +47,7 @@ all: $(TARGET)
 
 include $(TOPDIR)/mk/raylib.mk
 
-$(TARGET): $(OBJS) $(RAYLIB_LIB)
+$(TARGET): $(OBJS) $(RAYLIB_LIB_ALL)
 	@mkdir -p $(@D)
 	$(CXX) $(OBJS) -o $(TARGET) $(RAYLIB_LDLIBS)
 

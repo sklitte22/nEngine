@@ -4,7 +4,8 @@
 #   RAYLIB_INC     the compile flag for raylib.h (searched last: raylib's
 #                  config.h and utils.h must not hide the engine's)
 #   RAYLIB_LIB     the library: a link prerequisite (built when missing)
-#   RAYLIB_LDLIBS  the library and what it needs from the system
+#   RAYLIB_LDLIBS  the library and what it needs from the system (and SDL, below)
+#   RAYLIB_LIB_ALL raylib and SDL: the link prerequisites
 
 RAYLIB_SRC := $(TOPDIR)/external/raylib/src
 RAYLIB_OUT := $(TOPDIR)/build/raylib
@@ -39,3 +40,34 @@ $(RAYLIB_LIB): $(RAYLIB_OBJS)
 
 $(RAYLIB_SRC)/%.c:
 	@echo "raylib is missing: run  git submodule update --init"; exit 1
+
+# SDL3 (git submodule external/SDL), for the gamepad only (src/code/pc_gamepad.c):
+# raylib keeps the window, keyboard and mouse. Built once with CMake into
+# build/sdl/lib/libSDL3.a, without SDL's window, sound and drawing parts.
+SDL_SRC := $(TOPDIR)/external/SDL
+SDL_OUT := $(TOPDIR)/build/sdl
+SDL_LIB := $(SDL_OUT)/lib/libSDL3.a
+RAYLIB_INC += -idirafter $(SDL_SRC)/include
+SDL_CMAKE_FLAGS := -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=OFF -DSDL_STATIC=ON \
+    -DSDL_TEST_LIBRARY=OFF -DSDL_EXAMPLES=OFF -DSDL_AUDIO=OFF -DSDL_VIDEO=OFF -DSDL_RENDER=OFF \
+    -DSDL_GPU=OFF -DSDL_CAMERA=OFF -DSDL_DIALOG=OFF -DSDL_TRAY=OFF -DSDL_SENSOR=OFF -DSDL_POWER=OFF \
+    -DSDL_JOYSTICK=ON -DSDL_HAPTIC=ON -DSDL_HIDAPI=ON -DCMAKE_INSTALL_PREFIX=$(SDL_OUT)
+
+ifeq ($(shell uname -s),Darwin)
+    SDL_CMAKE_FLAGS += -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+    RAYLIB_LDLIBS += $(SDL_LIB) -framework GameController -framework ForceFeedback -framework Carbon \
+                     -framework CoreMedia -framework Foundation -weak_framework CoreHaptics
+else
+    RAYLIB_LDLIBS += $(SDL_LIB)
+endif
+
+# a link prerequisite next to RAYLIB_LIB
+RAYLIB_LIB_ALL := $(RAYLIB_LIB) $(SDL_LIB)
+
+$(SDL_LIB):
+	@test -f "$(SDL_SRC)/CMakeLists.txt" || { echo "SDL is missing: run  git submodule update --init"; exit 1; }
+	@command -v cmake >/dev/null || { echo "SDL needs CMake once: brew install cmake"; exit 1; }
+	@echo "Building SDL (the gamepad part, only once)..."
+	cmake -S $(SDL_SRC) -B $(SDL_OUT)/cmake $(SDL_CMAKE_FLAGS) > /dev/null
+	cmake --build $(SDL_OUT)/cmake -j8
+	cmake --install $(SDL_OUT)/cmake > /dev/null

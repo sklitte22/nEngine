@@ -20,16 +20,19 @@ cc --version
 make --version
 ```
 
-## 2. Python 3 and Pillow
+## 2. Python 3, Pillow and CMake
 
 The build turns your PNG and JPG images into game data with a Python script,
-which needs the Pillow library.
+which needs the Pillow library. CMake builds SDL, the part of the PC build
+that reads gamepads, once: the first `make` does it by itself.
 
 1. Install Python 3 from [python.org](https://www.python.org/downloads/) (or `brew install python`).
 2. Then, in a **new** Terminal window:
    ```sh
    python3 -m pip install pillow
+   python3 -m pip install cmake
    ```
+   (Or `brew install cmake`, if you use Homebrew.)
 3. Check:
    ```sh
    python3 -c "import PIL; print(PIL.__version__)"
@@ -123,5 +126,7 @@ settings; nengine.app adds the usual places itself (Homebrew, devkitPro in
 | "Can't install the software because there is not enough disk space" (it asks for about 20 GB) | The macOS installer wants far more free room than the tools take. Download the package yourself instead: [developer.apple.com/download/all](https://developer.apple.com/download/all/) (a free Apple ID), search **Command Line Tools**, pick the version for your macOS, open the `.dmg` and run the `.pkg`. |
 | `raylib is missing: run git submodule update --init` | Run that command in the nengine folder. |
 | `No module named 'PIL'` | `python3 -m pip install pillow` |
+| `SDL needs CMake once` | `python3 -m pip install cmake`, then open a new Terminal window |
+| `SDL is missing: run git submodule update --init` | Run that command in the nengine folder. |
 | `Please set DEVKITARM in your environment` | Step 3: open a new Terminal window, or add the exports. |
 | The editor closes right after a project switch | Run `make e` again and read the last lines in Terminal. |

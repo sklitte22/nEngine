@@ -11,3 +11,7 @@
 	path = external/raylib
 	url = https://github.com/raysan5/raylib.git
 	shallow = true
+[submodule "external/SDL"]
+	path = external/SDL
+	url = https://github.com/libsdl-org/SDL.git
+	shallow = true

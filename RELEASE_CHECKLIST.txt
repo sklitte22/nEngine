@@ -121,11 +121,15 @@ bare brukes som pakker brukeren legger inn selv.
     ingen ekstra pass. Scenefil versjon 9. Testet på Wii, 3DS og PC (meldt av eieren 2026-12-27)
 [x] Input som handlinger (tables/input_table.h + Tools > Input i editoren),
     Wii (GC-kontroll), 3DS, PC tast og gamepad
-[~] Input: testet på ekte Wii/3DS og med gamepad på PC (3DS ok 2026-12-27; Wii ok 2026-12-28; gamepad gjenstår)
+[x] Input: testet på ekte Wii/3DS og med gamepad på PC (3DS ok 2026-12-27; Wii og gamepad ok 2026-12-28)
+[x] Gamepad på PC leses med SDL3 (external/SDL, bare kontrolldelen; raylib har fortsatt vindu,
+    tastatur og mus): spak, A/B/X/Y etter det som står på knappene, L/R, START, D-pad og
+    L+R-kombinasjonene. Bygges én gang med CMake. Switch Pro Controller ok på Mac 2026-12-28
+    (GLFW leste den ikke, verken over USB eller Bluetooth)
 [-] Input: spillerkoden (MM-porten) bruker BTN_-knapper med vilje (privat, blir ikke offentlig)
 [x] Debug-tegning fra actor-kode (debug_draw.h): linjer, piler, punkter, kuler, sirkler, bokser,
     sylindre, retning, akser og tekst i 3D; likt på PC/Wii/3DS (2D-linjer i HUD-passet)
-    [~] Sett i Dolphin og på 3DS (3DS ok 2026-12-27; Dolphin gjenstår)
+    [x] Sett på ekte Wii og 3DS (3DS ok 2026-12-27; Wii ok 2026-12-28)
 [x] Cutscene-punktene (røde kuler) tegnes ikke lenger i spillet
 [~] Cutscenes:
     [x] kamerapunkter, fade, dialog, grayscale

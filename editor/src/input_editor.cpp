@@ -2,6 +2,7 @@
 
 #include "imgui.h"
 #include <raylib.h>
+#include "pc_gamepad.h"
 
 #include <algorithm>
 #include <cctype>
@@ -393,7 +394,7 @@ static void UpdateListening()
         }
         for (int i = 1; i < kPadCount; i++)
         {
-            if (IsGamepadAvailable(0) && IsGamepadButtonPressed(0, kPads[i].code))
+            if (NE_Pad_Available() && NE_Pad_Pressed(kPads[i].code))
             {
                 sRows[sListenRow].pad = i;
                 sDirty = true;
@@ -635,7 +636,7 @@ void InputEditor_Draw(void)
             if (listenPad)
             {
                 ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.7f, 0.5f, 0.1f, 1.0f));
-                const char* label = IsGamepadAvailable(0) ? "Press a pad button... (Esc)" : "No gamepad found (Esc)";
+                const char* label = NE_Pad_Available() ? "Press a pad button... (Esc)" : "No gamepad found (Esc)";
                 if (ImGui::Button(label, ImVec2(-FLT_MIN, 0)))
                 {
                     StopListening();

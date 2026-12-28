@@ -1,6 +1,7 @@
 #include "editor_music.hpp"
 #include "editor_wav.hpp"
 #include "editor_input.hpp"
+#include "pc_gamepad.h"
 #include "editor_collision_view.hpp"
 #include "editor_layout.hpp"
 #include "editor_status.hpp"
@@ -343,6 +344,7 @@ int main()
             break;
 
         gDeltaTime = GetFrameTime();
+        NE_Pad_Update(); // the gamepad (SDL), for Tools > Input
         UpdateEditorCamera(viewport.camera);
         inspector.camera.position = viewport.camera.pos;
         inspector.camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };

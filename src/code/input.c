@@ -166,8 +166,7 @@ static u64 Input_ReadActions(void)
 #ifdef __PC__
 // raylib, declared here: raylib.h would clash with the engine's types
 bool IsKeyDown(int key);
-bool IsGamepadAvailable(int gamepad);
-bool IsGamepadButtonDown(int gamepad, int button);
+#include "pc_gamepad.h"
 
 extern u8 gInputBlocked;
 
@@ -175,7 +174,7 @@ static u64 Input_ReadActions(void)
 {
     u64 mask = 0;
     u32 i;
-    bool pad = IsGamepadAvailable(0);
+    bool pad = NE_Pad_Available();
     if (gInputBlocked)
     {
         return 0;
@@ -184,7 +183,7 @@ static u64 Input_ReadActions(void)
     {
         const InputBinding* b = &sBindings[i];
         if ((b->key != NE_KEY_NONE && IsKeyDown(b->key)) ||
-            (pad && b->pad != NE_PAD_NONE && IsGamepadButtonDown(0, b->pad)))
+            (pad && b->pad != NE_PAD_NONE && NE_Pad_Down(b->pad)))
         {
             mask |= (u64)1 << i;
         }
