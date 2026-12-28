@@ -5,7 +5,9 @@
 #include "raymath.h"
 #include "rlgl.h"
 #include <algorithm>
-#ifdef __APPLE__
+#if defined(_WIN32)
+#include "pc_windows.h" // its GL header brings <windows.h>, which clashes with raylib.h
+#elif defined(__APPLE__)
 #define GL_SILENCE_DEPRECATION
 #include <OpenGL/gl.h>
 #else
@@ -64,7 +66,7 @@ Vector2 Viewport_Center()
     return (Vector2){ r.x + r.width * 0.5f, r.y + r.height * 0.5f };
 }
 
-static GLint sOldViewport[4]; // the target's viewport before Viewport_Begin3D: put back after
+static int sOldViewport[4]; // the target's viewport before Viewport_Begin3D: put back after
 
 /* BeginMode3D (raylib rcore.c), but into Viewport_Rect with its aspect */
 void Viewport_Begin3D(Camera camera)
@@ -73,7 +75,11 @@ void Viewport_Begin3D(Camera camera)
 
     Rectangle r = Viewport_Rect();
     // the real viewport: the window's pixels (2x on a Retina screen) or a texture's
+#ifdef _WIN32
+    PcWin_GetViewport(sOldViewport);
+#else
     glGetIntegerv(GL_VIEWPORT, sOldViewport);
+#endif
     int fbW = sOldViewport[2], fbH = sOldViewport[3];
     float sx = (float)fbW / (float)std::max(1, GetScreenWidth());
     float sy = (float)fbH / (float)std::max(1, GetScreenHeight());

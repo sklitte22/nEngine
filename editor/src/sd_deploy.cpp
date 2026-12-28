@@ -1,3 +1,4 @@
+#include "editor_shell.hpp"
 #include "editor_sd_deploy.hpp"
 #include "editor_status.hpp"
 #include "imgui.h"
@@ -215,7 +216,7 @@ static void StartBuild(int console)
     Status_Set(STATUS_INFO, std::string("Building for the ") + kConsoleNames[console] +
                                 (sClean ? " (clean)" : "") + " and copying to " + sFolder[console] + "...");
     std::thread([cmd]() {
-        int rc = system(cmd.c_str());
+        int rc = Shell_Run(cmd);
         sState = (rc == 0) ? SD_OK : SD_FAILED;
     }).detach();
 }

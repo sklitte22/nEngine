@@ -1,8 +1,7 @@
-CXX = clang++
-CC = clang
 # Absolute so the object files always land in the same place under build/
 # (with a relative TOPDIR, build/../src/x.o ended up in editor/src/).
 TOPDIR ?= $(abspath ..)
+include $(TOPDIR)/mk/host.mk
 # The game project (tables, actors, config, assets): from the root makefile, or
 # the one picked last (make game GAME=...). The editor is built for one game,
 # like the game itself: its actors are compiled in.
@@ -11,9 +10,13 @@ GAME ?= $(shell cat "$(TOPDIR)/.nengine_game" 2>/dev/null)
 ifeq ($(wildcard $(GAME)/tables/scene_table.h),)
     override GAME := $(TOPDIR)/template/none
 endif
-GAME_FLAGS = -I$(GAME) -I$(GAME)/assets -DNENGINE_ASSET_DIR='"$(GAME)/assets/"' -DNENGINE_GAME_DIR='"$(GAME)"' -DNENGINE_TOP_DIR='"$(TOPDIR)"'
+GAME_FLAGS = -I$(GAME) -I$(GAME)/assets -DNENGINE_ASSET_DIR='"$(call NATIVE_PATH,$(GAME))/assets/"' \
+             -DNENGINE_GAME_DIR='"$(call NATIVE_PATH,$(GAME))"' -DNENGINE_TOP_DIR='"$(call NATIVE_PATH,$(TOPDIR))"'
 
-CXXFLAGS = -std=c++17 -MMD -MP -Wall -Wextra -fsanitize=address -g -D__PC__ -D__EDITOR__ -Ithird_party \
+# AddressSanitizer on macOS (a bad pointer stops the editor at once); MinGW has none
+SANITIZE := $(if $(filter 1,$(WINDOWS)),,-fsanitize=address)
+
+CXXFLAGS = -std=c++17 -MMD -MP -Wall -Wextra $(SANITIZE) -g -D__PC__ -D__EDITOR__ -Ithird_party \
            -Ivendor/imgui \
            -Ivendor/rlImGui \
            $(RAYLIB_INC) \
@@ -23,7 +26,7 @@ CXXFLAGS = -std=c++17 -MMD -MP -Wall -Wextra -fsanitize=address -g -D__PC__ -D__
            $(GAME_FLAGS) \
            -Iinclude 
 
-CFLAGS = -MMD -MP -Wall -Wextra -std=gnu99 -fsanitize=address -g -D__PC__ -D__EDITOR__ \
+CFLAGS = -MMD -MP -Wall -Wextra -std=gnu99 $(SANITIZE) -g -D__PC__ -D__EDITOR__ \
          $(RAYLIB_INC) \
          -Iexternal/nativefiledialog-extended/src/include \
          -I$(TOPDIR)/include \
@@ -31,10 +34,14 @@ CFLAGS = -MMD -MP -Wall -Wextra -std=gnu99 -fsanitize=address -g -D__PC__ -D__ED
          $(GAME_FLAGS) \
          -Iinclude
 
-LDFLAGS = -fsanitize=address -g $(RAYLIB_LDLIBS) -framework UniformTypeIdentifiers
+ifeq ($(WINDOWS),1)
+    LDFLAGS = -g $(RAYLIB_LDLIBS) -lcomdlg32
+else
+    LDFLAGS = $(SANITIZE) -g $(RAYLIB_LDLIBS) -framework UniformTypeIdentifiers
+endif
 
-BUILD_DIR = build
-TARGET = $(BUILD_DIR)/editor
+BUILD_DIR = build$(HOST_SUFFIX)
+TARGET = $(BUILD_DIR)/editor$(EXE)
 
 # Every core (make -j1 to turn it off)
 NPROC := $(shell sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)
@@ -48,7 +55,16 @@ ifneq ($(shell cat $(BUILD_DIR)/.game 2>/dev/null),$(GAME))
 $(shell rm -rf $(BUILD_DIR); mkdir -p $(BUILD_DIR); echo "$(GAME)" > $(BUILD_DIR)/.game)
 endif
 
-SRCS_OBJC = external/nativefiledialog-extended/src/nfd_cocoa.m src/window_mac.m
+# the file dialog and the window: macOS's own, else Windows' (window_other.c: no macOS)
+ifeq ($(WINDOWS),1)
+    SRCS_OBJC =
+    SRCS_PLATFORM = external/nativefiledialog-extended/src/nfd_win.cpp
+    SRCS_PLATFORM_C = src/window_other.c
+else
+    SRCS_OBJC = external/nativefiledialog-extended/src/nfd_cocoa.m src/window_mac.m
+    SRCS_PLATFORM =
+    SRCS_PLATFORM_C =
+endif
 
 # ImGui's files by name (a search of vendor/ would pull in its FreeType parts)
 SRCS_CPP = src/main.cpp \
@@ -73,18 +89,19 @@ SRCS_CPP = src/main.cpp \
            src/wav_editor.cpp \
            src/inspector.cpp \
            src/material_editor.cpp src/undo.cpp src/templates.cpp src/layout.cpp src/collision_view.cpp src/project.cpp src/hud_editor.cpp src/atlas_editor.cpp src/setup_check.cpp src/input_editor.cpp \
-           src/sound_editor.cpp src/seq_song.cpp \
+           src/sound_editor.cpp src/seq_song.cpp src/shell.cpp \
            vendor/imgui/imgui.cpp \
            vendor/imgui/imgui_draw.cpp \
            vendor/imgui/imgui_tables.cpp \
            vendor/imgui/imgui_widgets.cpp \
            vendor/imgui/imgui_demo.cpp \
            vendor/rlImGui/rlImGui.cpp \
+           $(SRCS_PLATFORM)
 
 # every .c of the engine and the game (actors, cutscenes, assets, audio packs)
 SRCS_C = $(shell find $(TOPDIR)/src $(GAME)/actors $(GAME)/cutscenes $(GAME)/cameras $(GAME)/assets $(wildcard $(GAME)/audio_*) \
          -name "*.c" 2>/dev/null \
-         | grep -v -E "3ds_gfx\.c|wii_gfx\.c")
+         | grep -v -E "3ds_gfx\.c|wii_gfx\.c") $(SRCS_PLATFORM_C)
 
 # a game's audio pack can bring editor tools: audio_*/editor/*.cpp
 SRCS_CPP += $(shell find $(wildcard $(GAME)/audio_*) -path "*/editor/*.cpp" 2>/dev/null)

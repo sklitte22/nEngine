@@ -1,3 +1,4 @@
+#include "editor_shell.hpp"
 #include "editor_setup.hpp"
 
 #include "imgui.h"
@@ -33,7 +34,7 @@ static std::vector<Check> sChecks;
 
 static bool Command(const std::string& cmd)
 {
-    return system((cmd + " >/dev/null 2>&1").c_str()) == 0;
+    return Shell_Run(cmd + " >/dev/null 2>&1") == 0;
 }
 
 static bool Exists(const std::string& path)
@@ -65,13 +66,24 @@ static bool AppInstalled(const char* app)
 static void RunChecks()
 {
     sChecks.clear();
-#ifdef __APPLE__
+#if defined(_WIN32)
+    // MSYS2 (msys2.org): its UCRT64 terminal, as docs/install.md says
+    const std::string compilerHow = "In the MSYS2 UCRT64 terminal: pacman -S make mingw-w64-ucrt-x86_64-gcc";
+    const std::string pythonHow = "In the MSYS2 UCRT64 terminal: pacman -S mingw-w64-ucrt-x86_64-python";
+    const std::string pillowHow = "In the MSYS2 UCRT64 terminal: pacman -S mingw-w64-ucrt-x86_64-python-pillow";
+    const std::string cmakeHow = "In the MSYS2 UCRT64 terminal: pacman -S mingw-w64-ucrt-x86_64-cmake";
+    const std::string pacman = "pacman";
+#elif defined(__APPLE__)
     const std::string compilerHow = "In Terminal: xcode-select --install";
     const std::string pythonHow = "Download it from python.org (or: brew install python)";
+    const std::string pillowHow = "In Terminal: python3 -m pip install pillow";
+    const std::string cmakeHow = "In Terminal: python3 -m pip install cmake (or: brew install cmake).";
     const std::string pacman = "sudo dkp-pacman";
 #else
     const std::string compilerHow = "Install gcc or clang and make (e.g. sudo apt install build-essential)";
     const std::string pythonHow = "Install Python 3 (e.g. sudo apt install python3 python3-pip)";
+    const std::string pillowHow = "In Terminal: python3 -m pip install pillow";
+    const std::string cmakeHow = "Install CMake (e.g. sudo apt install cmake).";
     const std::string pacman = "sudo dkp-pacman";
 #endif
     const std::string newTerminal = " Then open a new Terminal and start the editor from it (make e).";
@@ -82,11 +94,11 @@ static void RunChecks()
     bool python = Command("command -v python3");
     sChecks.push_back({ "Editor and PC", "Python 3", NEED_MUST, python, pythonHow });
     sChecks.push_back({ "Editor and PC", "Pillow (Python images: textures)", NEED_MUST,
-                        python && Command("python3 -c 'import PIL'"), "In Terminal: python3 -m pip install pillow" });
+                        python && Command("python3 -c 'import PIL'"), pillowHow });
     // CMake builds SDL (the gamepad) once; not needed once it is built
     sChecks.push_back({ "Editor and PC", "CMake (builds SDL for gamepads, once)", NEED_MUST,
                         Command("command -v cmake") || Exists(std::string(NENGINE_TOP_DIR) + "/build/sdl/lib/libSDL3.a"),
-                        "In Terminal: python3 -m pip install cmake (or: brew install cmake)." + newTerminal });
+                        cmakeHow + newTerminal });
 
     // devkitPro: Wii and 3DS
     std::string dkp = Env("DEVKITPRO");

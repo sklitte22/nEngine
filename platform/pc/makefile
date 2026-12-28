@@ -4,18 +4,17 @@ TOPDIR ?= $(abspath ../..)
 # the one picked last (make game GAME=...).
 GAME ?= $(shell cat "$(TOPDIR)/.nengine_game" 2>/dev/null)
 
-CC = clang
-CXX = clang++
+include $(TOPDIR)/mk/host.mk
 IMGUI = $(TOPDIR)/editor/vendor/imgui
 RLIMGUI = $(TOPDIR)/editor/vendor/rlImGui
 CFLAGS = -MMD -MP -Wall -Wextra -std=gnu99 $(RAYLIB_INC) -I$(TOPDIR)/include -I$(TOPDIR)/src -Iinclude -I$(GAME) -I$(GAME)/assets -D__PC__ \
-         -DNENGINE_ASSET_DIR='"$(GAME)/assets/"' 
+         -DNENGINE_ASSET_DIR='"$(call NATIVE_PATH,$(GAME))/assets/"' 
 ifeq ($(RELEASE),1)
     CFLAGS += -DNE_RELEASE -O2
 endif
 
-BUILD_DIR = build
-TARGET = $(BUILD_DIR)/game
+BUILD_DIR = build$(HOST_SUFFIX)
+TARGET = $(BUILD_DIR)/game$(EXE)
 
 # sources: platform/pc and the shared folders
 # the engine (src/) and the game (its actors and the C files among its assets)

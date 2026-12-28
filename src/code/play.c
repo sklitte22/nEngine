@@ -21,6 +21,8 @@
 #endif
 #if defined(__PC__) && defined(__APPLE__)
 #include <malloc/malloc.h>
+#elif defined(__PC__) && defined(_WIN32)
+#include "pc_windows.h"
 #elif defined(__PC__)
 #include <malloc.h>
 #endif
@@ -242,6 +244,8 @@ void Play_GetMemory(u32* heapUsed, u32* linearFree, u32* vramFree)
     malloc_statistics_t st;
     malloc_zone_statistics(NULL, &st);
     *heapUsed = (u32)st.size_in_use;
+#elif defined(__PC__) && defined(_WIN32)
+    *heapUsed = PcWin_HeapUsed();
 #elif defined(__PC__)
     *heapUsed = (u32)mallinfo().uordblks;
 #endif

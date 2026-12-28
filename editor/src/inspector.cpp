@@ -1,3 +1,4 @@
+#include "editor_shell.hpp"
 #include "editor_music.hpp"
 #include "editor_wav.hpp"
 #include "editor_sound.hpp"
@@ -29,7 +30,7 @@ using json = nlohmann::json;
 
 namespace fs = std::filesystem;
 
-static /* A path saved in a project (a .nproj, the recent list) that is gone, because the
+/* A path saved in a project (a .nproj, the recent list) that is gone, because the
  * game project moved: the part after "assets/" in this game's assets folder, if
  * that is there. So a project can be moved (or the engine split from the game)
  * without breaking its scenes. Otherwise the path stays as it is. */
@@ -1459,7 +1460,7 @@ void DrawTopToolbar(Inspector* inspector)
 
         if (ImGui::Button("Build & Run"))
         {
-            system(kRunCommands[sRunPlatform]);
+            Shell_Run(kRunCommands[sRunPlatform]);
         }
 
         // 3DS / Wii: build and copy to the SD card
@@ -1471,7 +1472,7 @@ void DrawTopToolbar(Inspector* inspector)
             {
 
                 Inspector_ExportScene(inspector);
-                system(kRunCommands[sRunPlatform]);
+                Shell_Run(kRunCommands[sRunPlatform]);
             }
         }
 

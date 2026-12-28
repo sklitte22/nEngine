@@ -18,7 +18,9 @@
 #include <cstring>
 #include <cstdlib>
 #include <cstddef>
-#include <dlfcn.h>
+#ifndef _WIN32
+#include <dlfcn.h> // dladdr: an actionFunc's name
+#endif
 #include <string>
 
 #define this _this
@@ -437,10 +439,13 @@ static void DrawField(PlayState* play, u8* base, const DevField& f, const char* 
             else
             {
                 // a function (an actionFunc): its name, if it is not static
+                // (Windows: the address only, it has no dladdr)
+#ifndef _WIN32
                 Dl_info info;
                 if (v != nullptr && dladdr(v, &info) && info.dli_sname && info.dli_saddr == v)
                     ImGui::LabelText(label, "%s", info.dli_sname);
                 else
+#endif
                     ImGui::LabelText(label, "%p", v);
             }
             break;

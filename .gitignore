@@ -1,5 +1,8 @@
 # build output
 build/
+build-windows/
+raylib-windows/
+sdl-windows/
 *.o
 *.d
 platform/3ds/*.3dsx

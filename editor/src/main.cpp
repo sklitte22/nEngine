@@ -52,7 +52,7 @@ extern "C"
 };
 #undef this
 
-Shader shader0;
+// shader0: defined in the engine (pc_gfx.c), declared in gfx.h
 f32 gDeltaTime;
 
 static CollisionTriangle curTri;

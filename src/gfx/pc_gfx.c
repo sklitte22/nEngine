@@ -922,7 +922,9 @@ f32 Platform_GetDeltaTime(void)
  * PC: the world is drawn into a render texture the size of the window; the
  * effect's material (shader0, texture 0 = that texture) draws it to the screen. */
 #include "postfx.h"
-#ifdef __APPLE__
+#if defined(_WIN32)
+#include "pc_windows.h" // its GL header brings <windows.h>, which clashes with raylib.h
+#elif defined(__APPLE__)
 #define GL_SILENCE_DEPRECATION
 #include <OpenGL/gl.h>
 #else
@@ -1082,9 +1084,13 @@ bool Platform_PostFx_OverlayBegin(void)
     BeginTextureMode(sOverlayRT);
     // the colour only: the depth is the world's, kept
     rlClearColor(0, 0, 0, 0);
+#ifdef _WIN32
+    PcWin_ClearColorOnly();
+#else
     glClear(GL_COLOR_BUFFER_BIT);
+#endif
     // straight alpha in, premultiplied colour and summed coverage out
-    rlSetBlendFactorsSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_FUNC_ADD, GL_FUNC_ADD);
+    rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ONE, RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD, RL_FUNC_ADD);
     BeginBlendMode(BLEND_CUSTOM_SEPARATE);
     sOverlayOn = true;
     return true;

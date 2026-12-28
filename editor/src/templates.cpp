@@ -1,5 +1,6 @@
 /* Templates: an actor or camera saved to assets/templates/<name>.ntemplate and
  * placed again as a copy. See editor_templates.hpp. */
+#include "editor_shell.hpp"
 #include "editor_templates.hpp"
 #include "editor_cam.hpp"
 #include "editor_inspector.hpp"
@@ -380,7 +381,7 @@ static std::string sDeleteName;
 static void Shell(const std::string& cmd)
 {
     std::string bg = cmd + " >/dev/null 2>&1 &";
-    if (system(bg.c_str()) != 0)
+    if (Shell_Run(bg) != 0)
         fprintf(stderr, "templates: failed: %s\n", cmd.c_str());
 }
 
@@ -441,7 +442,7 @@ static void DrawCard(Inspector* inspector, const Template& t)
         if (ImGui::MenuItem("Show in Finder"))
         {
             std::error_code ec;
-            Shell("open -R " + Quote(fs::absolute(t.path, ec).string()));
+            Shell_Open(fs::absolute(t.path, ec).string(), true);
         }
         if (ImGui::MenuItem("Delete..."))
             sDeleteName = t.name;
@@ -632,9 +633,9 @@ bool ActorCode_Open(int actorId)
     const char* appCli = "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code";
     if (fs::exists(appCli, ec))
         Shell(Quote(appCli) + " " + Quote(root) + " -g " + where);
-    else if (system("command -v code >/dev/null 2>&1") == 0)
+    else if (Shell_Run("command -v code >/dev/null 2>&1") == 0)
         Shell("code " + Quote(root) + " -g " + where);
     else
-        Shell("open " + Quote(path));
+        Shell_Open(path);
     return true;
 }

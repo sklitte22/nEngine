@@ -1,3 +1,4 @@
+#include "editor_shell.hpp"
 #include "editor_cs_func.hpp"
 #include "editor_inspector.hpp"
 #include "imgui.h"
@@ -120,7 +121,7 @@ static std::string Quote(const std::string& s)
 static void Shell(const std::string& cmd)
 {
     std::string bg = cmd + " >/dev/null 2>&1 &";
-    if (system(bg.c_str()) != 0)
+    if (Shell_Run(bg) != 0)
     {
         fprintf(stderr, "[editor] failed: %s\n", cmd.c_str());
     }
@@ -150,10 +151,10 @@ static void OpenCode(const std::string& path, int line)
     const char* appCli = "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code";
     if (fs::exists(appCli, ec))
         Shell(Quote(appCli) + " " + Quote(root) + " -g " + where);
-    else if (system("command -v code >/dev/null 2>&1") == 0)
+    else if (Shell_Run("command -v code >/dev/null 2>&1") == 0)
         Shell("code " + Quote(root) + " -g " + where);
     else
-        Shell("open " + Quote(path));
+        Shell_Open(path);
 }
 
 /* ---------------------------------------------------------------- new function */

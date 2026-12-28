@@ -22,6 +22,9 @@
 #include <mach/mach.h>
 #include <malloc/malloc.h>
 #include <sys/time.h>
+#elif defined(__PC__) && defined(_WIN32)
+#include "pc_windows.h"
+#include <sys/time.h>
 #elif defined(__PC__)
 #include <malloc.h>
 #include <sys/time.h>
@@ -80,6 +83,9 @@ void DebugStats_GetMemory(DebugMemory* mem)
     mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
     if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, (task_info_t)&info, &count) == KERN_SUCCESS)
         mem->resident = (u32)info.resident_size;
+#elif defined(__PC__) && defined(_WIN32)
+    mem->heapUsed = PcWin_HeapUsed();
+    mem->resident = PcWin_Resident();
 #elif defined(__PC__)
     struct mallinfo mi = mallinfo();
     mem->heapUsed = (u32)mi.uordblks;

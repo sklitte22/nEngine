@@ -4,6 +4,9 @@
 #include "types.h"
 #include <math.h>
 #include <stdlib.h>
+#ifndef M_PI // Windows (MinGW, strict C++): math.h has no M_PI
+#define M_PI 3.14159265358979323846
+#endif
 
 #define SQ(x) ((x) * (x))
 #define SHRT_MAX 32767.0f

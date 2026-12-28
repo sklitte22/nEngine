@@ -18,7 +18,11 @@
 #include <sstream>
 #include <string>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include <direct.h> // _mkdir
+#else
 #include <unistd.h>
+#endif
 #include <vector>
 
 static const char* kTop = ".."; // the engine (the editor runs from editor/)
@@ -231,7 +235,11 @@ static void Create()
         return;
     }
 
+#ifdef _WIN32
+    if (_mkdir(GamePath(a.dir).c_str()) != 0)
+#else
     if (mkdir(GamePath(a.dir).c_str(), 0755) != 0)
+#endif
     {
         sStatus = "Cannot make " + a.dir;
         sStatusError = true;

@@ -1,4 +1,5 @@
 /* The game project and its scenes. See editor_project.hpp. */
+#include "editor_shell.hpp"
 #include "editor_project.hpp"
 #include "editor_status.hpp"
 #include "editor_cam.hpp"
@@ -444,7 +445,7 @@ static void StartSwitch(const std::string& game)
                       " && make textures" + g + " >> '" + kBuildLog + "' 2>&1"
                       " && make -C editor" + g + " >> '" + kBuildLog + "' 2>&1";
     std::thread([cmd]() {
-        int rc = system(cmd.c_str());
+        int rc = Shell_Run(cmd);
         sBuild = (rc == 0) ? BUILD_OK : BUILD_FAILED;
     }).detach();
 }
@@ -578,7 +579,7 @@ static void StartReloadBuild(bool forced)
     Status_Set(STATUS_INFO, forced ? "Reload: building the editor..." : "Game code changed: building the editor again...");
     std::string cmd = "cd '" + kTop + "' && make -C editor > '" + kReloadLog + "' 2>&1";
     std::thread([cmd]() {
-        int rc = system(cmd.c_str());
+        int rc = Shell_Run(cmd);
         sReload = (rc == 0) ? BUILD_OK : BUILD_FAILED;
     }).detach();
 }
@@ -1015,7 +1016,11 @@ void Project_Startup(Inspector* inspector, EditorCamera* viewCam)
     sViewCam = viewCam;
     // this editor's project for the builds it starts (Play, reload): after a
     // switch the environment can still hold the old one's GAME (from make e)
+#ifdef _WIN32
+    _putenv_s("GAME", kGame.c_str());
+#else
     setenv("GAME", kGame.c_str(), 1);
+#endif
     UiState_LoadWindow(WindowFile()); // the window as it was left
 
     if (IsStandIn())
@@ -1105,7 +1110,7 @@ static void StartPlay(Inspector* inspector)
     Status_Set(STATUS_INFO, "Building the game to play " + where + "...");
     std::string cmd = "cd '" + kTop + "' && make p > '" + kPlayLog + "' 2>&1";
     std::thread([cmd]() {
-        int rc = system(cmd.c_str());
+        int rc = Shell_Run(cmd);
         sPlay = (rc == 0) ? BUILD_OK : BUILD_FAILED;
     }).detach();
 }
@@ -1131,7 +1136,7 @@ static void UpdatePlay()
         sPlay = BUILD_IDLE;
         // the game finds its shaders from platform/pc
         std::string cmd = "cd '" + kTop + "/platform/pc' && ./build/game" + sPlayArgs + " >> '" + kPlayLog + "' 2>&1 &";
-        if (system(cmd.c_str()) == 0)
+        if (Shell_Run(cmd) == 0)
             Status_Set(STATUS_INFO, "Game started" + (sPlayArgs.empty() ? std::string() : " (" + sPlayArgs.substr(1) + ")") + ". Its log: " + kPlayLog);
         else
             Status_Set(STATUS_ERROR, "Could not start the game: " + kTop + "/platform/pc/build/game");
@@ -1414,7 +1419,7 @@ void Project_DrawMenus(Inspector* inspector)
             }
         }
         if (ImGui::MenuItem("Show in Finder"))
-            system(("open '" + kGame + "'").c_str());
+            Shell_Open(kGame);
         ImGui::Separator();
         ImGui::MenuItem("Auto Reload Game Code", NULL, &sAutoReload);
         if (ImGui::IsItemHovered())
@@ -1462,7 +1467,7 @@ void Project_DrawMenus(Inspector* inspector)
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("Saves the scene and exports it for the game.");
         if (hasScene && ImGui::MenuItem("Show in Finder"))
-            system(("open '" + SceneDir(inspector->sceneName) + "'").c_str());
+            Shell_Open(SceneDir(inspector->sceneName));
         ImGui::EndMenu();
     }
 
@@ -1808,7 +1813,7 @@ static void DrawBuild()
         ImGui::InputTextMultiline("##log", (char*)tail.c_str(), tail.size() + 1, ImVec2(-1, 220), ImGuiInputTextFlags_ReadOnly);
         if (ImGui::Button("Go back to this project"))
         {
-            system(("cd '" + kTop + "' && make game GAME='" + kGame + "' > /dev/null 2>&1").c_str());
+            Shell_Run("cd '" + kTop + "' && make game GAME='" + kGame + "' > /dev/null 2>&1");
             sBuild = BUILD_IDLE;
             ImGui::CloseCurrentPopup();
         }
@@ -2085,7 +2090,7 @@ static void DrawNoMap(Inspector* inspector)
     {
         std::error_code ec;
         fs::create_directories(SceneDir(name), ec);
-        system(("open '" + SceneDir(name) + "'").c_str());
+        Shell_Open(SceneDir(name));
     }
     ImGui::End();
 }

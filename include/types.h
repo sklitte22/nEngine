@@ -46,7 +46,9 @@ typedef struct
     f32 m[4][4];
 } nMtx;
 
+#ifndef __cplusplus // C++ has its own (and ImGui's overloads need them as bools)
 #define false 0
 #define true 1
+#endif
 
 #endif
