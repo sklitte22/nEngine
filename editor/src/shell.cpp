@@ -143,11 +143,13 @@ void Shell_Open(const std::string& path, bool reveal)
      * It wants COM on its thread. */
     std::thread([win, reveal]() {
         CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+        HINSTANCE r;
         if (reveal)
-            ShellExecuteA(NULL, "open", "explorer.exe", ("/select," + QuoteArg(win)).c_str(), NULL, SW_SHOWNORMAL);
+            r = ShellExecuteA(NULL, "open", "explorer.exe", ("/select," + QuoteArg(win)).c_str(), NULL, SW_SHOWNORMAL);
         else
-            ShellExecuteA(NULL, "open", win.c_str(), NULL, NULL, SW_SHOWNORMAL);
+            r = ShellExecuteA(NULL, "open", win.c_str(), NULL, NULL, SW_SHOWNORMAL);
         CoUninitialize();
+        ShellLog("opened (>32 is ok)", win, (int)(intptr_t)r);
     }).detach();
 }
 
@@ -325,6 +327,7 @@ static void ReportStuck(int seconds)
 
 void Shell_Watchdog_Start()
 {
+    Shell_Note(std::string("watch on the main loop started (editor built ") + __DATE__ + " " + __TIME__ + ")");
     DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &sMainThread,
                     THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, 0);
     std::thread([]() {
@@ -351,6 +354,7 @@ void Shell_Watchdog_Start()
 #else
 void Shell_Watchdog_Start()
 {
+    Shell_Note(std::string("watch on the main loop started (editor built ") + __DATE__ + " " + __TIME__ + ")");
     std::thread([]() {
         unsigned last = sTicks;
         int still = 0;
