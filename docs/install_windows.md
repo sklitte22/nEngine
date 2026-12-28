@@ -4,8 +4,17 @@ nengine builds on Windows with **MSYS2**, a free set of Unix tools for
 Windows: `make`, `sh`, gcc and the `pacman` package manager. You type the same
 commands as on a Mac (`make e`, `make p`).
 
-The Windows build is new: the PC game and the editor work; Wii and 3DS from
-Windows are being tested.
+The Windows build is new and being tested: the editor starts; the rest is
+being tried out.
+
+**All of it in one line:** install MSYS2 (step 1.1 and 1.2) and, for Wii and
+3DS, devkitPro (step 1b.1); then, in the MSYS2 UCRT64 window:
+
+```sh
+curl -L https://raw.githubusercontent.com/sklitte22/nEngine/windows/tools/windows_setup.sh | sh
+```
+
+It does steps 1.3, 1b.3 and 2 (and can run again: it brings nengine up to date).
 
 ## 1. MSYS2
 
