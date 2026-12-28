@@ -18,3 +18,14 @@ bool Shell_StartProgram(const std::string& exe, const std::string& dir);
 
 /* A line of its own in nengine/.editor_shell.log (what the editor saw or did). */
 void Shell_Note(const std::string& text);
+
+/* A code file at a line: in VS Code (the window with folder root open) when
+ * it is there, else in the system's app for .c files. Never waits: the
+ * looking and starting run on a thread of their own. */
+void Shell_OpenCode(const std::string& path, int line, const std::string& root);
+
+/* A watch on the editor's main loop: Start once before the loop, Tick once a
+ * frame. If no frame comes for 3 seconds, .editor_shell.log says so, and on
+ * Windows also where the main thread stands (its functions, by addr2line). */
+void Shell_Watchdog_Start();
+void Shell_Watchdog_Tick();

@@ -1,9 +1,14 @@
 /* See editor_shell.hpp. No raylib here: <windows.h> and raylib.h clash. */
 #include "editor_shell.hpp"
+#include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <cstdlib>
 #include <ctime>
+#include <atomic>
+#include <chrono>
 #include <mutex>
+#include <thread>
 
 /* Every command, in nengine/.editor_shell.log: started (before it runs) and
  * done, with its exit code. If the editor ever hangs, the last "start" line
@@ -185,5 +190,185 @@ void Shell_Open(const std::string& path, bool reveal)
 #endif
     if (system((cmd + " >/dev/null 2>&1 &").c_str()) != 0)
         fprintf(stderr, "[editor] failed: %s\n", cmd.c_str());
+}
+#endif
+
+static std::string ShQuote(const std::string& s)
+{
+    std::string out = "'";
+    for (char c : s)
+        out += (c == '\'') ? std::string("'\\''") : std::string(1, c);
+    return out + "'";
+}
+
+void Shell_OpenCode(const std::string& path, int line, const std::string& root)
+{
+    std::thread([path, line, root]() {
+        std::string where = ShQuote(path + ":" + std::to_string(line));
+        const char* appCli = "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code";
+        FILE* f = fopen(appCli, "rb");
+        if (f)
+        {
+            fclose(f);
+            Shell_Run(ShQuote(appCli) + " " + ShQuote(root) + " -g " + where + " >/dev/null 2>&1 &");
+        }
+        else if (Shell_Run("command -v code >/dev/null 2>&1") == 0)
+            Shell_Run("code " + ShQuote(root) + " -g " + where + " >/dev/null 2>&1 &");
+        else
+            Shell_Open(path);
+    }).detach();
+}
+
+/* ---------- the main loop's watch ---------- */
+
+static std::atomic<unsigned> sTicks{ 0 };
+
+void Shell_Watchdog_Tick()
+{
+    sTicks++;
+}
+
+#ifdef _WIN32
+static HANDLE sMainThread = NULL;
+
+/* The main thread's return addresses, up to max: read while it is stopped.
+ * Nothing here may use the heap (the main thread may hold its lock). */
+static int MainStack(DWORD64* pcs, int max)
+{
+    if (SuspendThread(sMainThread) == (DWORD)-1)
+        return 0;
+    CONTEXT ctx;
+    ZeroMemory(&ctx, sizeof(ctx));
+    ctx.ContextFlags = CONTEXT_FULL;
+    int n = 0;
+    if (GetThreadContext(sMainThread, &ctx))
+    {
+        while (n < max && ctx.Rip)
+        {
+            pcs[n++] = ctx.Rip;
+            DWORD64 base = 0;
+            PRUNTIME_FUNCTION fn = RtlLookupFunctionEntry(ctx.Rip, &base, NULL);
+            if (fn)
+            {
+                PVOID data;
+                DWORD64 frame;
+                RtlVirtualUnwind(UNW_FLAG_NHANDLER, base, ctx.Rip, fn, &ctx, &data, &frame, NULL);
+            }
+            else
+            {
+                ctx.Rip = *(DWORD64*)ctx.Rsp; // a leaf function: the return address is on top
+                ctx.Rsp += 8;
+            }
+        }
+    }
+    ResumeThread(sMainThread);
+    return n;
+}
+
+// the exe's ImageBase as its file says (what addr2line counts from)
+static DWORD64 FileImageBase(const char* exe)
+{
+    DWORD64 base = 0x140000000ULL;
+    FILE* f = fopen(exe, "rb");
+    if (!f)
+        return base;
+    unsigned char h[4096];
+    size_t got = fread(h, 1, sizeof(h), f);
+    fclose(f);
+    if (got < 0x40)
+        return base;
+    DWORD pe = *(DWORD*)(h + 0x3c);
+    if (pe + 24 + 32 > got || memcmp(h + pe, "PE\0\0", 4) != 0)
+        return base;
+    unsigned char* opt = h + pe + 24;
+    if (*(WORD*)opt == 0x20b) // PE32+
+        base = *(DWORD64*)(opt + 24);
+    return base;
+}
+
+static void ReportStuck(int seconds)
+{
+    DWORD64 pcs[48];
+    int n = MainStack(pcs, 48);
+    char exe[MAX_PATH] = { 0 };
+    GetModuleFileNameA(NULL, exe, MAX_PATH);
+    HMODULE self = GetModuleHandleA(NULL);
+    DWORD64 fileBase = FileImageBase(exe);
+    Shell_Note("STUCK: the editor has drawn no frame for " + std::to_string(seconds) + " s; the main thread stands in:");
+    std::string ours;
+    for (int i = 0; i < n; i++)
+    {
+        HMODULE mod = NULL;
+        char name[MAX_PATH] = "?";
+        GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           (LPCSTR)pcs[i], &mod);
+        if (mod)
+            GetModuleFileNameA(mod, name, MAX_PATH);
+        const char* shortName = strrchr(name, '\\') ? strrchr(name, '\\') + 1 : name;
+        char line[400];
+        snprintf(line, sizeof(line), "  #%d %s+0x%llx", i, shortName,
+                 (unsigned long long)(pcs[i] - (DWORD64)(uintptr_t)mod));
+        Shell_Note(line);
+        if (mod == self)
+        {
+            char a[32];
+            snprintf(a, sizeof(a), " 0x%llx", (unsigned long long)(pcs[i] - (DWORD64)(uintptr_t)self + fileBase));
+            ours += a;
+        }
+    }
+    if (!ours.empty())
+    {
+        std::string log = std::string(NENGINE_TOP_DIR) + "/.editor_shell.log";
+        Shell_Run("addr2line -f -C -p -e " + ShQuote(exe) + ours + " >> " + ShQuote(log) + " 2>&1");
+    }
+}
+
+void Shell_Watchdog_Start()
+{
+    DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &sMainThread,
+                    THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, 0);
+    std::thread([]() {
+        unsigned last = sTicks;
+        int still = 0; // half seconds without a frame
+        for (;;)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+            unsigned now = sTicks;
+            if (now != last)
+            {
+                if (still >= 6)
+                    Shell_Note("the editor draws again (it stood " + std::to_string(still / 2) + " s)");
+                last = now;
+                still = 0;
+                continue;
+            }
+            still++;
+            if (still == 6 || still == 30) // 3 s, and again at 15 s
+                ReportStuck(still / 2);
+        }
+    }).detach();
+}
+#else
+void Shell_Watchdog_Start()
+{
+    std::thread([]() {
+        unsigned last = sTicks;
+        int still = 0;
+        for (;;)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+            unsigned now = sTicks;
+            if (now != last)
+            {
+                if (still >= 6)
+                    Shell_Note("the editor draws again (it stood " + std::to_string(still / 2) + " s)");
+                last = now;
+                still = 0;
+                continue;
+            }
+            if (++still == 6)
+                Shell_Note("STUCK: the editor has drawn no frame for 3 s");
+        }
+    }).detach();
 }
 #endif

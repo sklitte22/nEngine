@@ -105,28 +105,6 @@ static const CsFuncInfo* FindByHash(s16 hash)
 
 /* ---------------------------------------------------------------- opening the code */
 
-static std::string Quote(const std::string& s)
-{
-    std::string out = "'";
-    for (char c : s)
-    {
-        if (c == '\'')
-            out += "'\\''";
-        else
-            out += c;
-    }
-    return out + "'";
-}
-
-static void Shell(const std::string& cmd)
-{
-    std::string bg = cmd + " >/dev/null 2>&1 &";
-    if (Shell_Run(bg) != 0)
-    {
-        fprintf(stderr, "[editor] failed: %s\n", cmd.c_str());
-    }
-}
-
 // the line CS_FUNC(name) is on (1-based), or 1
 static int FuncLine(const std::string& path, const std::string& name)
 {
@@ -145,16 +123,8 @@ static int FuncLine(const std::string& path, const std::string& name)
  * does): VS Code finds that window again instead of opening a new one. */
 static void OpenCode(const std::string& path, int line)
 {
-    std::error_code ec;
     std::string root = fs::path(NENGINE_TOP_DIR).lexically_normal().string();
-    std::string where = Quote(path + ":" + std::to_string(line));
-    const char* appCli = "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code";
-    if (fs::exists(appCli, ec))
-        Shell(Quote(appCli) + " " + Quote(root) + " -g " + where);
-    else if (Shell_Run("command -v code >/dev/null 2>&1") == 0)
-        Shell("code " + Quote(root) + " -g " + where);
-    else
-        Shell_Open(path);
+    Shell_OpenCode(path, line, root); // on a thread: the editor never waits for it
 }
 
 /* ---------------------------------------------------------------- new function */

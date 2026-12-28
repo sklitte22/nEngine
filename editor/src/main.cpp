@@ -1,3 +1,4 @@
+#include "editor_shell.hpp"
 #include "editor_music.hpp"
 #include "editor_wav.hpp"
 #include "editor_input.hpp"
@@ -337,8 +338,10 @@ int main()
     SetupCheck_Startup();                          // opens only when a must-have tool is missing
 
     Platform_PostFx_Always(true); // the world through a texture: the helpers' layer gets its depth
+    Shell_Watchdog_Start();       // .editor_shell.log says where the editor stands if it ever hangs
     while (!WindowShouldClose())
     {
+        Shell_Watchdog_Tick();
         // Cmd+Q (macOS): run as a plain binary, the window has no app menu with Quit
         if ((IsKeyDown(KEY_LEFT_SUPER) || IsKeyDown(KEY_RIGHT_SUPER)) && IsKeyPressed(KEY_Q))
             break;
