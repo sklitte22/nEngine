@@ -9,6 +9,9 @@
  *   COLLIDER_HITBOX   hits: a sword, a fireball, a bomb's blast
  *   COLLIDER_HURTBOX  can be hit by a hitbox
  *
+ * A hitbox can instead be flat four-sided pieces, such as what a blade swept
+ * over since last time (quads, quadCount): they hit upright cylinders exactly.
+ *
  * One actor may have several (a solid body and a sword hitbox). Use:
  *
  *     typedef struct { Actor actor; ActorCollider body; } EnThing;
@@ -87,6 +90,8 @@ typedef struct ActorCollider
     u8 mass;      // solid: how hard it is to push, 1..254, or COLLIDER_MASS_IMMOVABLE (default 50)
     u8 damage;    // hitbox: what it gives
     u8 team;      // a hitbox does not hit hurtboxes of its own team (0: no team, hits all)
+    const Vec3f (*quads)[4]; // hitbox: these instead of the cylinder, in world units, each one's
+    u8 quadCount;            // corners in order around it (0: the cylinder). Must stay valid.
     CollisionFunc onCollision; // optional: ENTER / STAY / EXIT of every kind
 
     // Polling (set by the check after the actor's update; cleared by Actor_Collider_Update)

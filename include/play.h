@@ -54,6 +54,9 @@ typedef struct TransitionContext
     u8 nextHeader;   // the scene header to load
     u8 fadeType;     // TransitionFade
     u8 fadeSpeed;    // alpha a tick (20 a second): 25 = half a second
+    u8 fadeTime;     // this change only: animation frames (30 a second) until it is black.
+                     // 0: fadeSpeed. Set it after Play_SetTransition, which clears it
+    f32 fadeOut;     // how far the fade out is, 0 to 255
     u8 count;        // scene changes since start (debug)
 } TransitionContext;
 

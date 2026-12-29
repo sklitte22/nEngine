@@ -85,6 +85,11 @@ In the Material Editor, these are the tabs **3DS / PC** and **Wii**. The section
 - **Textures:** three slots (Texture 0, 1, 2). A slot's **Source** is the Blender
   texture, empty, the texture of another material in the same file, or a
   **segment** (see below).
+- **Coordinates:** where the texture sits on the surface.
+  - **UV:** the model's own UVs.
+  - **Sphere (follows the camera):** no UVs. The middle of the texture is where the
+    surface faces the camera, the top where it faces up. The model can turn and the
+    texture stays put, as shine does (see [Shine](#shine-a-sphere-texture)).
 - **Scale / Offset / Scroll** for each texture's coordinates. Scroll moves the
   texture every frame, for water, lava or conveyor belts.
 - **Blend mode:**
@@ -94,6 +99,26 @@ In the Material Editor, these are the tabs **3DS / PC** and **Wii**. The section
 - **Hide side:** the back (the default), none (both sides drawn: leaves, cloth),
   or the front (a sky dome seen from inside).
 - **Code name:** the name your code finds the material by (see the last section).
+
+## Shine: a sphere texture
+
+Bombs, metal, glass and gems in games often have a second texture that follows
+the camera. The N64 calls it *texture gen*, others *sphere map* or *matcap*. The
+texture is a picture of a shaded ball that fills the whole square: black where
+nothing should be added, white where it shines.
+
+1. In Blender, give the material the recipe **Texture + Texture 1 (glow)**, with
+   the ball picture as Texture 1. Export.
+2. In the Material Editor, set **Coordinates** of Texture 1 to **Sphere
+   (follows the camera)**.
+
+The glow recipe **adds** the ball picture, so black changes nothing. To shade the
+whole model by the picture instead, change that stage from ADD to MODULATE.
+
+- **Scale** works around the middle: under 1 shows less of the picture, larger.
+- It goes by vertex normals, so shade the model smooth. A flat surface gets
+  almost one single color: this is for round things.
+- It costs no extra stage and works the same on the Wii, the 3DS and the PC.
 
 ## The 3DS / PC stages
 

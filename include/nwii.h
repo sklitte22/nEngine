@@ -326,6 +326,18 @@ static u8 ConvScale(u8 s)
     }
 }
 
+/* Texture i's coordinates: the UVs, or the normal (MAT_TEXGEN_SPHERE), through
+ * GX_TEXMTX<i> (SetTextureMatrix). */
+static void Wii_SetTexCoordGens(const nMaterial* mat)
+{
+    static const u32 kTexMtx[3] = { GX_TEXMTX0, GX_TEXMTX1, GX_TEXMTX2 };
+    for (int i = 0; i < 3; i++)
+    {
+        GX_SetTexCoordGen(GX_TEXCOORD0 + i, GX_TG_MTX2x4,
+                          mat->texGen[i] == MAT_TEXGEN_SPHERE ? GX_TG_NRM : GX_TG_TEX0, kTexMtx[i]);
+    }
+}
+
 static void SetupCombiner(nMaterial* mat)
 {
     if (mat == NULL)
@@ -366,9 +378,7 @@ static void SetupCombiner(nMaterial* mat)
         GX_AF_NONE);
 
     GX_SetNumTexGens(3);
-    GX_SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0);
-    GX_SetTexCoordGen(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX1);
-    GX_SetTexCoordGen(GX_TEXCOORD2, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX2);
+    Wii_SetTexCoordGens(mat);
 
     // The material's own constant always; the actor's color only if this stage
     // accepts it and an actor has actually set one.
@@ -499,9 +509,22 @@ static void SetupCombiner(nMaterial* mat)
     GX_SetNumTevStages(totalStages);
 }
 
-static void SetTextureMatrix(nMaterial* mat)
+/* nrmMtx: the draw's normal matrix (model to view), for MAT_TEXGEN_SPHERE.
+ * NULL (a quad on the screen): no slot uses it. */
+static void SetTextureMatrix(nMaterial* mat, Mtx nrmMtx)
 {
     NMat_StepScroll(mat);
+
+    // GX does not make the normal's length 1 again: take the model's scale out here
+    f32 unit = 0.0f;
+    if (nrmMtx != NULL)
+    {
+        for (int r = 0; r < 3; r++)
+            for (int c = 0; c < 3; c++)
+                unit += nrmMtx[r][c] * nrmMtx[r][c];
+        unit = unit > 0.0f ? sqrtf(3.0f / unit) : 0.0f;
+    }
+
     for (int i = 0; i < 3; i++)
     {
         TexCoord* tc = &mat->texCoords[i];
@@ -515,6 +538,17 @@ static void SetTextureMatrix(nMaterial* mat)
 
         texMtx[0][3] = tc->tileX;
         texMtx[1][3] = tc->tileY;
+
+        if (mat->texGen[i] == MAT_TEXGEN_SPHERE && nrmMtx != NULL)
+        { // the view normal's -1..1 to 0..1, scaled around the middle, up = the texture's top
+            for (int c = 0; c < 3; c++)
+            {
+                texMtx[0][c] = nrmMtx[0][c] * unit * 0.5f * tc->scaleX;
+                texMtx[1][c] = nrmMtx[1][c] * unit * -0.5f * tc->scaleY;
+            }
+            texMtx[0][3] = 0.5f + tc->tileX;
+            texMtx[1][3] = 0.5f + tc->tileY;
+        }
 
         // Texture i -> GX_TEXMTX<i>, the matrix GX_TEXCOORD<i> uses (see SetupCombiner*).
         static const u32 kTexMtx[3] = { GX_TEXMTX0, GX_TEXMTX1, GX_TEXMTX2 };
@@ -623,9 +657,7 @@ static void SetupCombinerWii(nMaterial* mat)
     GX_SetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_BLUE);
 
     GX_SetNumTexGens(3);
-    GX_SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0);
-    GX_SetTexCoordGen(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX1);
-    GX_SetTexCoordGen(GX_TEXCOORD2, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX2);
+    Wii_SetTexCoordGens(mat);
 
     // Each K register and C0-C2 start value: the material's color, or the actor's
     // color for the 3DS stage it is linked to (Object_ReplaceTevStageColor).

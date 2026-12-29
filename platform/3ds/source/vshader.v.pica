@@ -17,6 +17,9 @@
 .fvec bones[72]              ; 24 bones x 3 rows (N3DS_SKIN_MAX_BONES in n3ds.h)
 
 .bool isSkinned
+.bool sphere0
+.bool sphere1
+.bool sphere2
 
 ; Constants
 .constf myconst(0.0, 1.0, -1.0, 0.5)
@@ -86,22 +89,48 @@
       .end
     .end
 
-    ; UV input
+    ; Normal to view space
+    dp3 r6.x, modelView[0], r14
+    dp3 r6.y, modelView[1], r14
+    dp3 r6.z, modelView[2], r14
+    mov r14.xyz, r6.xyz
+
+    dp3 r6.x, r14, r14
+    rsq r6.x, r6.x
+    mul r14.xyz, r14.xyz, r6.x
+
+    ; UV input. A slot with sphere<n> on (MAT_TEXGEN_SPHERE) reads the view normal's
+    ; x and y instead; its TexMtx makes 0..1 of them.
+
+    ; Texture coordinate 0
     mov r1.xy, intc0
     mov r1.z, ones
     mov r1.w, zeros
-
-    ; Texture coordinate 0
+    ifu sphere0
+      mov r1.xy, r14
+    .end
     dp4 outtc0.x, TexMtx0[0], r1
     dp4 outtc0.y, TexMtx0[1], r1
     mov outtc0.zw, zeros
 
     ; Texture coordinate 1
+    mov r1.xy, intc0
+    mov r1.z, ones
+    mov r1.w, zeros
+    ifu sphere1
+      mov r1.xy, r14
+    .end
     dp4 outtc1.x, TexMtx1[0], r1
     dp4 outtc1.y, TexMtx1[1], r1
     mov outtc1.zw, zeros
 
     ; Texture coordinate 2
+    mov r1.xy, intc0
+    mov r1.z, ones
+    mov r1.w, zeros
+    ifu sphere2
+      mov r1.xy, r14
+    .end
     dp4 outtc2.x, TexMtx2[0], r1
     dp4 outtc2.y, TexMtx2[1], r1
     mov outtc2.zw, zeros
@@ -120,16 +149,6 @@
     dp4 outpos.y, projection[1], r1
     dp4 outpos.z, projection[2], r1
     dp4 outpos.w, projection[3], r1
-
-    ; Transform normal
-    dp3 r6.x, modelView[0], r14
-    dp3 r6.y, modelView[1], r14
-    dp3 r6.z, modelView[2], r14
-    mov r14.xyz, r6.xyz
-
-    dp3 r6.x, r14, r14
-    rsq r6.x, r6.x
-    mul r14.xyz, r14.xyz, r6.x
 
     ; Convert normal to quaternion
     mov r0, myconst.yxxx

@@ -313,6 +313,12 @@ typedef struct
 #define MAT_CULL_NONE 1  // both sides drawn (leaves, cloth, thin walls)
 #define MAT_CULL_FRONT 2 // only the back drawn (e.g. a sky or room seen from inside)
 
+// nMaterial.texGen: where a texture slot's coordinates come from
+#define MAT_TEXGEN_UV 0     // the model's UVs (the default)
+#define MAT_TEXGEN_SPHERE 1 // the way the surface faces the camera, no UVs (N64: G_TEXTURE_GEN):
+                            // the middle of the texture faces the camera, its top faces up. For
+                            // shine and metal; the texture is a picture of a shaded ball.
+
 
 /* Texture segments: a material's texture slot can say
  * "segment 8" instead of a fixed texture (editor: Material > Texture n > Source).
@@ -385,6 +391,7 @@ typedef struct
     u8 nmatFlags;       // NMAT_FLAG_*
     u8 cullMode;        // MAT_CULL_*: which side is hidden (0 = the back)
     u8 texSegment[3];   // per texture slot: 0 = its own texture, 8..15 = that segment (Gfx_SetSegment)
+    u8 texGen[3];       // per texture slot: MAT_TEXGEN_*
     u32 scrollFrame;    // gGfxFrame of the last texture scroll step (a shared material scrolls once per frame)
 } nMaterial;
 
@@ -471,6 +478,7 @@ typedef struct
     Model gpu_model;
 #endif
     u8 is_initialized;
+    u8 stream;           // its vertices change (Platform_SubMesh_Stream): no display list
     nMaterial* material; // = &nmb->materials[material_id].mat (shared with the other users)
 
     f32 center[3];   // bounding box center of the vertices (render queue sorting), set on first use
@@ -586,6 +594,9 @@ void Mesh_Draw(nMesh* mesh);
 
 void Platform_SubMesh_Draw(nSubMesh* mesh, nMaterial* mat, nSkeleton* skel);
 void Platform_SubMesh_Init(nSubMesh* mesh);
+/* For a mesh with changing vertices (stream = 1; Init with room for the most):
+ * its first vertexCount vertices (place and color) to the GPU again, before the draw. */
+void Platform_SubMesh_Stream(nSubMesh* mesh, int vertexCount);
 
 void Mesh_DrawTransparent(nMesh* mesh);
 void Mesh_DrawOpaque(nMesh* mesh);

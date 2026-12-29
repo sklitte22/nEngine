@@ -732,6 +732,7 @@ typedef struct
     TexCoord tc[3];
     u8 cullMode; // MAT_CULL_* (version 6+)
     u8 texSegment[3]; // version 7+
+    u8 texGen[3];     // version 10+
     u8 stageCount;
     nTevStage stages[NMAT_3DS_MAX_STAGES];
     nColor bufferColor;
@@ -956,6 +957,10 @@ static void ReadEntryBody(FILE* f, NMatEntry* e, u32 version)
         {
             e->texSegment[t] = version >= 7 ? ReadU8(f) : 0;
         }
+        for (int t = 0; t < 3; t++)
+        {
+            e->texGen[t] = version >= 10 ? ReadU8(f) : MAT_TEXGEN_UV;
+        }
     }
 
     if (e->flags & NMAT_FLAG_3DS)
@@ -1073,6 +1078,7 @@ static void ApplyEntry(nMaterial* mat, const NMatEntry* e)
         mat->blendMode = e->blendMode;
         mat->cullMode = e->cullMode;
         memcpy(mat->texSegment, e->texSegment, sizeof(mat->texSegment));
+        memcpy(mat->texGen, e->texGen, sizeof(mat->texGen));
         for (int t = 0; t < 3; t++)
         {
             mat->texCoords[t] = e->tc[t];
@@ -1438,6 +1444,7 @@ static void EntryFromMaterial(Nmb** nmbs, int nmbCount, const nMaterialSlot* slo
     e->blendMode = mat->blendMode;
     e->cullMode = mat->cullMode;
     memcpy(e->texSegment, mat->texSegment, sizeof(e->texSegment));
+    memcpy(e->texGen, mat->texGen, sizeof(e->texGen));
     for (int t = 0; t < 3; t++)
     {
         e->tc[t] = mat->texCoords[t];
@@ -1493,6 +1500,10 @@ static void WriteEntry(FILE* f, u16 n, const char* matName, const NMatEntry* e)
         for (int t = 0; t < 3; t++)
         {
             W8(f, e->texSegment[t]);
+        }
+        for (int t = 0; t < 3; t++)
+        {
+            W8(f, e->texGen[t]);
         }
     }
 

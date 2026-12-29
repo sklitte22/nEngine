@@ -684,6 +684,23 @@ void Platform_SubMesh_Draw(nSubMesh* mesh, nMaterial* mat, nSkeleton* skel)
     C3D_AlphaTest(false, GPU_ALWAYS, 0); // the HUD and others expect it off
     C3D_CullFace(GPU_CULL_NONE);         // and no culling
     C3D_BoolUnifSet(GPU_VERTEX_SHADER, uLoc_isSkinned, false);
+    for (int i = 0; i < 3; i++)
+    { // the HUD uses this shader too, with its own UVs
+        if (mat->texGen[i] == MAT_TEXGEN_SPHERE)
+        {
+            C3D_Mtx plain;
+            Mtx_Identity(&plain);
+            C3D_BoolUnifSet(GPU_VERTEX_SHADER, uLoc_sphere[i], false);
+            C3D_FVUnifMtx2x4(GPU_VERTEX_SHADER, uLoc_texMtx[i], &plain);
+        }
+    }
+}
+
+void Platform_SubMesh_Stream(nSubMesh* mesh, int vertexCount)
+{
+    // one buffer is enough: C3D_FrameBegin has waited for the last frame's draws
+    ConvertVerticesSkinned3DS((GpuVtxSkinned3ds*)mesh->gpu_vertices, (nVtxSkinned*)mesh->vertices, vertexCount);
+    GSPGPU_FlushDataCache(mesh->gpu_vertices, vertexCount * sizeof(GpuVtxSkinned3ds));
 }
 
 #define HEIGHT 240
@@ -823,13 +840,33 @@ void HUD_DrawQuadUV(nTex* tex, f32 x, f32 y, f32 width, f32 height, f32 u1, f32 
     }
 }
 
-/* debug_draw.h: one line on the screen (a thin quad), in the HUD's pass */
-void Platform_DebugLine2D(f32 x0, f32 y0, f32 x1, f32 y1, f32 thick, u8 r, u8 g, u8 b, u8 a)
+/* hud.h: a filled quad on the screen, in the HUD's pass */
+void Platform_Quad2D(const f32 x[4], const f32 y[4], u8 r, u8 g, u8 b, u8 a)
 {
     if (hudQuadCount >= MAX_HUD_QUADS)
     {
         return;
     }
+    Hud_BeginSolidColor(r, g, b, a);
+    u32 color = ((u32)a << 24) | ((u32)b << 16) | ((u32)g << 8) | ((u32)r);
+    nVtx v[4];
+    for (int i = 0; i < 4; i++)
+    {
+        v[i] = (nVtx)VTX(x[i], HEIGHT - y[i], 0.5f, 0, 0, 1, 0, 0, color);
+    }
+    int quad = hudQuadCount;
+    Flush_ConvertedVerticesForQuad(v, quad);
+
+    C3D_BufInfo* bufInfo = C3D_GetBufInfo();
+    BufInfo_Init(bufInfo);
+    BufInfo_Add(bufInfo, hudGpuVertices, sizeof(GpuVtx3ds), 4, 0x3210);
+    C3D_DrawElements(GPU_TRIANGLES, 6, C3D_UNSIGNED_SHORT, &hudGpuIndices[quad * 6]);
+    hudQuadCount++;
+}
+
+/* debug_draw.h: one line on the screen (a thin quad), in the HUD's pass */
+void Platform_DebugLine2D(f32 x0, f32 y0, f32 x1, f32 y1, f32 thick, u8 r, u8 g, u8 b, u8 a)
+{
     f32 dx = x1 - x0, dy = y1 - y0;
     f32 len = sqrtf(dx * dx + dy * dy);
     if (len < 0.01f)
@@ -840,22 +877,7 @@ void Platform_DebugLine2D(f32 x0, f32 y0, f32 x1, f32 y1, f32 thick, u8 r, u8 g,
     f32 nx = dy / len * thick * 0.5f, ny = -dx / len * thick * 0.5f;
     f32 xs[4] = { x0 + nx, x1 + nx, x1 - nx, x0 - nx };
     f32 ys[4] = { y0 + ny, y1 + ny, y1 - ny, y0 - ny };
-
-    Hud_BeginSolidColor(r, g, b, a);
-    u32 color = ((u32)a << 24) | ((u32)b << 16) | ((u32)g << 8) | ((u32)r);
-    nVtx v[4];
-    for (int i = 0; i < 4; i++)
-    {
-        v[i] = (nVtx)VTX(xs[i], HEIGHT - ys[i], 0.5f, 0, 0, 1, 0, 0, color);
-    }
-    int quad = hudQuadCount;
-    Flush_ConvertedVerticesForQuad(v, quad);
-
-    C3D_BufInfo* bufInfo = C3D_GetBufInfo();
-    BufInfo_Init(bufInfo);
-    BufInfo_Add(bufInfo, hudGpuVertices, sizeof(GpuVtx3ds), 4, 0x3210);
-    C3D_DrawElements(GPU_TRIANGLES, 6, C3D_UNSIGNED_SHORT, &hudGpuIndices[quad * 6]);
-    hudQuadCount++;
+    Platform_Quad2D(xs, ys, r, g, b, a);
 }
 
 static u64 sLastTime;

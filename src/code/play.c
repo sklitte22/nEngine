@@ -222,6 +222,8 @@ void Play_SetTransitionEx(PlayState* play, s16 scene, u8 header, u8 entrance, u8
     t->nextEntrance = entrance;
     t->nextHeader = header;
     t->fadeType = fadeType;
+    t->fadeTime = 0;
+    t->fadeOut = 0.0f;
     if (t->fadeSpeed == 0)
     {
         t->fadeSpeed = 25;
@@ -277,7 +279,16 @@ static void Play_UpdateTransition(PlayState* play)
             }
             break;
         case TRANS_FADE_OUT:
-            fade->color.a = (u8)(fade->color.a + step > 255 ? 255 : fade->color.a + step);
+            if (t->fadeTime != 0)
+            {
+                // 1.5 animation frames a tick; a slow fade is less than one alpha a frame
+                t->fadeOut += 255.0f * 1.5f * play->deltaTime / t->fadeTime;
+                fade->color.a = (u8)(t->fadeOut >= 255.0f ? 255.0f : t->fadeOut);
+            }
+            else
+            {
+                fade->color.a = (u8)(fade->color.a + step > 255 ? 255 : fade->color.a + step);
+            }
             if (fade->color.a == 255)
             {
                 t->state = TRANS_LOAD; // this frame draws black only: the GPU lets go of the old scene

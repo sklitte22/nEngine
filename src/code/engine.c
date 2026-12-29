@@ -1,5 +1,6 @@
 #include <string.h>
 #include "sky.h"
+#include "effect_quads.h"
 #include "fog.h"
 #include "nmat.h"
 #include "gfx.h"
@@ -204,6 +205,7 @@ void Mesh_ResetOrder(void)
     meshOrder.opaqueCount = 0;
     meshOrder.cutOutCount = 0;
     meshOrder.transparentCount = 0;
+    EffectQuads_Reset();
     sSegSetCount = 1; // the sets of the last frame are drawn
     sSegCurrentSet = 0;
     sSegChanged = sSegAny;
@@ -347,8 +349,9 @@ void Mesh_Rendering(void)
     {
         Mesh_DrawItem(&meshOrder.transparent[i]);
     }
-    Platform_EnableDepthWrite(true);
     Fog_Enable(false);
+    EffectQuads_Render(); // trails and the like (effect_quads.h), over the rest
+    Platform_EnableDepthWrite(true);
 
     Object_ClearTevStageColors();
 }

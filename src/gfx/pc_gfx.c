@@ -228,6 +228,12 @@ void Platform_SetMtx(Vec3f pos, Vec3s rot, Vec3f scale)
 f32 gPcStageConstOverride[6][4] = { 0 };
 u8 gPcStageConstOverrideMask[6] = { 0 };
 
+static void Pc_SetTexGen(const nMaterial* mat, Shader sh)
+{
+    int gen[3] = { mat->texGen[0], mat->texGen[1], mat->texGen[2] };
+    SetShaderValueV(sh, GetShaderLocation(sh, "textureGen"), gen, SHADER_UNIFORM_INT, 3);
+}
+
 void ComputeMaterial(nMaterial* mat)
 {
     if (!mat)
@@ -357,6 +363,7 @@ void ComputeMaterial(nMaterial* mat)
 
     SetShaderValueV(shader0, loc_texCoordScale, textureScale, SHADER_UNIFORM_VEC2, 3);
     SetShaderValueV(shader0, loc_texCoordScroll, textureScroll, SHADER_UNIFORM_VEC2, 3);
+    Pc_SetTexGen(mat, shader0);
 
     // 3DS combiner buffer (the same as SetupCombiner in n3ds.h)
     int bufferUpdate[2] = { 0, 0 };
@@ -510,6 +517,7 @@ static void ComputeWiiMaterial(nMaterial* mat, Shader sh)
 
     SetShaderValueV(sh, GetShaderLocation(sh, "textureScale"), textureScale, SHADER_UNIFORM_VEC2, 3);
     SetShaderValueV(sh, GetShaderLocation(sh, "textureScroll"), textureScroll, SHADER_UNIFORM_VEC2, 3);
+    Pc_SetTexGen(mat, sh);
 }
 
 void Platform_SubMesh_Skin(nSubMesh* mesh, nSkeleton* skel)
@@ -883,6 +891,25 @@ void Platform_SubMesh_Init(nSubMesh* mesh)
     mesh->is_initialized = true;
 }
 
+void Platform_SubMesh_Stream(nSubMesh* mesh, int vertexCount)
+{
+    Mesh* gpu = &mesh->gpu_model.meshes[0];
+    const nVtxSkinned* v = (const nVtxSkinned*)mesh->vertices;
+    for (int i = 0; i < vertexCount; i++)
+    {
+        gpu->vertices[i * 3 + 0] = v[i].vtx.x;
+        gpu->vertices[i * 3 + 1] = v[i].vtx.y;
+        gpu->vertices[i * 3 + 2] = v[i].vtx.z;
+        gpu->colors[i * 4 + 0] = (unsigned char)(v[i].vtx.rgba >> 24);
+        gpu->colors[i * 4 + 1] = (unsigned char)(v[i].vtx.rgba >> 16);
+        gpu->colors[i * 4 + 2] = (unsigned char)(v[i].vtx.rgba >> 8);
+        gpu->colors[i * 4 + 3] = (unsigned char)v[i].vtx.rgba;
+    }
+    UpdateMeshBuffer(*gpu, 0, gpu->vertices, vertexCount * 3 * sizeof(float), 0);
+    UpdateMeshBuffer(*gpu, 3, gpu->colors, vertexCount * 4, 0);
+    gpu->triangleCount = mesh->index_count / 3;
+}
+
 void PC_HUD_DrawQuadUV(nTex* tex, f32 x, f32 y, f32 width, f32 height, f32 u1, f32 v1, f32 u2, f32 v2, u8 r, u8 g, u8 b, u8 a)
 {
     float srcX = u1 * tex->width;
@@ -1158,6 +1185,14 @@ void Platform_PostFx_OverlayEnd(void)
     EndBlendMode();
     if (thick)
         EndShaderMode();
+}
+
+/* hud.h: a filled quad on the screen, in the HUD's pass (raylib wants the other turn) */
+void Platform_Quad2D(const f32 x[4], const f32 y[4], u8 r, u8 g, u8 b, u8 a)
+{
+    Color color = { r, g, b, a };
+    DrawTriangle((Vector2){ x[0], y[0] }, (Vector2){ x[2], y[2] }, (Vector2){ x[1], y[1] }, color);
+    DrawTriangle((Vector2){ x[0], y[0] }, (Vector2){ x[3], y[3] }, (Vector2){ x[2], y[2] }, color);
 }
 
 /* debug_draw.h: one line on the screen, in the HUD's pass */

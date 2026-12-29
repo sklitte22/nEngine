@@ -218,6 +218,25 @@ static inline void Platform_SetCurrentMatrix(nMatrix* matrix)
 #endif
 
 
+/* The model matrix of the next draws, from any matrix: for what
+ * Platform_SetMtx's position, rotation and scale can't say. */
+static inline void nMtx_SetModel(const nMtx* m)
+{
+#ifdef __3DS__
+    C3D_Mtx c;
+    for (int r = 0; r < 4; r++)
+    {
+        c.r[r] = FVec4_New(m->m[r][0], m->m[r][1], m->m[r][2], m->m[r][3]);
+    }
+    gCurrentModelMatrix = C3D_ToNMatrix(&c);
+#else
+    gCurrentModelMatrix = (nMatrix){ .m0 = m->m[0][0], .m4 = m->m[0][1], .m8 = m->m[0][2], .m12 = m->m[0][3],
+                                     .m1 = m->m[1][0], .m5 = m->m[1][1], .m9 = m->m[1][2], .m13 = m->m[1][3],
+                                     .m2 = m->m[2][0], .m6 = m->m[2][1], .m10 = m->m[2][2], .m14 = m->m[2][3],
+                                     .m3 = m->m[3][0], .m7 = m->m[3][1], .m11 = m->m[3][2], .m15 = m->m[3][3] };
+#endif
+}
+
 /* A point through a model matrix (gCurrentModelMatrix and the like), on every
  * platform. On 3DS nMatrix holds citro3d's C3D_Mtx as it is: each row is
  * stored w, z, y, x, so m0/m12 are not what they are on PC and Wii. */

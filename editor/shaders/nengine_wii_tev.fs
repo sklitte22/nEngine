@@ -13,6 +13,7 @@ in vec2 fragTexCoord;
 in vec4 fragColor;
 in vec3 fragNormal;
 in vec3 fragPosition;
+in vec2 fragSphere;
 
 out vec4 finalColor;
 
@@ -40,6 +41,7 @@ uniform sampler2D texture2;
 
 uniform vec2 textureScale[3];
 uniform vec2 textureScroll[3];
+uniform int textureGen[3]; // MAT_TEXGEN_*
 
 #define MAX_WII_STAGES 16
 
@@ -101,6 +103,10 @@ vec3 ComputeLighting(vec3 worldPos, vec3 worldNormal)
 vec2 GetTexCoord(int index)
 {
     int i = clamp(index, 0, 2);
+    if (textureGen[i] == 1) // sphere: scaled around the middle
+    {
+        return (fragSphere - 0.5) * textureScale[i] + 0.5 + textureScroll[i];
+    }
     return fragTexCoord * textureScale[i] + textureScroll[i];
 }
 

@@ -137,11 +137,50 @@ void Hud_DrawAtlasText(const nFont* font, const char* text, f32 x, f32 y, f32 sc
     Font_DrawText(font, text, x, y, scale, r, g, b, a);
 }
 
+#define HUD_MAX_TRIANGLES 256
+
+static struct
+{
+    f32 x[4]; // the last corner twice: a quad for Platform_Quad2D
+    f32 y[4];
+    nColor color;
+} sTriangles[HUD_MAX_TRIANGLES];
+static int sTriangleCount;
+
+void Hud_AddTriangle(const f32 x[3], const f32 y[3], nColor color)
+{
+    if (sTriangleCount >= HUD_MAX_TRIANGLES || color.a == 0)
+    {
+        return;
+    }
+    // clockwise on the screen, like every HUD quad
+    bool turned = (x[1] - x[0]) * (y[2] - y[0]) - (y[1] - y[0]) * (x[2] - x[0]) < 0.0f;
+    static const u8 kOrder[2][4] = { { 0, 1, 2, 2 }, { 0, 2, 1, 1 } };
+    for (int i = 0; i < 4; i++)
+    {
+        sTriangles[sTriangleCount].x[i] = x[kOrder[turned][i]];
+        sTriangles[sTriangleCount].y[i] = y[kOrder[turned][i]];
+    }
+    sTriangles[sTriangleCount].color = color;
+    sTriangleCount++;
+}
+
+static void Hud_DrawTriangles(void)
+{
+    for (int i = 0; i < sTriangleCount; i++)
+    {
+        nColor c = sTriangles[i].color;
+        Platform_Quad2D(sTriangles[i].x, sTriangles[i].y, c.r, c.g, c.b, c.a);
+    }
+    sTriangleCount = 0;
+}
+
 void Hud_Draw(PlayState* play)
 {
     int size = 42;
 
     DebugDraw_Render(&play->mainCam); // debug_draw.h: over the world, under the HUD
+    Hud_DrawTriangles();
     HudCtx_Draw(&play->hud); // under the debug text, the fade and the messages
 
     Debug_ErrorsDraw();

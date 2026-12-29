@@ -29,6 +29,7 @@ extern int uLoc_projection;
 extern int uLoc_modelView;
 
 extern int uLoc_texMtx[3];
+extern int uLoc_sphere[3]; // the slot's coordinates from the normal (MAT_TEXGEN_SPHERE)
 extern C3D_Mtx texMtx[3];
 
 extern C3D_LightEnv gLightEnv;
@@ -248,6 +249,16 @@ static inline void SetTetureMatrix(nMaterial* mat)
         texMtx[i].r[1].x = 0.0f;
         texMtx[i].r[1].y = scaleY;
         texMtx[i].r[1].z = tc->tileY;
+
+        bool sphere = mat->texGen[i] == MAT_TEXGEN_SPHERE;
+        if (sphere)
+        { // the normal's -1..1 to 0..1, scaled around the middle, up = the texture's top
+            texMtx[i].r[0].x = 0.5f * scaleX;
+            texMtx[i].r[0].z = 0.5f + tc->tileX;
+            texMtx[i].r[1].y = -0.5f * scaleY;
+            texMtx[i].r[1].z = 0.5f + tc->tileY;
+        }
+        C3D_BoolUnifSet(GPU_VERTEX_SHADER, uLoc_sphere[i], sphere);
 
         // Only rows 0-1 are used (s, t): the shader has 2 rows, the rest of the
         // uniform space holds bones.

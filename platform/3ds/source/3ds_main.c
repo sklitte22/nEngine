@@ -29,6 +29,7 @@ int uLoc_modelView;
 int uLoc_normalMatrix;
 
 int uLoc_texMtx[3];
+int uLoc_sphere[3];
 int uLoc_bones;
 int uLoc_isSkinned;
 C3D_Mtx texMtx[3];
@@ -254,6 +255,9 @@ static void sceneInit(void)
     uLoc_texMtx[0] = shaderInstanceGetUniformLocation(program.vertexShader, "TexMtx0");
     uLoc_texMtx[1] = shaderInstanceGetUniformLocation(program.vertexShader, "TexMtx1");
     uLoc_texMtx[2] = shaderInstanceGetUniformLocation(program.vertexShader, "TexMtx2");
+    uLoc_sphere[0] = shaderInstanceGetUniformLocation(program.vertexShader, "sphere0");
+    uLoc_sphere[1] = shaderInstanceGetUniformLocation(program.vertexShader, "sphere1");
+    uLoc_sphere[2] = shaderInstanceGetUniformLocation(program.vertexShader, "sphere2");
     uLoc_modelView =
         shaderInstanceGetUniformLocation(program.vertexShader, "modelView");
 
@@ -263,6 +267,10 @@ static void sceneInit(void)
     uLoc_bones = shaderInstanceGetUniformLocation(program.vertexShader, "bones");
     uLoc_isSkinned = shaderInstanceGetUniformLocation(program.vertexShader, "isSkinned");
     C3D_BoolUnifSet(GPU_VERTEX_SHADER, uLoc_isSkinned, false);
+    for (int i = 0; i < 3; i++)
+    {
+        C3D_BoolUnifSet(GPU_VERTEX_SHADER, uLoc_sphere[i], false);
+    }
 
     C3D_AttrInfo* attrInfo = C3D_GetAttrInfo();
     AttrInfo_Init(attrInfo);

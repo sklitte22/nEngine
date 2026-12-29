@@ -422,7 +422,24 @@ void Platform_SubMesh_Draw(nSubMesh* mesh, nMaterial* mat, nSkeleton* skel)
         }
     }
 
-    SetTextureMatrix(mat);
+    Mtx modelMtx;
+    NMatrix_ToWiiMtx(&gCurrentModelMatrix, modelMtx);
+
+    Mtx mvMtx;
+    guMtxConcat(view, modelMtx, mvMtx);
+
+    GX_LoadPosMtxImm(mvMtx, GX_PNMTX0);
+    GX_SetCurrentMtx(GX_PNMTX0);
+
+    Mtx nrmMtx;
+    bool hasNrm = guMtxInverse(mvMtx, nrmMtx);
+    if (hasNrm)
+    {
+        guMtxTranspose(nrmMtx, nrmMtx);
+        GX_LoadNrmMtxImm(nrmMtx, GX_PNMTX0);
+    }
+
+    SetTextureMatrix(mat, hasNrm ? nrmMtx : NULL);
     if (mat->wii)
     {
         SetupCombinerWii(mat); // native Wii material from the .nmat
@@ -437,22 +454,6 @@ void Platform_SubMesh_Draw(nSubMesh* mesh, nMaterial* mat, nSkeleton* skel)
     {
         u8 cull = Material_CullFor(mat);
         GX_SetCullMode(cull == MAT_CULL_NONE ? GX_CULL_NONE : (cull == MAT_CULL_BACK ? GX_CULL_FRONT : GX_CULL_BACK));
-    }
-
-    Mtx modelMtx;
-    NMatrix_ToWiiMtx(&gCurrentModelMatrix, modelMtx);
-
-    Mtx mvMtx;
-    guMtxConcat(view, modelMtx, mvMtx);
-
-    GX_LoadPosMtxImm(mvMtx, GX_PNMTX0);
-    GX_SetCurrentMtx(GX_PNMTX0);
-
-    Mtx nrmMtx;
-    if (guMtxInverse(mvMtx, nrmMtx))
-    {
-        guMtxTranspose(nrmMtx, nrmMtx);
-        GX_LoadNrmMtxImm(nrmMtx, GX_PNMTX0);
     }
 
     // Alpha blending for every mesh, the same as PC (BeginBlendMode(BLEND_ALPHA))
@@ -480,7 +481,7 @@ void Platform_SubMesh_Draw(nSubMesh* mesh, nMaterial* mat, nSkeleton* skel)
         GX_SetZCompLoc(GX_TRUE);
     }
 
-    if (mesh->displayList == NULL)
+    if (mesh->displayList == NULL && !mesh->stream)
     {
         Wii_BuildDisplayList(mesh);
     }
@@ -526,6 +527,18 @@ void Platform_SubMesh_Draw(nSubMesh* mesh, nMaterial* mat, nSkeleton* skel)
         GX_ALWAYS,
         0);
 
+}
+
+void Platform_SubMesh_Stream(nSubMesh* mesh, int vertexCount)
+{
+    // one buffer is enough: every submesh waits for the GPU (GX_DrawDone above)
+    const nVtxSkinned* v = (const nVtxSkinned*)mesh->vertices;
+    for (int i = 0; i < vertexCount; i++)
+    {
+        mesh->skinned_vertices[i] = v[i].vtx;
+    }
+    DCFlushRange(mesh->skinned_vertices, vertexCount * sizeof(nVtx));
+    GX_InvVtxCache();
 }
 
 static u64 sLastTime;
@@ -621,7 +634,7 @@ static void Pfx_DrawQuad(nTex* src, nMaterial* mat, f32 w, f32 h, bool add)
     GX_LoadPosMtxImm(identity, GX_PNMTX0);
 
     GX_LoadTexObj(&src->gpu, GX_TEXMAP0);
-    SetTextureMatrix(mat);
+    SetTextureMatrix(mat, NULL);
     if (mat->wii)
     {
         SetupCombinerWii(mat);
@@ -743,6 +756,22 @@ void Platform_Tex_EnsureUploaded(nTex* tex)
     }
 }
 
+/* hud.h: a filled quad on the screen, in the HUD's pass */
+void Platform_Quad2D(const f32 x[4], const f32 y[4], u8 r, u8 g, u8 b, u8 a)
+{
+    UI_BeginTextured(NULL); // the 2D view and the vertex format
+    GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORDNULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+    GX_SetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
+    GX_Begin(GX_QUADS, GX_VTXFMT2, 4);
+    for (int i = 0; i < 4; i++)
+    {
+        GX_Position3f32(x[i], y[i], 0.0f);
+        GX_Color4u8(r, g, b, a);
+        GX_TexCoord2f32(0.0f, 0.0f);
+    }
+    GX_End();
+}
+
 /* debug_draw.h: one line on the screen (a thin quad), in the HUD's pass */
 void Platform_DebugLine2D(f32 x0, f32 y0, f32 x1, f32 y1, f32 thick, u8 r, u8 g, u8 b, u8 a)
 {
@@ -756,16 +785,5 @@ void Platform_DebugLine2D(f32 x0, f32 y0, f32 x1, f32 y1, f32 thick, u8 r, u8 g,
     f32 nx = dy / len * thick * 0.5f, ny = -dx / len * thick * 0.5f;
     f32 xs[4] = { x0 + nx, x1 + nx, x1 - nx, x0 - nx };
     f32 ys[4] = { y0 + ny, y1 + ny, y1 - ny, y0 - ny };
-
-    UI_BeginTextured(NULL); // the 2D view and the vertex format
-    GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORDNULL, GX_TEXMAP_NULL, GX_COLOR0A0);
-    GX_SetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
-    GX_Begin(GX_QUADS, GX_VTXFMT2, 4);
-    for (int i = 0; i < 4; i++)
-    {
-        GX_Position3f32(xs[i], ys[i], 0.0f);
-        GX_Color4u8(r, g, b, a);
-        GX_TexCoord2f32(0.0f, 0.0f);
-    }
-    GX_End();
+    Platform_Quad2D(xs, ys, r, g, b, a);
 }

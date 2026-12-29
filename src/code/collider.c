@@ -110,8 +110,96 @@ static void AddContact(ContactSet* set, ActorCollider* other, u8 kind, u8 damage
     set->count++;
 }
 
+/* Does a triangle touch an upright cylinder: the part of it between the
+ * cylinder's bottom and top, seen from above, against the circle. */
+static bool TriangleHitsCylinder(const Vec3f* t0, const Vec3f* t1, const Vec3f* t2, const ActorCollider* cyl)
+{
+    Vec3f poly[2][5]; // a triangle cut by two planes: at most 5 corners
+    int n = 3, cur = 0;
+    poly[0][0] = *t0;
+    poly[0][1] = *t1;
+    poly[0][2] = *t2;
+
+    for (int side = 0; side < 2; side++)
+    {
+        const Vec3f* in = poly[cur];
+        Vec3f* out = poly[cur ^ 1];
+        f32 y = side == 0 ? cyl->pos.y : cyl->pos.y + cyl->height;
+        f32 sign = side == 0 ? 1.0f : -1.0f;
+        int m = 0;
+        for (int i = 0; i < n; i++)
+        {
+            const Vec3f* p = &in[i];
+            const Vec3f* q = &in[(i + 1) % n];
+            f32 dp = (p->y - y) * sign;
+            f32 dq = (q->y - y) * sign;
+            if (dp >= 0.0f)
+            {
+                out[m++] = *p;
+            }
+            if ((dp >= 0.0f) != (dq >= 0.0f))
+            {
+                f32 k = dp / (dp - dq);
+                out[m++] = (Vec3f){ p->x + (q->x - p->x) * k, y, p->z + (q->z - p->z) * k };
+            }
+        }
+        n = m;
+        cur ^= 1;
+        if (n == 0)
+        {
+            return false;
+        }
+    }
+
+    const Vec3f* c = poly[cur];
+    bool left = false, right = false;
+    f32 area = 0.0f;
+    for (int i = 0; i < n; i++)
+    {
+        const Vec3f* p = &c[i];
+        const Vec3f* q = &c[(i + 1) % n];
+        f32 ex = q->x - p->x, ez = q->z - p->z;
+        f32 px = cyl->pos.x - p->x, pz = cyl->pos.z - p->z;
+        f32 len2 = ex * ex + ez * ez;
+        f32 k = len2 > 0.0f ? (px * ex + pz * ez) / len2 : 0.0f;
+        k = k < 0.0f ? 0.0f : k > 1.0f ? 1.0f : k;
+        f32 dx = px - ex * k, dz = pz - ez * k;
+        if (dx * dx + dz * dz < cyl->radius * cyl->radius)
+        {
+            return true;
+        }
+        f32 cross = ex * pz - ez * px;
+        left |= cross > 0.0f;
+        right |= cross < 0.0f;
+        area += p->x * q->z - q->x * p->z;
+    }
+    return fabsf(area) > 0.001f && !(left && right); // the circle's middle is inside
+}
+
+static bool QuadsHitCylinder(const ActorCollider* at, const ActorCollider* cyl)
+{
+    for (int i = 0; i < at->quadCount; i++)
+    {
+        const Vec3f* q = at->quads[i];
+        if (TriangleHitsCylinder(&q[0], &q[1], &q[2], cyl) || TriangleHitsCylinder(&q[0], &q[2], &q[3], cyl))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool Overlap(const ActorCollider* a, const ActorCollider* b, f32* outDist, f32* outDx, f32* outDz)
 {
+    if (a->quadCount != 0 || b->quadCount != 0)
+    {
+        *outDist = *outDx = *outDz = 0.0f; // quads only hit, they do not push
+        if (a->quadCount != 0 && b->quadCount != 0)
+        {
+            return false;
+        }
+        return a->quadCount != 0 ? QuadsHitCylinder(a, b) : QuadsHitCylinder(b, a);
+    }
     if (a->pos.y >= b->pos.y + b->height || b->pos.y >= a->pos.y + a->height)
     {
         return false;
@@ -229,7 +317,7 @@ void Collider_CheckAll(PlayState* play)
             {
                 continue;
             }
-            if ((a->flags & COLLIDER_SOLID) && (b->flags & COLLIDER_SOLID))
+            if ((a->flags & COLLIDER_SOLID) && (b->flags & COLLIDER_SOLID) && a->quadCount == 0 && b->quadCount == 0)
             {
                 Push(a, b, dist, dx, dz);
                 AddContact(&sNow[i], b, COLLISION_TOUCH, 0);

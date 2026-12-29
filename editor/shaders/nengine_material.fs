@@ -30,6 +30,7 @@ in vec2 fragTexCoord;
 in vec4 fragColor;
 in vec3 fragNormal;
 in vec3 fragPosition;
+in vec2 fragSphere;
 
 out vec4 finalColor;
 
@@ -63,6 +64,7 @@ uniform ivec2 func[6];
 uniform ivec2 scale[6];
 uniform vec2 textureScale[3];
 uniform vec2 textureScroll[3];
+uniform int textureGen[3]; // MAT_TEXGEN_*
 
 #define MAX_TEV_STAGES 6
 uniform int tevStageCount;
@@ -78,6 +80,11 @@ uniform float lightRadii[MAX_LIGHTS];
 
 vec2 GetTexCoord(int index)
 {
+    if (textureGen[index] == 1) // sphere: scaled around the middle
+    {
+        return (fragSphere - 0.5) * textureScale[index] + 0.5 + textureScroll[index];
+    }
+
     vec2 uv = fragTexCoord;
 
     uv.x *= textureScale[index].x;

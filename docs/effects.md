@@ -143,6 +143,22 @@ An effect costs one copy of the screen and one full-screen quad a frame while
 it is on, and nothing while it is off. Bloom works with or without your effect;
 your effect is drawn first.
 
+## Trails and other quads made by code
+
+`effect_quads.h` draws colored, see-through quads in the world: a sword's trail,
+a beam, a flash. Add them in an actor's Draw, every frame they show:
+
+```c
+#include "effect_quads.h"
+
+Vec3f corners[4] = { tip, lastTip, lastBase, base }; // around the quad, in the world
+nColor colors[4] = { white, faded, faded, white };   // one a corner, alpha too
+EffectQuad_Add(corners, colors);
+```
+
+They are drawn after everything else in the world, from both sides, without light
+or texture, at most 256 a frame.
+
 ## What the engine does not have
 
 | Effect | Why not |

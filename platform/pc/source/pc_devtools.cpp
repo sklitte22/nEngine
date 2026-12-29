@@ -337,6 +337,18 @@ extern "C" void DevTools_Draw3D(PlayState* play)
             const ActorCollider* c = cc->list[i];
             Vector3 base = { c->pos.x, c->pos.y, c->pos.z };
             unsigned char alpha = c->contactCount > 0 ? 110 : 60; // brighter while touching or hitting
+            if (c->quadCount > 0) // a blade's sweep instead of a cylinder
+            {
+                for (int q = 0; q < c->quadCount; q++)
+                {
+                    Vector3 v[4];
+                    for (int k = 0; k < 4; k++)
+                        v[k] = Vector3{ c->quads[q][k].x, c->quads[q][k].y, c->quads[q][k].z };
+                    DrawTriangle3D(v[0], v[1], v[2], Color{ 255, 0, 0, alpha });
+                    DrawTriangle3D(v[0], v[2], v[3], Color{ 255, 0, 0, alpha });
+                }
+                continue;
+            }
             if (c->flags & COLLIDER_SOLID)
                 DrawCylinder(base, c->radius, c->radius, c->height, 16, Color{ 255, 255, 255, alpha });
             if (c->flags & COLLIDER_HURTBOX)

@@ -29,6 +29,7 @@
  *             3 x { f32 scaleX, scaleY, tileX, tileY, scrollX, scrollY },
  *             version 6+: u8 cullMode (MAT_CULL_*; older files: the back)
  *             version 7+: u8 texSegment[3] (0 or 8..15, see gfx.h)
+ *             version 10+: u8 texGen[3] (MAT_TEXGEN_*; older files: the UVs)
  *     3DS:    u8 stageCount, stageCount x 22 bytes (same order as in .nmesh),
  *             u8 bufferColor[4]
  *     WII:    u8 stageCount, u8 kColors[4][4], u8 tevRegs[3][4],
@@ -59,7 +60,7 @@
 #include "gfx.h"
 #include <stddef.h>
 
-#define NMAT_VERSION 9
+#define NMAT_VERSION 10
 
 /* Texture slots in the .nmat (TEX block). */
 #define NMAT_TEX_SLOTS 3

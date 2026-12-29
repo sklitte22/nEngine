@@ -1029,6 +1029,24 @@ static bool DrawCommon(const AssetRef& a, nMaterialSlot* sub)
                                   "  scene:  Scene_SetSegment(8, Material_GetExtra(water, frame));");
         }
 
+        // Coordinates: the model's UVs, or the way the surface faces the camera
+        {
+            static const char* kTexGens[] = { "UV", "Sphere (follows the camera)" };
+            int gen = mat->texGen[t] == MAT_TEXGEN_SPHERE ? 1 : 0;
+            if (ImGui::Combo("Coordinates", &gen, kTexGens, COUNT(kTexGens)))
+            {
+                mat->texGen[t] = (u8)(gen ? MAT_TEXGEN_SPHERE : MAT_TEXGEN_UV);
+                changed = true;
+            }
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("UV: the model's own UVs.\n"
+                                  "Sphere: no UVs. The middle of the texture is where the surface faces\n"
+                                  "the camera, the top where it faces up, so the texture stays put while\n"
+                                  "the model turns: shine, metal, glass (N64: texture gen).\n"
+                                  "Use a picture of a shaded ball that fills the texture.\n"
+                                  "Scale works around the middle: under 1 zooms in.");
+        }
+
         TexCoord* tc = &mat->texCoords[t];
         changed |= ImGui::DragFloat2("Scale", &tc->scaleX, 0.01f);
         changed |= ImGui::DragFloat2("Offset", &tc->tileX, 0.01f);
@@ -1064,6 +1082,7 @@ static bool DrawCommon(const AssetRef& a, nMaterialSlot* sub)
             mat->blendMode = orig->blendMode;
             mat->cullMode = orig->cullMode;
             memcpy(mat->texSegment, orig->texSegment, sizeof(mat->texSegment));
+            memcpy(mat->texGen, orig->texGen, sizeof(mat->texGen));
             mat->colPrim = orig->colPrim;
             mat->colEnv = orig->colEnv;
             memcpy(mat->texCoords, orig->texCoords, sizeof(mat->texCoords));

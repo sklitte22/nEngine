@@ -431,6 +431,27 @@ static void SyncNextCamPointId(Inspector* inspector)
     }
 }
 
+/* The headers' start cutscenes (Scene Header) name a cutscene by its number:
+ * the deleted one's rows go, and the ones after it have moved down. */
+static void StartCs_CutsceneRemoved(Inspector* inspector, int removed)
+{
+    for (int h = 0; h < inspector->headerCount; h++)
+    {
+        EditorSceneHeader* hd = &inspector->header[h];
+        int kept = 0;
+        for (int i = 0; i < hd->startCsCount; i++)
+        {
+            EditorStartCs row = hd->startCs[i];
+            if (row.cutscene == removed)
+                continue;
+            if (row.cutscene > removed)
+                row.cutscene--;
+            hd->startCs[kept++] = row;
+        }
+        hd->startCsCount = kept;
+    }
+}
+
 void DrawTimeline(Inspector* inspector)
 {
     // contents only: the window is the bottom panel (layout.cpp)
@@ -536,6 +557,20 @@ void DrawTimeline(Inspector* inspector)
 
     if (ImGui::Button("- Delete"))
     {
+        if (Cutscene_IsShowing(inspector)) // it may be the one that plays: the view as it was
+        {
+            if (inspector->cutsceneState == 1)
+            {
+                inspector->viewSettings->camera.pos = inspector->viewSettings->camera.prevPos;
+                inspector->viewSettings->camera.rot = inspector->viewSettings->camera.prevRot;
+            }
+            inspector->viewSettings->camera.fov = sHolding ? sFovBefore : sPlayFov;
+            inspector->cutsceneState = 0;
+            sHolding = false;
+        }
+        StartCs_CutsceneRemoved(inspector, inspector->curCutscene);
+        inspector->timeLine.curFrame = 0;
+
         // free what the cutscene owns (camPoints)
         if (inspector->cutscenes[inspector->curCutscene].camPoints != NULL)
         {
@@ -576,6 +611,11 @@ void DrawTimeline(Inspector* inspector)
         }
     }
     ImGui::PopStyleColor(2);
+
+    if (inspector->cutsceneCount == 0)
+    {
+        return; // the last one was deleted: nothing more to draw
+    }
 
     ImGui::Separator();
 
@@ -1223,6 +1263,12 @@ static void CutsceneCueUI(Inspector* inspector, CutsceneData* cutscene)
 void Scene_DrawCutsceneUI(Inspector* inspector)
 {
     ImGui::Text("Cutscene Data");
+
+    if (inspector->cutscenes == NULL || inspector->curCutscene < 0 || inspector->curCutscene >= inspector->cutsceneCount)
+    {
+        ImGui::TextDisabled("No cutscenes in this scene.");
+        return;
+    }
 
     CutsceneData* cutscene = &inspector->cutscenes[inspector->curCutscene];
 
