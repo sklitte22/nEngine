@@ -41,7 +41,7 @@ static void Scene_UpgradeEnvV1(HeaderEnv* env)
     }
 }
 
-#define SCENE_FILE_VERSION 9 // the newest .nscene this engine reads (editor: export.cpp)
+#define SCENE_FILE_VERSION 10 // the newest .nscene this engine reads (editor: export.cpp)
 
 nScene* LoadnScene(const char* filename_relative)
 {
@@ -369,6 +369,41 @@ nScene* LoadnScene(const char* filename_relative)
         }
     }
 
+    // version 10: each header's actors' rooms, then its rooms' object lists
+    for (int h = 0; h < loadedScene->headerCount; h++)
+    {
+        SceneHeader* hd = &loadedScene->header[h];
+        for (int a = 0; a < hd->actorCount; a++)
+        {
+            hd->actors[a].room = ROOM_ALL; // older scenes: every actor always there
+        }
+        hd->roomCount = 0;
+        hd->rooms = NULL;
+    }
+    if (version >= 10)
+    {
+        for (int h = 0; h < loadedScene->headerCount; h++)
+        {
+            SceneHeader* hd = &loadedScene->header[h];
+            for (int a = 0; a < hd->actorCount; a++)
+            {
+                hd->actors[a].room = (s8)ReadU8(file);
+            }
+            hd->roomCount = ReadU8(file);
+            hd->rooms = calloc(hd->roomCount ? hd->roomCount : 1, sizeof(RoomObjectList));
+            for (int r = 0; r < hd->roomCount; r++)
+            {
+                RoomObjectList* list = &hd->rooms[r];
+                list->count = ReadU8(file);
+                list->ids = calloc(list->count ? list->count : 1, sizeof(s16));
+                for (int i = 0; i < list->count; i++)
+                {
+                    list->ids[i] = ReadS16(file);
+                }
+            }
+        }
+    }
+
     fclose(file); // all read: the map is a file of its own
 
     char map_path[512];
@@ -401,6 +436,11 @@ void Scene_Free(nScene* scene)
             free(scene->header[h].actors);
             free(scene->header[h].cameras);
             free(scene->header[h].startCs);
+            for (int r = 0; r < scene->header[h].roomCount; r++)
+            {
+                free(scene->header[h].rooms[r].ids);
+            }
+            free(scene->header[h].rooms);
         }
         free(scene->header);
     }

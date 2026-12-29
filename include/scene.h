@@ -57,7 +57,19 @@ typedef struct
     Vec3f pos;
     Vec3s rot;
     u32 param[2];
+    s8 room; // ROOM_ALL (-1): always there; else spawned while its room is loaded (scene file version 10)
 } ActorSpawns;
+
+#define ROOM_ALL (-1)
+
+/* A room's objects in a header (scene file version 10): loaded with the room,
+ * as in MM. Its actors' objects and the ones added in the editor; never a
+ * KEEP object (always loaded). */
+typedef struct RoomObjectList
+{
+    u8 count;
+    s16* ids;
+} RoomObjectList;
 
 typedef enum EnvColorType
 {
@@ -130,6 +142,8 @@ typedef struct
     StartCutscene* startCs;
     u8 musicMode;   // MusicMode (music.h): keep what plays, this song, or silence
     char music[32]; // MUSIC_SET: the song's file (tables/music_table.h)
+    u8 roomCount;            // version 10: 0 in older scenes (no room lists)
+    RoomObjectList* rooms;   // roomCount of them
 } SceneHeader;
 
 /* An exit: where a collision surface sends an actor that stands on it and

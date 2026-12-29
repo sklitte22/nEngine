@@ -17,6 +17,8 @@
 #include "editor_sd_deploy.hpp"
 
 #include <string.h>
+#include <stddef.h>
+#include <stdlib.h>
 #include "raylib.h"
 #include "raymath.h"
 #include <nlohmann/json.hpp>
@@ -428,6 +430,78 @@ static void MusicBlock_Read(FILE* file, Inspector* inspector)
     }
 }
 
+/* The rooms' extra objects (version 13): u32 rooms, then each: u32 count, its s16 ids. */
+static void RoomBlock_Write(FILE* file, Inspector* inspector)
+{
+    u32 rooms = ROOM_MAX;
+    fwrite(&rooms, sizeof(u32), 1, file);
+    for (u32 r = 0; r < rooms; r++)
+    {
+        const RoomObjects* ro = &inspector->roomObjects[r];
+        u32 count = (u32)(ro->count < 0 ? 0 : ro->count > ROOM_EXTRA_OBJECTS ? ROOM_EXTRA_OBJECTS : ro->count);
+        fwrite(&count, sizeof(u32), 1, file);
+        fwrite(ro->ids, sizeof(s16), count, file);
+    }
+}
+
+static void RoomBlock_Read(FILE* file, Inspector* inspector)
+{
+    u32 rooms = 0;
+    if (fread(&rooms, sizeof(u32), 1, file) != 1 || rooms > ROOM_MAX)
+        return;
+    for (u32 r = 0; r < rooms; r++)
+    {
+        RoomObjects* ro = &inspector->roomObjects[r];
+        u32 count = 0;
+        if (fread(&count, sizeof(u32), 1, file) != 1 || count > ROOM_EXTRA_OBJECTS)
+            return;
+        if (fread(ro->ids, sizeof(s16), count, file) != count)
+            return;
+        ro->count = (int)count;
+    }
+}
+
+/* The actors as projects before version 13 kept them: no room. The same
+ * fields in the same order, so the new struct starts the same way. */
+typedef struct EngineActorSpawnV12
+{
+    int actorId;
+    bool selectable;
+    int selectedMode;
+    Vector3 pos;
+    Vector3 rot;
+    Vector3 scale;
+    u32 param[2];
+    int camId;
+    bool visibleInAllHeaders;
+    bool visibleInHeader[16];
+    int objectIdx;
+    bool showModels[128];
+} EngineActorSpawnV12;
+
+typedef struct ActorInfoV12
+{
+    int count;
+    EngineActorSpawnV12 actorSpawn[512];
+} ActorInfoV12;
+
+static_assert(offsetof(EngineActorSpawn, room) >= sizeof(EngineActorSpawnV12), "the room comes after the old fields");
+
+static void ActorInfo_ReadV12(FILE* file, Inspector* inspector)
+{
+    ActorInfoV12* old = (ActorInfoV12*)calloc(1, sizeof(ActorInfoV12));
+    if (!old)
+        return;
+    fread(old, sizeof(ActorInfoV12), 1, file);
+    inspector->actorInfo.count = old->count;
+    for (int i = 0; i < 512; i++)
+    {
+        memcpy(&inspector->actorInfo.actorSpawn[i], &old->actorSpawn[i], sizeof(EngineActorSpawnV12));
+        inspector->actorInfo.actorSpawn[i].room = ROOM_ALL; // as before rooms: always there
+    }
+    free(old);
+}
+
 static void StartCsBlock_Read(FILE* file, Inspector* inspector)
 {
     u32 cutscenes = 0;
@@ -548,7 +622,7 @@ static bool WriteProjectBinary(Inspector* inspector, const char* targetPath)
     }
 
     fwrite("NPRJ", 1, 4, file);
-    u32 version = 12; // 12: then each header's music; 5: hierarchy folders at the end; 6: then the scene header envs; 7: then exits + surfaces; 8: surfaces named; 9: then the headers; 10: then cutscene flags + start cutscenes; 11: then cue points
+    u32 version = 13; // 13: actors have a room, then the rooms' extra objects; 12: then each header's music; 5: hierarchy folders at the end; 6: then the scene header envs; 7: then exits + surfaces; 8: surfaces named; 9: then the headers; 10: then cutscene flags + start cutscenes; 11: then cue points
     fwrite(&version, sizeof(u32), 1, file);
     fwrite(&inspector->mapPath, sizeof(inspector->mapPath), 1, file);
     fwrite(&inspector->actorInfo, sizeof(ActorInfo), 1, file);
@@ -642,6 +716,7 @@ static bool WriteProjectBinary(Inspector* inspector, const char* targetPath)
     StartCsBlock_Write(file, inspector);
     CueBlock_Write(file, inspector);
     MusicBlock_Write(file, inspector);
+    RoomBlock_Write(file, inspector);
 
     fclose(file);
     TraceLog(LOG_INFO, "Project saved to: %s", targetPath);
@@ -817,7 +892,10 @@ void Inspector_LoadProjectFromPath(Inspector* inspector, const char* path)
     fread(&inspector->mapPath, 1, sizeof(inspector->mapPath), file);
     inspector->mapPath[sizeof(inspector->mapPath) - 1] = '\0';
     RebaseAssetPath(inspector->mapPath, sizeof(inspector->mapPath));
-    fread(&inspector->actorInfo, sizeof(ActorInfo), 1, file);
+    if (version >= 13)
+        fread(&inspector->actorInfo, sizeof(ActorInfo), 1, file);
+    else
+        ActorInfo_ReadV12(file, inspector); // no rooms yet: every actor in all rooms
     fread(&inspector->camCtx, sizeof(CameraCtx), 1, file);
     fread(&inspector->lightInfo, sizeof(EngineLightInfo), 1, file);
     fread(&inspector->sceneName, 1, sizeof(inspector->sceneName), file);
@@ -1079,6 +1157,11 @@ void Inspector_LoadProjectFromPath(Inspector* inspector, const char* path)
     if (version >= 12)
     {
         MusicBlock_Read(file, inspector);
+    }
+    memset(inspector->roomObjects, 0, sizeof(inspector->roomObjects));
+    if (version >= 13)
+    {
+        RoomBlock_Read(file, inspector);
     }
 
     LoadScene(inspector);

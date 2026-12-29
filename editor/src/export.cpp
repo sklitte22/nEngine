@@ -1,3 +1,5 @@
+#include "editor_rooms.hpp"
+#include <algorithm>
 #include "editor_inspector.hpp"
 #include "editor_light.hpp"
 #include "editor_scene.hpp"
@@ -110,7 +112,7 @@ static bool WriteSceneExportBinary(Inspector* inspector, const char* exportPath)
     const unsigned char magic[4] = { 'n', 's', 'c', 'n' };
     fwrite(magic, 1, sizeof(magic), file);
 
-    u16 version = 9; // 9: color grading in each env; 8: each header's music at the end; 2: sky, horizon and fog in each env; 3: exits at the end; 4: bloom in each env; 5: start cutscenes at the end; 6: light directions in each env; 7: cue points at the end
+    u16 version = 10; // 10: rooms at the end; 9: color grading in each env; 8: each header's music at the end; 2: sky, horizon and fog in each env; 3: exits at the end; 4: bloom in each env; 5: start cutscenes at the end; 6: light directions in each env; 7: cue points at the end
 
     fwrite(&version, sizeof(u16), 1, file);
 
@@ -377,6 +379,34 @@ static bool WriteSceneExportBinary(Inspector* inspector, const char* exportPath)
         fwrite(&mode, sizeof(u8), 1, file);
         fwrite(&len, sizeof(u8), 1, file);
         fwrite(hd->music, 1, len, file);
+    }
+
+    /* version 10: rooms (scene.h): for each header, each of its actors' room
+     * (s8, in the order above; -1 = all rooms), then its rooms' object lists
+     * (u8 rooms; each: u8 count, its s16 object ids) */
+    int roomCount = inspector->currentMap ? (int)inspector->currentMap->roomCount : 0;
+    if (roomCount > ROOM_MAX)
+        roomCount = ROOM_MAX;
+    for (int h = 0; h < inspector->headerCount; h++)
+    {
+        for (int a = 0; a < inspector->actorInfo.count; a++)
+        {
+            EngineActorSpawn* actor = &inspector->actorInfo.actorSpawn[a];
+            if (actor->visibleInAllHeaders || actor->visibleInHeader[h])
+            {
+                s8 room = (s8)Rooms_ActorRoom(inspector, a);
+                fwrite(&room, 1, 1, file);
+            }
+        }
+        u8 rooms = (u8)roomCount;
+        fwrite(&rooms, 1, 1, file);
+        for (int r = 0; r < roomCount; r++)
+        {
+            std::vector<s16> objects = Rooms_Objects(inspector, h, r);
+            u8 count = (u8)std::min<size_t>(objects.size(), 255);
+            fwrite(&count, 1, 1, file);
+            fwrite(objects.data(), sizeof(s16), count, file);
+        }
     }
 
     fclose(file);

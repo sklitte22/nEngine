@@ -1,3 +1,4 @@
+#include "editor_rooms.hpp"
 #include "editor_music.hpp"
 #include "editor_material.hpp"
 #include "editor_collision_view.hpp"
@@ -342,6 +343,9 @@ void Scene_DrawRoomUI(Inspector* inspector)
             ImGui::Checkbox(label, &inspector->showRooms[i]);
         }
     }
+
+    ImGui::Separator();
+    Rooms_DrawRoomsUI(inspector);
 }
 
 static void DragFloat3Colored(const char* label, float* values, float speed)

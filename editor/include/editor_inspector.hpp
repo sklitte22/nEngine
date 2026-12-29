@@ -36,7 +36,24 @@ typedef struct EngineActorSpawn
     bool visibleInHeader[16];
     int objectIdx;
     bool showModels[128];
+    int room; // ROOM_AUTO (where it stands), ROOM_ALL, or a room number (project version 13)
 } EngineActorSpawn;
+
+/* An actor's room: the game loads a room's actors (and its objects) only
+ * while that room is loaded, as in MM. ROOM_ALL: the whole scene (the player,
+ * managers): always there. ROOM_AUTO: the room it stands in (rooms.cpp). */
+#define ROOM_AUTO (-2)
+#define ROOM_ALL (-1)
+#define ROOM_MAX 64
+
+/* A room's own objects, beside the ones its actors bring (those are added by
+ * themselves): what code spawns there, e.g. a bomb's or an arrow's. */
+#define ROOM_EXTRA_OBJECTS 32
+typedef struct RoomObjects
+{
+    int count;
+    s16 ids[ROOM_EXTRA_OBJECTS];
+} RoomObjects;
 
 typedef struct ActorInfo
 {
@@ -123,6 +140,7 @@ typedef struct Inspector
     bool drawAllRooms;
     int numRooms;
     bool showRooms[64];
+    RoomObjects roomObjects[ROOM_MAX]; // each room's extra objects (rooms.cpp)
     char headerNames[16][64];
     ActorInfo actorInfo;
     EditorSceneHeader* sceneHeaderCopy;

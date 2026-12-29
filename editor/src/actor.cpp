@@ -1,3 +1,4 @@
+#include "editor_rooms.hpp"
 #include <algorithm>
 #include "editor_status.hpp"
 #include "editor_templates.hpp"
@@ -150,10 +151,12 @@ void Editor_SpawnActors(Inspector* inspector)
 
 void Engine_ActorSpawn(Inspector* inspector)
 {
-    if (inspector->actorInfo.count < MAX_ACTOR)
+    int slots = (int)(sizeof(inspector->actorInfo.actorSpawn) / sizeof(inspector->actorInfo.actorSpawn[0]));
+    if (inspector->actorInfo.count < slots) // (MAX_ACTOR is the game's 1024: the scene has 512)
     {
         int i = inspector->actorInfo.count;
         EngineActorSpawn* actor = &inspector->actorInfo.actorSpawn[i];
+        actor->room = ROOM_AUTO; // the room it stands in (rooms.cpp)
         actor->pos = (Vector3){ 0, 0, 0 };
         actor->rot = (Vector3){ 0, 0, 0 };
         actor->scale = (Vector3){ 1, 1, 1 };
@@ -394,6 +397,8 @@ void Selected_CurrentActor(Inspector* inspector)
             inspector,
             currentSelection->index);
     }
+
+    Rooms_DrawActorRoom(inspector, currentSelection->index);
 
     // named params (ACTOR_PROPS in the actor's profile), packed into the two params
     const ActorProfile* profile = gActorTable[actor->actorId].profile;
