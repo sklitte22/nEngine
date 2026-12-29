@@ -115,6 +115,87 @@ void ResolveCamPointIds(Inspector* inspector)
     inspector->nextCamPointId = nextId;
 }
 
+/* ---------- the view and the camera points ---------- */
+
+// the view camera where the cutscene's camera is at this frame (as the game moves it)
+static void Cutscene_ViewAtFrame(Inspector* inspector, CutsceneData* cutscene, float frame)
+{
+    int n = cutscene->camPointsCount;
+    if (n <= 0 || !inspector->viewSettings)
+        return;
+    const CutsceneCamPoint* first = &cutscene->camPoints[0];
+    const CutsceneCamPoint* last = &cutscene->camPoints[n - 1];
+    Vec3f eye = first->eye, at = first->at;
+    f32 fov = first->fov;
+    bool hasFov = first->fov > 0.0f;
+    if (frame >= last->frame)
+    {
+        eye = last->eye;
+        at = last->at;
+        fov = last->fov;
+        hasFov = last->fov > 0.0f;
+    }
+    else if (frame > first->frame)
+    {
+        for (int i = 0; i < n - 1; i++)
+        {
+            const CutsceneCamPoint* a = &cutscene->camPoints[i];
+            const CutsceneCamPoint* b = &cutscene->camPoints[i + 1];
+            if (frame < a->frame || frame > b->frame)
+                continue;
+            if (b->mode == CAM_POINT_INSTANT && frame < b->frame) // a cut at b: until then, a
+            {
+                eye = a->eye;
+                at = a->at;
+                fov = a->fov;
+                hasFov = a->fov > 0.0f;
+            }
+            else
+            {
+                f32 t = Cutscene_CamT(a, b, frame);
+                eye = Vec3f_Lerp(a->eye, b->eye, t);
+                at = Vec3f_Lerp(a->at, b->at, t);
+                hasFov = Cutscene_CamFov(a, b, t, &fov);
+            }
+            break;
+        }
+    }
+    EditorCamera* cam = &inspector->viewSettings->camera;
+    cam->pos = Vec3f_To_Vector3(eye);
+    Vector3 rot = Vec3f_To_Vector3(Camera_GetRotationDegFromEyeAt(eye, at));
+    cam->rot = (Vector3){ -rot.x, rot.y, rot.z };
+    if (hasFov)
+        cam->fov = fov;
+}
+
+// a camera point where the view is now (its eye, where it looks, and its fov if it has one)
+static void CamPoint_FromView(Inspector* inspector, CutsceneCamPoint* point)
+{
+    Vector3 pPos = inspector->viewSettings->camera.pos;
+    point->eye = (Vec3f){ pPos.x, pPos.y, pPos.z };
+    Vec3f rot = Vector3_To_Vec3f(inspector->viewSettings->camera.rot);
+    Vec3f rotAdjusted = (Vec3f){ -rot.x, rot.y, rot.z };
+    point->at = Camera_GetForwardDegreeOffsetPos(point->eye, rotAdjusted, 10.0f);
+    if (point->fov > 0.0f)
+        point->fov = inspector->viewSettings->camera.fov;
+}
+
+static void CamPoint_Delete(Inspector* inspector, CutsceneData* cutscene, int id)
+{
+    for (int i = 0; i < cutscene->camPointsCount; i++)
+    {
+        if (cutscene->camPoints[i].id != id)
+            continue;
+        memmove(&cutscene->camPoints[i], &cutscene->camPoints[i + 1],
+                sizeof(CutsceneCamPoint) * (cutscene->camPointsCount - i - 1));
+        cutscene->camPointsCount--;
+        if (inspector->selectedCamPoint == id)
+            inspector->selectedCamPoint = -1;
+        Status_Set(STATUS_INFO, "Camera point deleted.");
+        return;
+    }
+}
+
 void DrawRuler(CutsceneData* current, TimeLine* timeLine, Inspector* inspector)
 {
     float verticalOffset = 40.0f;
@@ -198,6 +279,20 @@ void DrawRuler(CutsceneData* current, TimeLine* timeLine, Inspector* inspector)
         {
             inspector->selectedCamPoint = point->id;
             timeLine->curFrame = point->frame;
+            Cutscene_ViewAtFrame(inspector, current, (float)point->frame); // the view where this point is
+        }
+        ImGui::SetItemTooltip("Frame %d. Click: the view goes to it. Drag: move it. Right-click: delete.", point->frame);
+        int deleteId = 0;
+        if (ImGui::BeginPopupContextItem("##CamPointMenu"))
+        {
+            if (ImGui::MenuItem("Set to the view"))
+            {
+                CamPoint_FromView(inspector, point);
+                Status_Set(STATUS_INFO, "Camera point at frame " + std::to_string(point->frame) + " set to the view.");
+            }
+            if (ImGui::MenuItem("Delete"))
+                deleteId = point->id;
+            ImGui::EndPopup();
         }
 
         if (ImGui::IsItemActive() && ImGui::IsMouseDragging(0))
@@ -225,6 +320,11 @@ void DrawRuler(CutsceneData* current, TimeLine* timeLine, Inspector* inspector)
             color);
 
         ImGui::PopID();
+        if (deleteId)
+        {
+            CamPoint_Delete(inspector, current, deleteId);
+            break; // the points moved: drawn again next frame
+        }
     }
 
     std::sort(
@@ -255,7 +355,11 @@ void DrawRuler(CutsceneData* current, TimeLine* timeLine, Inspector* inspector)
         {
             timeLine->curFrame = endFrame;
         }
+        // while it is held, the view is the cutscene's camera at that frame
+        if (inspector->cutsceneState != 1)
+            Cutscene_ViewAtFrame(inspector, current, (float)timeLine->curFrame);
     }
+    ImGui::SetItemTooltip("Hold and slide: the view moves as the cutscene's camera does.");
 
     lineX = start.x + timeLine->curFrame * pixelsPerFrame - timelineOffset;
 
@@ -496,7 +600,7 @@ void DrawTimeline(Inspector* inspector)
     ImGui::SetNextItemWidth(40.0f);
 
     char buf[32];
-    snprintf(buf, sizeof(buf), "%d", inspector->timeLine.curFrame);
+    snprintf(buf, sizeof(buf), "%d", (int)inspector->timeLine.curFrame);
 
     // a plain InputText (no +/- buttons)
     if (ImGui::InputText("##frame", buf, sizeof(buf), ImGuiInputTextFlags_CharsDecimal))
@@ -536,7 +640,7 @@ void DrawTimeline(Inspector* inspector)
         ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.3f, 1.0f), "Waiting for the dialog: Enter = next page");
         ImGui::SameLine();
     }
-    if (ImGui::Button("New Camera Position"))
+    if (ImGui::Button(occupied ? "Set Camera Position" : "New Camera Position"))
     {
         int insertIndex = 0;
 
@@ -574,31 +678,25 @@ void DrawTimeline(Inspector* inspector)
                 *point = { 0 };
 
                 point->frame = inspector->timeLine.curFrame;
-
-                Vector3 pPos = inspector->viewSettings->camera.pos;
-
-                point->eye = (Vec3f){ pPos.x, pPos.y, pPos.z };
-
-                Vec3f rot = Vector3_To_Vec3f(
-                    inspector->viewSettings->camera.rot);
-
-                Vec3f rotAdjusted = (Vec3f){ -rot.x, rot.y, rot.z };
-
-                point->at = Camera_GetForwardDegreeOffsetPos(
-                    point->eye,
-                    rotAdjusted,
-                    10.0f);
+                CamPoint_FromView(inspector, point);
 
                 current->camPointsCount++;
                 SyncNextCamPointId(inspector);
                 point->id = inspector->nextCamPointId++;
+                inspector->selectedCamPoint = point->id;
             }
         }
         else
         {
-            Debug_Log("Frame already has cam point");
+            // this frame has a point: it gets the view (fine-tuning it)
+            CamPoint_FromView(inspector, &current->camPoints[insertIndex]);
+            inspector->selectedCamPoint = current->camPoints[insertIndex].id;
+            Status_Set(STATUS_INFO, "Camera point at frame " + std::to_string(current->camPoints[insertIndex].frame) +
+                                        " set to the view.");
         }
     }
+    ImGui::SetItemTooltip(occupied ? "This frame has a camera point: it gets the view as it is now."
+                                   : "A camera point here, where the view is now.");
 
     DrawRuler(current, &inspector->timeLine, inspector);
 }
@@ -1163,6 +1261,26 @@ void Scene_DrawCutsceneUI(Inspector* inspector)
                 if (ImGui::SliderFloat("##fov", &fov, 10.0f, 120.0f, "%.0f deg") && hasFov)
                     point->fov = fov;
                 ImGui::EndDisabled();
+
+                if (ImGui::Button("Go to it"))
+                {
+                    inspector->timeLine.curFrame = point->frame;
+                    Cutscene_ViewAtFrame(inspector, cutscene, (float)point->frame);
+                }
+                ImGui::SetItemTooltip("The view goes to this point (and the timeline to its frame).");
+                ImGui::SameLine();
+                if (ImGui::Button("Set to the view"))
+                {
+                    CamPoint_FromView(inspector, point);
+                    Status_Set(STATUS_INFO, "Camera point at frame " + std::to_string(point->frame) + " set to the view.");
+                }
+                ImGui::SetItemTooltip("This point gets the view as it is now: go to it, move the view a little, set it.");
+                ImGui::SameLine();
+                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.15f, 0.15f, 1.0f));
+                bool del = ImGui::Button("Delete point");
+                ImGui::PopStyleColor();
+                if (del)
+                    CamPoint_Delete(inspector, cutscene, point->id);
             }
         }
     }
