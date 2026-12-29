@@ -44,6 +44,9 @@ void DrawTimeline(Inspector* inspector);
 void Scene_DrawCutsceneUI(Inspector* inspector);
 void Cutscene_Update(Inspector* inspector);
 void ResolveCamPointIds(Inspector* inspector);
+/* The cutscene is being shown (played, or its timeline held): its camera
+ * points are not drawn then, so the view is what the game shows. */
+bool Cutscene_IsShowing(const Inspector* inspector);
 unsigned int Cutscene_CueColor(int channel); // a cue channel's colour (ImU32)
 /* a cue point being placed with the mouse (Cues > Place with mouse): true while
  * it takes the viewport's clicks (the selection gets none) */

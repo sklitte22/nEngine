@@ -1,6 +1,7 @@
 #include "editor_layout.hpp"
 #include "editor_material.hpp"
 #include "editor_cam.hpp"
+#include "editor_cutscenes.hpp"
 #include "imgui.h"
 #include "raymath.h"
 #include "rlgl.h"
@@ -476,7 +477,9 @@ void DrawViewPortSettings(ViewportSettings* viewPort, Inspector* inspector)
     {
         CutsceneData* cutscene = &inspector->cutscenes[inspector->curCutscene];
 
-        for (int i = 0; i < cutscene->camPointsCount; i++)
+        // not while the cutscene is shown (played, timeline held): the view is the game's picture then
+        int shownPoints = Cutscene_IsShowing(inspector) ? 0 : cutscene->camPointsCount;
+        for (int i = 0; i < shownPoints; i++)
         {
             CutsceneCamPoint* point = &cutscene->camPoints[i];
 

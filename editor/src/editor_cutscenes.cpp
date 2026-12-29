@@ -117,6 +117,18 @@ void ResolveCamPointIds(Inspector* inspector)
 
 /* ---------- the view and the camera points ---------- */
 
+/* Holding the timeline (or a point on it) shows the cutscene's camera, fov
+ * too; let go, and the view has its own fov again (it stays where it is). */
+static bool sHolding = false;
+static bool sHoldingNow = false; // set while drawing the ruler, this frame
+static float sFovBefore = 0.0f;
+static float sPlayFov = 60.0f; // the view's fov when Play was pressed
+
+bool Cutscene_IsShowing(const Inspector* inspector)
+{
+    return inspector->cutsceneState == 1 || sHolding;
+}
+
 // the view camera where the cutscene's camera is at this frame (as the game moves it)
 static void Cutscene_ViewAtFrame(Inspector* inspector, CutsceneData* cutscene, float frame)
 {
@@ -161,6 +173,12 @@ static void Cutscene_ViewAtFrame(Inspector* inspector, CutsceneData* cutscene, f
         }
     }
     EditorCamera* cam = &inspector->viewSettings->camera;
+    if (!sHolding && inspector->cutsceneState != 1)
+    {
+        sHolding = true; // the fov to go back to when it is let go
+        sFovBefore = cam->fov;
+    }
+    sHoldingNow = true;
     cam->pos = Vec3f_To_Vector3(eye);
     Vector3 rot = Vec3f_To_Vector3(Camera_GetRotationDegFromEyeAt(eye, at));
     cam->rot = (Vector3){ -rot.x, rot.y, rot.z };
@@ -198,6 +216,7 @@ static void CamPoint_Delete(Inspector* inspector, CutsceneData* cutscene, int id
 
 void DrawRuler(CutsceneData* current, TimeLine* timeLine, Inspector* inspector)
 {
+    sHoldingNow = false;
     float verticalOffset = 40.0f;
 
     ImDrawList* draw = ImGui::GetWindowDrawList();
@@ -281,6 +300,8 @@ void DrawRuler(CutsceneData* current, TimeLine* timeLine, Inspector* inspector)
             timeLine->curFrame = point->frame;
             Cutscene_ViewAtFrame(inspector, current, (float)point->frame); // the view where this point is
         }
+        else if (ImGui::IsItemActive() && inspector->cutsceneState != 1)
+            Cutscene_ViewAtFrame(inspector, current, (float)point->frame); // held: still there
         ImGui::SetItemTooltip("Frame %d. Click: the view goes to it. Drag: move it. Right-click: delete.", point->frame);
         int deleteId = 0;
         if (ImGui::BeginPopupContextItem("##CamPointMenu"))
@@ -369,6 +390,13 @@ void DrawRuler(CutsceneData* current, TimeLine* timeLine, Inspector* inspector)
         IM_COL32(255, 0, 0, 255));
 
     ImGui::Dummy(ImVec2(width, height + verticalOffset));
+
+    if (sHolding && !sHoldingNow) // let go: the view's own fov again
+    {
+        sHolding = false;
+        if (inspector->viewSettings)
+            inspector->viewSettings->camera.fov = sFovBefore;
+    }
 }
 
 static void SyncNextCamPointId(Inspector* inspector)
@@ -561,6 +589,7 @@ void DrawTimeline(Inspector* inspector)
         {
             inspector->viewSettings->camera.prevPos = inspector->viewSettings->camera.pos;
             inspector->viewSettings->camera.prevRot = inspector->viewSettings->camera.rot;
+            sPlayFov = inspector->viewSettings->camera.fov; // the view's own, back when it stops
             inspector->cutsceneState = 1;
         }
     }
@@ -569,6 +598,8 @@ void DrawTimeline(Inspector* inspector)
     {
         inspector->viewSettings->camera.pos = inspector->viewSettings->camera.prevPos;
         inspector->viewSettings->camera.rot = inspector->viewSettings->camera.prevRot;
+        if (inspector->cutsceneState == 1)
+            inspector->viewSettings->camera.fov = sPlayFov;
         inspector->cutsceneState = 0;
     }
     ImGui::SameLine();
@@ -1437,6 +1468,8 @@ void Cutscene_Update(Inspector* inspector)
         {
             inspector->timeLine.curFrame = (float)cutscene->frameDuration;
             inspector->cutsceneState = 0;
+            if (inspector->viewSettings)
+                inspector->viewSettings->camera.fov = sPlayFov; // the view's own fov again (it stays where it ended)
         }
     }
 
