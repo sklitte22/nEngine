@@ -1011,6 +1011,18 @@ void Platform_Pfx_Pass(nTex* src, int level, nMaterial* mat)
     Pfx_DrawQuad3DS(src, mat, false);
 }
 
+void Platform_Pfx_AddInto(int level, nTex* src, nMaterial* mat)
+{
+    Pfx3ds* p = &sPfx[level];
+    if (p->rt == NULL)
+    {
+        return;
+    }
+    C3D_FrameDrawOn(p->rt); // what it holds stays
+    C3D_SetViewport(0, 0, p->fbW, p->fbH);
+    Pfx_DrawQuad3DS(src, mat, true);
+}
+
 void Platform_Pfx_Screen(nTex* src, nMaterial* mat, bool add)
 {
     C3D_FrameDrawOn(sPostScreen);

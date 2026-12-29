@@ -76,11 +76,15 @@ void PostFx_Compose(nTex* scene);
  *   Platform_Pfx_Pass(src, n, mat): src, all of it, through mat into level n
  *   Platform_Pfx_Screen(src, mat, add): src over the whole screen; add = added
  *     to what is there (ONE + ONE), else in its place
+ *   Platform_Pfx_AddInto(n, src, mat): src through mat added (ONE + ONE) to what
+ *     level n holds, at level n's size: the bloom levels summed while small, so
+ *     only one of them is drawn over the whole screen
  * mat's texture 0 is set to src. */
 #define POSTFX_LEVELS 4
 nTex* Platform_Pfx_Level(int level);
 void Platform_Pfx_Pass(nTex* src, int level, nMaterial* mat);
 void Platform_Pfx_Screen(nTex* src, nMaterial* mat, bool add);
+void Platform_Pfx_AddInto(int level, nTex* src, nMaterial* mat);
 
 /* Each platform's main loop, around the world (not the HUD):
  *   if Platform_PostFx_Begin() the world is drawn into the screen texture;

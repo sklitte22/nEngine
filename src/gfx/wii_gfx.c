@@ -692,6 +692,19 @@ void Platform_Pfx_Screen(nTex* src, nMaterial* mat, bool add)
     Pfx_DrawQuad(src, mat, rmode->fbWidth, rmode->efbHeight, add);
 }
 
+/* level as it is, src added over it, copied back into level (the EFB's corner) */
+void Platform_Pfx_AddInto(int level, nTex* src, nMaterial* mat)
+{
+    WiiPfxTex* t = &sPfx[level];
+    if (t->buf == NULL)
+    {
+        return;
+    }
+    Pfx_DrawQuad(&t->tex, mat, t->w, t->h, false);
+    Pfx_DrawQuad(src, mat, t->w, t->h, true);
+    Pfx_CopyEfb(t, t->w, t->h);
+}
+
 bool Platform_PostFx_Begin(void)
 {
     return PostFx_Active();

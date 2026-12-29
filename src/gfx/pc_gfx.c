@@ -990,6 +990,20 @@ void Platform_Pfx_Pass(nTex* src, int level, nMaterial* mat)
     EndTextureMode();
 }
 
+void Platform_Pfx_AddInto(int level, nTex* src, nMaterial* mat)
+{
+    RenderTexture2D* rt = &sPfxRT[level];
+    if (rt->id == 0)
+    {
+        return;
+    }
+    BeginTextureMode(*rt); // what it holds stays
+    BeginBlendMode(BLEND_ADDITIVE); // alpha is 1: ONE + ONE
+    Pfx_Draw(src, mat, (float)rt->texture.width, (float)rt->texture.height);
+    EndBlendMode();
+    EndTextureMode();
+}
+
 void Platform_Pfx_Screen(nTex* src, nMaterial* mat, bool add)
 {
     if (add)

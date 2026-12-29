@@ -496,9 +496,13 @@ void PostFx_Compose(nTex* scene)
 
     if (sBloom)
     {
-        for (int l = 2; l <= POSTFX_LEVELS; l++)
+        /* the smaller levels added into the bigger ones while they are small,
+         * then one of them over the screen (not one each: on the 3DS and the
+         * Wii a full-screen draw is what bloom costs) */
+        for (int l = POSTFX_LEVELS; l >= 3; l--)
         {
-            Platform_Pfx_Screen(Platform_Pfx_Level(l), &sAdd, true);
+            Platform_Pfx_AddInto(l - 1, Platform_Pfx_Level(l), &sCopy);
         }
+        Platform_Pfx_Screen(Platform_Pfx_Level(2), &sAdd, true);
     }
 }
